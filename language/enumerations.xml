@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: DavideFarina2010 Status: ready -->
+ <chapter xml:id="language.enumerations" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
+  <title>Enumerazioni</title>
+  <sect1 xml:id="language.enumerations.overview">
+   <title>Panoramica sulle enumerazioni</title>
+   <?phpdoc print-version-for="enumerations"?>
+
+   <para>
+    Le enumerazioni, o "Enum", permettono a uno sviluppatore di definire un tipo personalizzato limitato a uno
+    di un numero discreto di valori possibili. Questo può essere particolarmente utile nella definizione di un
+    modello di dominio, poiché consente di "rendere non rappresentabili gli stati non validi".
+   </para>
+
+   <para>
+    Le enum compaiono in molti linguaggi con una varietà di caratteristiche diverse. In PHP,
+    le Enum sono un tipo speciale di oggetto. L'Enum stessa è una classe e i suoi possibili
+    case sono tutti oggetti a istanza singola di quella classe. Ciò significa che i case di una Enum sono
+    oggetti validi e possono essere usati ovunque si possa usare un oggetto, inclusi i controlli di tipo.
+   </para>
+
+   <para>
+    L'esempio più popolare di enumerazione è il tipo booleano integrato, che è un
+    tipo enumerato con i valori legali &true; e &false;.
+    Le Enum permettono agli sviluppatori di definire le proprie enumerazioni robuste a piacere.
+   </para>
+  </sect1>
+  <sect1 xml:id="language.enumerations.basics">
+   <title>Enumerazioni di base</title>
+
+   <para>
+    Le Enum sono simili alle classi e condividono gli stessi namespace di classi, interfacce e trait.
+    Sono anche caricabili automaticamente allo stesso modo. Una Enum definisce un nuovo tipo, che ha un numero
+    fisso e limitato di possibili valori legali.
+   </para>
+
+
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+]]>
+   </programlisting>
+
+   <para>
+    Questa dichiarazione crea un nuovo tipo enumerato chiamato <literal>Suit</literal>, che ha
+    quattro e solo quattro valori legali: <literal>Suit::Hearts</literal>, <literal>Suit::Diamonds</literal>,
+    <literal>Suit::Clubs</literal> e <literal>Suit::Spades</literal>. Le variabili possono essere assegnate
+    a uno di quei valori legali. Una funzione può controllare il tipo di un parametro rispetto a un tipo enumerato,
+    nel qual caso potranno essere passati solo valori di quel tipo.
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+
+function pick_a_card(Suit $suit)
+{
+    var_dump($suit);
+}
+
+$val = Suit::Diamonds;
+
+// OK
+pick_a_card($val);
+
+// OK
+pick_a_card(Suit::Clubs);
+
+// TypeError: pick_a_card(): Argument #1 ($suit) must be of type Suit, string given
+pick_a_card('Spades');
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Un'enumerazione può avere zero o più definizioni <literal>case</literal>, senza un massimo.
+    Una enum senza case è sintatticamente valida, anche se piuttosto inutile.
+   </para>
+
+   <para>
+    Per i case di un'enumerazione valgono le stesse regole sintattiche di qualsiasi etichetta in PHP, vedere
+    le <link linkend="language.constants">costanti</link>.
+   </para>
+
+   <para>
+    Per impostazione predefinita, i case non sono intrinsecamente associati a un valore scalare. Ovvero, <literal>Suit::Hearts</literal>
+    non è uguale a <literal>"0"</literal>. Invece, ogni case è rappresentato da un oggetto singleton con quel nome. Ciò significa che:
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+
+$a = Suit::Spades;
+$b = Suit::Spades;
+
+if ($a === $b) {
+    print "Suits match using ===\n";
+}
+
+if ($a instanceof Suit) {
+    print "Suits match using instanceof\n";
+}
+
+if ($a !== 'Spades') {
+    print "Suit does not match the string\n";
+}
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Significa anche che i valori di una enum non sono mai <literal>&lt;</literal> o <literal>&gt;</literal> l'uno dell'altro,
+    poiché tali confronti non hanno senso sugli oggetti. Tali confronti restituiranno sempre
+    &false; quando si lavora con valori di enum.
+   </para>
+
+   <para>
+    Questo tipo di case, senza dati associati, è chiamato "Pure Case".  Una Enum che contiene
+    solo Pure Case è chiamata Pure Enum.
+   </para>
+
+   <para>
+    Tutti i Pure Case sono implementati come istanze del loro tipo enum. Il tipo enum è rappresentato internamente come una classe.
+   </para>
+
+   <para>
+    Tutti i Case hanno una proprietà di sola lettura, <literal>name</literal>, che è il nome del case stesso,
+    con distinzione tra maiuscole e minuscole.
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+
+print Suit::Spades->name;
+// stampa "Spades"
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    È anche possibile usare le funzioni <function>defined</function> e <function>constant</function>
+    per verificare l'esistenza di un case di una enum o per leggerlo se il nome è ottenuto dinamicamente.
+    Questo è tuttavia sconsigliato, poiché l'uso delle <link linkend="language.enumerations.backed">enum con valore associato</link>
+    dovrebbe funzionare per la maggior parte dei casi d'uso.
+   </para>
+
+  </sect1>
+

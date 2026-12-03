@@ -514,3 +514,351 @@ echo constant('namespacename\constname'), "\n"; // stampa anche namespaced
    escape dei nomi di namespace nelle stringhe</link>.
   </para>
  </sect1>
+ <sect1 xml:id="language.namespaces.nsconstants">
+  <title>La parola chiave namespace e la costante magica __NAMESPACE__</title>
+  <titleabbrev>parola chiave namespace e __NAMESPACE__</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   PHP supporta due modi per accedere in modo astratto agli elementi all'interno del namespace corrente:
+   la costante magica <constant>__NAMESPACE__</constant> e la parola chiave
+   <literal>namespace</literal>.
+  </para>
+  <para>
+   Il valore di <constant>__NAMESPACE__</constant> è una stringa che contiene il nome del
+   namespace corrente. Nel codice globale, senza namespace, contiene una stringa vuota.
+   <example>
+    <title>Esempio di __NAMESPACE__, codice con namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace MyProject;
+
+echo '"', __NAMESPACE__, '"'; // stampa "MyProject"
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>Esempio di __NAMESPACE__, codice globale</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+echo '"', __NAMESPACE__, '"'; // stampa ""
+]]>
+    </programlisting>
+   </example>
+   La costante <constant>__NAMESPACE__</constant> è utile per costruire dinamicamente
+   dei nomi, ad esempio:
+   <example>
+    <title>usare __NAMESPACE__ per la costruzione dinamica di nomi</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject;
+
+function get($classname)
+{
+    $a = __NAMESPACE__ . '\\' . $classname;
+    return new $a;
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   La parola chiave <literal>namespace</literal> può essere usata per richiedere esplicitamente
+   un elemento dal namespace corrente o da un sotto-namespace. È l'equivalente per i namespace
+   dell'operatore <literal>self</literal> per le classi.
+   <example>
+    <title>l'operatore namespace, all'interno di un namespace</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject;
+
+use blah\blah as mine; // vedere "Usare i namespace: alias/importazione"
+
+blah\mine(); // chiama la funzione MyProject\blah\mine()
+namespace\blah\mine(); // chiama la funzione MyProject\blah\mine()
+
+namespace\func(); // chiama la funzione MyProject\func()
+namespace\sub\func(); // chiama la funzione MyProject\sub\func()
+namespace\cname::method(); // chiama il metodo statico "method" della classe MyProject\cname
+$a = new namespace\sub\cname(); // istanzia un oggetto della classe MyProject\sub\cname
+$b = namespace\CONSTANT; // assegna a $b il valore della costante MyProject\CONSTANT
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>l'operatore namespace, nel codice globale</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+
+namespace\func(); // chiama la funzione func()
+namespace\sub\func(); // chiama la funzione sub\func()
+namespace\cname::method(); // chiama il metodo statico "method" della classe cname
+$a = new namespace\sub\cname(); // istanzia un oggetto della classe sub\cname
+$b = namespace\CONSTANT; // assegna a $b il valore della costante CONSTANT
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </sect1>
+
+ <sect1 xml:id="language.namespaces.importing">
+  <title>Usare i namespace: alias/importazione</title>
+  <titleabbrev>Alias e importazione</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   La possibilità di fare riferimento a un nome completamente qualificato esterno con un alias, o di importarlo,
+   è una caratteristica importante dei namespace. È simile alla
+   possibilità dei filesystem basati su unix di creare collegamenti simbolici a un file o a una directory.
+  </para>
+  <para>
+   PHP può creare alias (/importare) costanti, funzioni, classi, interfacce, trait, enum e namespace.
+  </para>
+  <para>
+   Gli alias si ottengono con l'operatore <literal>use</literal>.
+   Ecco un esempio che mostra tutti i 5 tipi di importazione:
+   <example>
+    <title>importazione/alias con l'operatore use</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace foo;
+use My\Full\Classname as Another;
+
+// equivale a use My\Full\NSname as NSname
+use My\Full\NSname;
+
+// importare una classe globale
+use ArrayObject;
+
+// importare una funzione
+use function My\Full\functionName;
+
+// creare un alias di una funzione
+use function My\Full\functionName as func;
+
+// importare una costante
+use const My\Full\CONSTANT;
+
+$obj = new namespace\Another; // istanzia un oggetto della classe foo\Another
+$obj = new Another; // istanzia un oggetto della classe My\Full\Classname
+NSname\subns\func(); // chiama la funzione My\Full\NSname\subns\func
+$a = new ArrayObject(array(1)); // istanzia un oggetto della classe ArrayObject
+// senza "use ArrayObject" istanzieremmo un oggetto della classe foo\ArrayObject
+func(); // chiama la funzione My\Full\functionName
+echo CONSTANT; // stampa il valore di My\Full\CONSTANT
+]]>
+    </programlisting>
+   </example>
+   Si noti che per i nomi con namespace (nomi di namespace completamente qualificati che contengono
+   il separatore di namespace, come <literal>Foo\Bar</literal>, a differenza dei nomi globali che
+   non lo contengono, come <literal>FooBar</literal>), il backslash iniziale è superfluo e non
+   raccomandato, poiché i nomi importati
+   devono essere completamente qualificati e non vengono elaborati relativamente al namespace corrente.
+  </para>
+  <para>
+   PHP supporta inoltre una scorciatoia per comodità per inserire più istruzioni use
+   sulla stessa riga
+   <example>
+    <title>importazione/alias con l'operatore use, più istruzioni use combinate</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+use My\Full\Classname as Another, My\Full\NSname;
+
+$obj = new Another; // istanzia un oggetto della classe My\Full\Classname
+NSname\subns\func(); // chiama la funzione My\Full\NSname\subns\func
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   L'importazione viene eseguita in fase di compilazione e quindi non influenza i nomi dinamici di classi, funzioni
+   o costanti.
+   <example>
+    <title>Importazione e nomi dinamici</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+use My\Full\Classname as Another, My\Full\NSname;
+
+$obj = new Another; // istanzia un oggetto della classe My\Full\Classname
+$a = 'Another';
+$obj = new $a;      // istanzia un oggetto della classe Another
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Inoltre, l'importazione influenza solo i nomi non qualificati e qualificati. I nomi completamente
+   qualificati sono assoluti e non sono influenzati dalle importazioni.
+   <example>
+    <title>Importazione e nomi completamente qualificati</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+use My\Full\Classname as Another, My\Full\NSname;
+
+$obj = new Another; // istanzia un oggetto della classe My\Full\Classname
+$obj = new \Another; // istanzia un oggetto della classe Another
+$obj = new Another\thing; // istanzia un oggetto della classe My\Full\Classname\thing
+$obj = new \Another\thing; // istanzia un oggetto della classe Another\thing
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <sect2 xml:id="language.namespaces.importing.scope">
+   <title>Regole di visibilità per l'importazione</title>
+   <para>
+    La parola chiave <literal>use</literal> deve essere dichiarata nello
+    scope più esterno di un file (lo scope globale) o all'interno delle dichiarazioni
+    di namespace. Questo perché l'importazione viene eseguita in fase di compilazione
+    e non a runtime, quindi non può avere come scope un blocco. L'esempio seguente
+    mostrerà un uso non valido della parola chiave <literal>use</literal>:
+   </para>
+   <para>
+    <example>
+     <title>Regola di importazione non valida</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+namespace Languages;
+
+function toGreenlandic()
+{
+    use Languages\Danish;
+
+    // ...
+}
+]]>
+     </programlisting>
+    </example>
+   </para>
+   <note>
+    <para>
+     Le regole di importazione sono valide per singolo file, il che significa che i file inclusi
+     <emphasis>NON</emphasis> erediteranno le regole di importazione del file padre.
+    </para>
+   </note>
+  </sect2>
+  <sect2 xml:id="language.namespaces.importing.group">
+   <title>Dichiarazioni <literal>use</literal> raggruppate</title>
+   <para>
+    Le classi, le funzioni e le costanti importate dallo
+    stesso &namespace; possono essere raggruppate in una singola istruzione &use.namespace;.
+   </para>
+   <informalexample>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+
+use some\namespace\ClassA;
+use some\namespace\ClassB;
+use some\namespace\ClassC as C;
+
+use function some\namespace\fn_a;
+use function some\namespace\fn_b;
+use function some\namespace\fn_c;
+
+use const some\namespace\ConstA;
+use const some\namespace\ConstB;
+use const some\namespace\ConstC;
+
+// equivale alla seguente dichiarazione use raggruppata
+use some\namespace\{ClassA, ClassB, ClassC as C};
+use function some\namespace\{fn_a, fn_b, fn_c};
+use const some\namespace\{ConstA, ConstB, ConstC};
+]]>
+    </programlisting>
+   </informalexample>
+  </sect2>
+ </sect1>
+ <sect1 xml:id="language.namespaces.global">
+  <title>Spazio globale</title>
+  <titleabbrev>Spazio globale</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Senza alcuna definizione di namespace, tutte le definizioni di classi e funzioni vengono
+   collocate nello spazio globale - come avveniva in PHP prima che i namespace fossero
+   supportati. Anteporre <literal>\</literal> a un nome specifica che
+   il nome è richiesto dallo spazio globale anche nel contesto di un
+   namespace.
+   <example>
+    <title>Usare la specifica dello spazio globale</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace A\B\C;
+
+/* Questa funzione è A\B\C\fopen */
+function fopen() {
+     /* ... */
+     $f = \fopen(...); // chiama la fopen globale
+     return $f;
+}
+    ]]>
+    </programlisting>
+   </example>
+  </para>
+ </sect1>
+ <sect1 xml:id="language.namespaces.fallback">
+  <title>Usare i namespace: ripiego sullo spazio globale per funzioni e costanti</title>
+  <titleabbrev>Ripiego sullo spazio globale</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   All'interno di un namespace, quando PHP incontra un nome non qualificato in un contesto di nome di classe, funzione o
+   costante, lo risolve con priorità diverse. I nomi di classe vengono sempre
+   risolti nel nome del namespace corrente. Quindi, per accedere a classi interne o utente
+   senza namespace, bisogna farvi riferimento con il loro nome completamente qualificato, come in:
+   <example>
+    <title>Accedere a classi globali all'interno di un namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace A\B\C;
+class Exception extends \Exception {}
+
+$a = new Exception('hi'); // $a è un oggetto della classe A\B\C\Exception
+var_dump($a::class);
+$b = new \Exception('hi'); // $b è un oggetto della classe Exception
+var_dump($b::class);
+
+$c = new ArrayObject; // errore fatale, classe A\B\C\ArrayObject non trovata
+    ]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Per le funzioni e le costanti, PHP ripiegherà sulle funzioni o costanti globali
+   se una funzione o costante con namespace non esiste.
+   <example>
+    <title>ripiego su funzioni/costanti globali all'interno di un namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace A\B\C;
+
+const E_ERROR = 45;
+function strlen($str)
+{
+    return \strlen($str) - 1;
+}
+
+echo E_ERROR, "\n"; // stampa "45"
+echo INI_ALL, "\n"; // stampa "7" - ripiega sulla INI_ALL globale
+
+echo strlen('hi'), "\n"; // stampa "1"
+if (is_array('hi')) { // stampa "is not array"
+    echo "is array\n";
+} else {
+    echo "is not array\n";
+}
+    ]]>
+    </programlisting>
+   </example>
+  </para>
+ </sect1>
+

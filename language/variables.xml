@@ -1,0 +1,1242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: DavideFarina2010 Status: ready -->
+ <chapter xml:id="language.variables" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink"
+  annotations="interactive">
+  <title>Variabili</title>
+
+  <sect1 xml:id="language.variables.basics">
+   <title>Nozioni di base</title>
+
+   <simpara>
+    In PHP le variabili sono rappresentate da un simbolo del dollaro seguito dal
+    nome della variabile. Il nome della variabile distingue tra maiuscole e minuscole.
+   </simpara>
+
+   <para>
+    Un nome di variabile valido inizia con una lettera
+    (<literal>A-Z</literal>, <literal>a-z</literal>, o i byte da 128 a 255)
+    o con un carattere di sottolineatura, seguito
+    da un numero qualsiasi di lettere, numeri o caratteri di sottolineatura.
+    Come espressione regolare, si esprimerebbe così:
+    <code>^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$</code>
+   </para>
+
+   <note>
+    <simpara>
+     I nomi delle variabili vengono confrontati come byte, non come caratteri. PHP non
+     interpreta né convalida la codifica dei byte da 128 a 255, e
+     due nomi si riferiscono alla stessa variabile solo quando i loro byte sono identici.
+    </simpara>
+    <simpara>
+     Una conseguenza è che i nomi scritti in UTF-8 funzionano, perché ogni byte di
+     una sequenza multibyte UTF-8 rientra nell'intervallo accettato. Lo stesso vale
+     per qualsiasi codifica i cui byte non ASCII rientrino tutti in tale intervallo, e per le
+     sequenze di byte che non sono testo valido in alcuna codifica. Le codifiche che usano byte
+     inferiori a 128 all'interno di una sequenza multibyte, come Shift-JIS o UTF-16, non funzionano.
+    </simpara>
+    <simpara>
+     Un'altra è che due nomi che vengono visualizzati in modo identico possono essere distinti.
+     <literal>ä</literal> codificato come U+00E4 e come <literal>a</literal>
+     seguito dalla dieresi combinante U+0308 sono variabili diverse, così come lo sono
+     un nome con e senza un U+00A0 NO-BREAK SPACE finale.
+    </simpara>
+   </note>
+
+   <note>
+    <simpara>
+     <literal>$this</literal> è una variabile speciale a cui non si può
+     assegnare un valore.
+     Prima di PHP 7.1.0, l'assegnazione indiretta (ad esempio usando le
+     <link linkend="language.variables.variable">variabili variabili</link>)
+     era possibile.
+    </simpara>
+   </note>
+
+   &tip.userlandnaming;
+
+   <example>
+    <title>Nomi di variabile validi</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$var = 'Bob';
+$Var = 'Joe';
+echo "$var, $Var";      // stampa "Bob, Joe"
+
+$_4site = 'not yet';    // valido; inizia con un carattere di sottolineatura
+$täyte = 'mansikka';    // valido; 'ä' è ASCII (esteso) 228.
+]]>
+    </programlisting>
+   </example>
+
+   <example>
+    <title>Nomi di variabile non validi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$4site = 'not yet';     // non valido; inizia con un numero
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    PHP accetta come nome di variabile una sequenza di byte qualsiasi. I nomi
+    di variabile che non seguono le regole di denominazione appena descritte
+    sono accessibili solo dinamicamente in fase di esecuzione. Vedere le
+    <link linkend="language.variables.variable">variabili variabili</link>
+    per informazioni su come accedervi.
+   </simpara>
+
+   <example>
+    <title>Accesso a nomi di variabile insoliti</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+${'invalid-name'} = 'bar';
+$name = 'invalid-name';
+echo ${'invalid-name'}, " ", $$name;
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+bar bar
+]]>
+    </screen>
+   </example>
+
+   <para>
+    Per impostazione predefinita, le variabili vengono sempre assegnate per
+    valore. Ciò significa che, quando un'espressione viene assegnata a una
+    variabile, l'intero valore dell'espressione originale viene copiato nella
+    variabile di destinazione. Questo vuol dire, ad esempio, che dopo aver
+    assegnato il valore di una variabile a un'altra, la modifica di una
+    delle due non avrà alcun effetto sull'altra. Per maggiori informazioni su
+    questo tipo di assegnazione, consultare il capitolo sulle <link
+    linkend="language.expressions">Espressioni</link>.
+   </para>
+   <para>
+    PHP offre anche un altro modo per assegnare valori alle variabili:
+    l'<link linkend="language.references">assegnazione per riferimento</link>.
+    Ciò significa che la nuova variabile si limita a fare riferimento alla variabile originale
+    (in altre parole, ne "diventa un alias" o "punta ad essa").
+    Le modifiche alla nuova variabile influiscono su quella originale, e viceversa.
+   </para>
+   <para>
+    Per assegnare per riferimento, basta anteporre una e commerciale (&amp;)
+    all'inizio della variabile che viene assegnata (la variabile di origine).
+    Ad esempio, il seguente frammento di codice stampa due volte '<literal>My
+    name is Bob</literal>':
+
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$foo = 'Bob';              // Assegna il valore 'Bob' a $foo
+$bar = &$foo;              // Fa riferimento a $foo tramite $bar.
+$bar = "My name is $bar";  // Modifica $bar...
+echo $bar . PHP_EOL;
+echo $foo . PHP_EOL;       // anche $foo è stata modificata.
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+
+   <para>
+    Una cosa importante da notare è che solo le variabili possono essere
+    assegnate per riferimento.
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$original = 25;
+$ref1 = &$original;        // Questa è un'assegnazione valida.
+$ref2 = &(24 * 7);         // Non valida; fa riferimento a un'espressione senza nome.
+]]>
+     </programlisting>
+    </informalexample>
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Notare l'assenza di & che indicherebbe un riferimento restituito nella dichiarazione della funzione.
+// Cioè la funzione non restituisce un riferimento, quindi il risultato non può essere assegnato per riferimento
+function test()
+{
+   $original = 25;
+   return $original;
+}
+
+// Nota: viene emesso un avviso, ma il valore non per riferimento viene assegnato
+$result1 = &test();        // Non valido perché test() non restituisce una variabile per riferimento.
+var_dump($result1);
+
+// Questa funzione è definita come se restituisse un riferimento, ma non restituisce una variabile
+function &test2()
+{
+    return 26;             // Non valido perché il valore restituito non è un riferimento a una variabile.
+}
+
+// Nota: viene assegnato il valore non per riferimento
+$result2 = &test2();
+var_dump($result2);
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+
+   <para>
+    In PHP non è necessario dichiarare le variabili, tuttavia è una pratica
+    molto buona. L'accesso a una variabile non definita genera un
+    <constant>E_WARNING</constant> (prima di PHP 8.0.0, <constant>E_NOTICE</constant>).
+    Una variabile non definita ha come valore predefinito &null;.
+    Il costrutto del linguaggio <function>isset</function> può essere usato
+    per rilevare se una variabile è già stata inizializzata.
+   </para>
+   <para>
+    <example>
+     <title>Valore predefinito di una variabile non inizializzata</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Variabile non impostata E non referenziata (nessun contesto d'uso).
+var_dump($unset_var);
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+Warning: Undefined variable $unset_var in ...
+NULL
+]]>
+     </screen>
+    </example>
+   </para>
+
+   <simpara>
+    PHP consente l'autovivificazione degli array (creazione automatica di nuovi
+    array) a partire da una variabile non definita.
+    Aggiungere un elemento a una variabile non definita creerà un nuovo array e
+    non genererà alcun avviso.
+   </simpara>
+   <example>
+    <title>Autovivificazione di un array da una variabile non definita</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$unset_array[] = 'value'; // Non genera un avviso.
+var_dump($unset_array);
+]]>
+    </programlisting>
+   </example>
+
+   <warning>
+    <simpara>
+     Fare affidamento sul valore predefinito di una variabile non inizializzata
+     è problematico quando si include un file in un altro che usa lo stesso
+     nome di variabile.
+    </simpara>
+   </warning>
+
+   <simpara>
+    Una variabile può essere distrutta usando il costrutto del linguaggio
+    <function>unset</function>.
+   </simpara>
+
+   <simpara>
+    Per informazioni sulle funzioni relative alle variabili, consultare il
+    <link linkend="ref.var">Riferimento alle Funzioni sulle Variabili</link>.
+   </simpara>
+  </sect1>
+
+  <sect1 xml:id="language.variables.predefined">
+   <title>Variabili Predefinite</title>
+   
+   <para>
+    PHP fornisce una serie di
+    <link linkend="reserved.variables">variabili predefinite</link>.
+    PHP fornisce inoltre un ulteriore insieme di array predefiniti
+    contenenti variabili provenienti dal web server (se applicabile),
+    dall'ambiente e dall'input dell'utente. Questi array sono automaticamente
+    disponibili in ogni scope. Per questo motivo sono spesso noti come
+    "superglobali". (In PHP non esiste alcun meccanismo per definire
+    superglobali personalizzate.) Fare riferimento
+    all'<link linkend="language.variables.superglobals">elenco delle superglobali</link>
+    per i dettagli.
+   </para>
+
+   <note>
+    <title>Variabili variabili</title>
+    <para>
+     Le superglobali non possono essere usate come
+     <link linkend="language.variables.variable">variabili variabili</link>
+     all'interno di funzioni o metodi di classe.
+    </para>
+   </note>
+
+   <para>
+    Se alcune variabili in <link
+    linkend="ini.variables-order">variables_order</link> non sono impostate, i
+    rispettivi array predefiniti di PHP vengono lasciati vuoti.
+   </para>
+  </sect1>
+
+
+  <sect1 xml:id="language.variables.scope">
+   <title>Scope delle variabili</title>
+
+   <simpara>
+    Lo scope di una variabile è il contesto all'interno del quale è definita.
+    PHP ha uno scope di funzione e uno scope globale.
+    Qualsiasi variabile definita al di fuori di una funzione è limitata allo scope globale.
+    Quando viene incluso un file, il codice che contiene eredita lo scope delle
+    variabili della riga in cui avviene l'inclusione.
+   </simpara>
+   <example>
+    <title>Esempio di scope globale delle variabili</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$a = 1;
+include 'b.inc'; // La variabile $a sarà disponibile all'interno di b.inc
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    Qualsiasi variabile creata all'interno di una funzione con nome o di una
+    funzione <link linkend="functions.anonymous">anonima</link>
+    è limitata allo scope del corpo della funzione.
+    Tuttavia, le <link linkend="functions.arrow">arrow function</link>
+    associano le variabili dello scope padre per renderle disponibili nel corpo.
+    Se un file viene incluso all'interno di una funzione del file chiamante,
+    le variabili contenute nel file chiamato saranno disponibili come se fossero
+    state definite all'interno della funzione chiamante.
+   </simpara>
+    
+   <example>
+    <title>Esempio di scope locale delle variabili</title>
+    <programlisting role="php"> 
+<![CDATA[
+<?php
+$a = 1; // scope globale
+
+function test()
+{ 
+    var_dump($a); // La variabile $a non è definita perché fa riferimento a una versione locale di $a
+}
+
+test();
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    L'esempio precedente genererà un <constant>E_WARNING</constant> di variabile
+    non definita (o un <constant>E_NOTICE</constant> prima di PHP 8.0.0).
+    Questo perché l'istruzione echo
+    fa riferimento a una versione locale della variabile <varname>$a</varname>,
+    alla quale non è stato assegnato alcun valore in questo scope.
+    Si noti che ciò è leggermente diverso dal linguaggio C, in cui
+    le variabili globali sono automaticamente disponibili alle
+    funzioni, a meno che non vengano esplicitamente sovrascritte da una definizione locale.
+    Questo può causare alcuni problemi, in quanto si può modificare
+    inavvertitamente una variabile globale. In PHP le variabili globali devono
+    essere dichiarate global all'interno di una funzione se devono essere usate
+    in quella funzione.
+   </simpara>
+       
+   <sect2 xml:id="language.variables.scope.global">
+    <title>La parola chiave <literal>global</literal></title>
+    <simpara>
+     La parola chiave <literal>global</literal> viene usata per associare una
+     variabile da uno scope globale a uno scope locale. La parola chiave può
+     essere usata con un elenco di variabili o con una singola variabile. Verrà
+     creata una variabile locale che fa riferimento alla variabile globale con
+     lo stesso nome. Se la variabile globale non esiste, la variabile verrà
+     creata nello scope globale e le verrà assegnato &null;.
+    </simpara>
+    <para>
+     <example>
+      <title>Uso di <literal>global</literal></title>
+      <programlisting role="php">
+<![CDATA[
+<?php
+$a = 1;
+$b = 2;
+
+function Sum()
+{
+    global $a, $b;
+
+    $b = $a + $b;
+}
+
+Sum();
+echo $b;
+]]>
+      </programlisting>
+      &example.outputs;
+      <screen>
+<![CDATA[
+3
+]]>
+      </screen>
+     </example>
+    </para>
+
+   <simpara>
+    Dichiarando
+    <varname>$a</varname> e <varname>$b</varname> come global all'interno della
+    funzione, tutti i riferimenti all'una o all'altra variabile faranno
+    riferimento alla versione globale. Non c'è alcun limite al numero di
+    variabili globali che possono essere manipolate da una funzione.
+   </simpara>
+
+   <simpara>
+    Un secondo modo per accedere alle variabili dello scope globale è usare
+    lo speciale array <varname>$GLOBALS</varname> definito da PHP. L'esempio
+    precedente può essere riscritto come:
+   </simpara>
+   <para>
+    <example>
+     <title>Uso di <varname>$GLOBALS</varname> al posto di global</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$a = 1;
+$b = 2;
+
+function Sum()
+{
+    $GLOBALS['b'] = $GLOBALS['a'] + $GLOBALS['b'];
+}
+
+Sum();
+echo $b;
+]]>
+     </programlisting>
+    </example>
+   </para>
+
+   <simpara>
+    L'array <varname>$GLOBALS</varname> è un array associativo in cui
+    il nome della variabile globale è la chiave e il contenuto di
+    quella variabile è il valore dell'elemento dell'array.
+    Si noti come <varname>$GLOBALS</varname> esista in qualsiasi scope: questo
+    perché <varname>$GLOBALS</varname> è una <link
+    linkend="language.variables.superglobals">superglobale</link>.
+    Ecco un esempio che dimostra la potenza delle superglobali:
+   </simpara>
+   <para>
+    <example>
+     <title>Esempio che dimostra le superglobali e lo scope</title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+function test_superglobal()
+{
+    echo $_POST['name'];
+}
+]]>
+     </programlisting>
+    </example>
+   </para>
+   <note>
+    <simpara>
+     Usare la parola chiave <literal>global</literal> al di fuori di una funzione non è un
+     errore. Può essere usata se il file viene incluso dall'interno di una funzione.
+    </simpara>
+   </note>
+  </sect2>
+
+  <sect2 xml:id="language.variables.scope.static">
+   <title>Uso delle variabili <literal>static</literal></title>
+   <simpara>
+    Un'altra importante caratteristica dello scope delle variabili è la
+    variabile <emphasis>static</emphasis>. Una variabile statica esiste
+    solo nello scope locale di una funzione, ma non perde il proprio valore
+    quando l'esecuzione del programma esce da tale scope. Si consideri il
+    seguente esempio:
+   </simpara>
+   <para>
+    <example>
+     <title>Esempio che dimostra la necessità delle variabili static</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+function test()
+{
+    $a = 0;
+    echo $a . PHP_EOL;
+    $a++;
+}
+
+test();
+test();
+test();
+]]>
+     </programlisting>
+    </example>
+   </para>
+   <simpara>
+    Questa funzione è piuttosto inutile, dato che ogni volta che viene chiamata
+    imposta <varname>$a</varname> a <literal>0</literal> e stampa
+    <literal>0</literal>. L'istruzione <varname>$a</varname>++ che incrementa la
+    variabile non serve a nulla, perché non appena la funzione termina la
+    variabile <varname>$a</varname> scompare. Per creare una funzione di
+    conteggio utile, che non perda traccia del conteggio corrente,
+    la variabile <varname>$a</varname> viene dichiarata static:
+   </simpara>
+   <para>
+    <example>
+     <title>Esempio di uso delle variabili static</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+function test()
+{
+    static $a = 0;
+    echo $a . PHP_EOL;
+    $a++;
+}
+
+test();
+test();
+test();
+]]>
+     </programlisting>
+    </example>
+   </para>
+   <simpara>
+    Ora <varname>$a</varname> viene inizializzata solo alla prima chiamata
+    della funzione e ogni volta che la funzione <literal>test()</literal> viene
+    chiamata stamperà il valore di <varname>$a</varname> e lo incrementerà.
+   </simpara>
+
+   <simpara>
+    Le variabili statiche offrono anche un modo per gestire le funzioni
+    ricorsive. La seguente
+    semplice funzione conta ricorsivamente fino a 10, usando la variabile
+    statica <varname>$count</varname> per sapere quando fermarsi:
+   </simpara>
+   <para>
+    <example>
+     <title>Variabili static con funzioni ricorsive</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+function test()
+{
+    static $count = 0;
+
+    $count++;
+    echo $count . PHP_EOL;
+    if ($count < 10) {
+        test();
+    }
+    // Annulla l'incremento, così $count torna a 0 una volta terminata test()
+    // e una chiamata successiva a test() conta di nuovo da 1
+    $count--;
+}
+
+test();
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+]]>
+     </screen>
+    </example>
+   </para>
+
+   <para>
+    Prima di PHP 8.3.0, le variabili statiche potevano essere inizializzate
+    solo usando un'espressione costante. A partire da PHP 8.3.0 sono consentite
+    anche le espressioni dinamiche (ad esempio le chiamate a funzione):
+   </para>
+   <para>
+    <example>
+     <title>Dichiarazione di variabili static</title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+function foo(){
+    static $a = 0;          // corretto
+    static $b = 1+2;        // corretto
+    static $c = sqrt(121);  // corretto a partire da PHP 8.3.0
+
+    $a++;
+    echo $a;
+}
+]]>
+     </programlisting>
+    </example>
+   </para>
+
+   <simpara>
+    Le variabili statiche all'interno delle funzioni anonime persistono solo all'interno di
+    quella specifica istanza della funzione. Se la funzione anonima viene ricreata a ogni
+    chiamata, la variabile statica verrà reinizializzata.
+   </simpara>
+   <example>
+    <title>Variabili static nelle funzioni anonime</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function exampleFunction($input) {
+    $result = (static function () use ($input) {
+        static $counter = 0;
+        $counter++;
+        return "Input: $input, Counter: $counter\n";
+    });
+
+    return $result();
+}
+
+// Le chiamate a exampleFunction ricreeranno la funzione anonima, quindi la
+// variabile statica non mantiene il proprio valore.
+echo exampleFunction('A'); // Stampa: Input: A, Counter: 1
+echo exampleFunction('B'); // Stampa: Input: B, Counter: 1
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    A partire da PHP 8.1.0, quando un metodo che usa variabili statiche viene ereditato (ma non sovrascritto),
+    il metodo ereditato condividerà le variabili statiche con il metodo del genitore.
+    Ciò significa che le variabili statiche nei metodi ora si comportano allo stesso modo delle proprietà statiche.
+   </para>
+
+   <simpara>
+    A partire da PHP 8.3.0, le variabili statiche possono essere inizializzate con espressioni arbitrarie.
+    Ciò significa che, ad esempio, le chiamate a metodi possono essere usate per inizializzare le variabili statiche.
+   </simpara>
+
+   <example>
+    <title>Uso di Variabili static nei Metodi Ereditati</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+class Foo {
+    public static function counter() {
+        static $counter = 0;
+        $counter++;
+        return $counter;
+    }
+}
+class Bar extends Foo {}
+var_dump(Foo::counter()); // int(1)
+var_dump(Foo::counter()); // int(2)
+var_dump(Bar::counter()); // int(3), prima di PHP 8.1.0 int(1)
+var_dump(Bar::counter()); // int(4), prima di PHP 8.1.0 int(2)
+]]>
+    </programlisting>
+   </example>
+  </sect2>
+
+  <sect2 xml:id="language.variables.scope.references">
+   <title>Riferimenti con le variabili <literal>global</literal> e <literal>static</literal></title>
+   <simpara>
+    PHP implementa i modificatori
+    <link linkend="language.variables.scope.static">static</link> e
+    <link linkend="language.variables.scope.global">global</link>
+    per le variabili in termini di <link linkend="language.references">
+    riferimenti</link>. Ad esempio, una vera variabile globale
+    importata all'interno dello scope di una funzione con l'istruzione <literal>global</literal>
+    in realtà crea un riferimento alla variabile globale. Questo può
+    portare a comportamenti inattesi, che il seguente esempio affronta:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function test_global_ref() {
+    global $obj;
+    $new = new stdClass;
+    $obj = &$new;
+}
+
+function test_global_noref() {
+    global $obj;
+    $new = new stdClass;
+    $obj = $new;
+}
+
+test_global_ref();
+var_dump($obj);
+test_global_noref();
+var_dump($obj);
+]]>
+    </programlisting>
+
+    &example.outputs;
+
+    <screen>
+<![CDATA[
+NULL
+object(stdClass)#1 (0) {
+}
+]]>
+    </screen>
+   </informalexample>
+
+   <simpara>
+    Un comportamento simile si applica all'istruzione <literal>static</literal>.
+    I riferimenti non vengono memorizzati staticamente:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function &get_instance_ref() {
+    static $obj;
+
+    echo 'Static object: ';
+    var_dump($obj);
+    if (!isset($obj)) {
+        $new = new stdClass;
+        // Assegna un riferimento alla variabile statica
+        $obj = &$new;
+    }
+    if (!isset($obj->property)) {
+        $obj->property = 1;
+    } else {
+        $obj->property++;
+    }
+    return $obj;
+}
+
+function &get_instance_noref() {
+    static $obj;
+
+    echo 'Static object: ';
+    var_dump($obj);
+    if (!isset($obj)) {
+        $new = new stdClass;
+        // Assegna l'oggetto alla variabile statica
+        $obj = $new;
+    }
+    if (!isset($obj->property)) {
+        $obj->property = 1;
+    } else {
+        $obj->property++;
+    }
+    return $obj;
+}
+
+$obj1 = get_instance_ref();
+$still_obj1 = get_instance_ref();
+echo "\n";
+$obj2 = get_instance_noref();
+$still_obj2 = get_instance_noref();
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Static object: NULL
+Static object: NULL
+
+Static object: NULL
+Static object: object(stdClass)#3 (1) {
+  ["property"]=>
+  int(1)
+}
+]]>
+    </screen>
+   </informalexample>
+
+   <simpara>
+    Questo esempio dimostra che quando si assegna un riferimento a una
+    variabile statica, esso non viene <emphasis>ricordato</emphasis> quando la
+    funzione <literal>&amp;get_instance_ref()</literal> viene chiamata una seconda volta.
+   </simpara>
+   </sect2>
+  </sect1>
+
+  <sect1 xml:id="language.variables.variable">
+   <title>Variabili variabili</title>
+
+   <simpara>
+    A volte è comodo poter avere nomi di variabile variabili. Cioè, un nome di
+    variabile che può essere impostato e usato dinamicamente. Una variabile
+    normale viene impostata con un'istruzione come:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = 'hello';
+var_dump($a);
+]]>
+    </programlisting>
+   </informalexample>
+
+   <simpara>
+    Una variabile variabile prende il valore di una variabile e lo tratta
+    come il nome di una variabile. Nell'esempio precedente,
+    <emphasis>hello</emphasis> può essere usato come nome di una variabile
+    utilizzando due simboli di dollaro, cioè:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = 'hello';
+$$a = 'world';
+var_dump($hello);
+]]>
+    </programlisting>
+   </informalexample>
+
+   <simpara>
+    A questo punto due variabili sono state definite e memorizzate
+    nell'albero dei simboli di PHP: <varname>$a</varname> con contenuto "hello" e
+    <varname>$hello</varname> con contenuto "world". Pertanto, questa
+    istruzione:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = 'hello';
+$$a = 'world';
+echo "$a {$$a}";
+]]>
+    </programlisting>
+   </informalexample>
+
+   <simpara>
+    produce esattamente lo stesso output di:
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = 'hello';
+$$a = 'world';
+echo "$a $hello";
+]]>
+    </programlisting>
+   </informalexample>
+
+   <simpara>
+    cioè entrambe producono: <computeroutput>hello world</computeroutput>.
+   </simpara>
+
+   <simpara>
+    Per usare le variabili variabili con gli array,
+    è necessario risolvere un problema di ambiguità. Cioè, se il parser vede
+    <varname>$$a[1]</varname> deve sapere se si intendeva usare
+    <varname>$a[1]</varname> come variabile, oppure se si voleva
+    <varname>$$a</varname> come variabile e poi l'indice <literal>[1]</literal>
+    di quella variabile. La sintassi per risolvere questa ambiguità
+    è: <varname>${$a[1]}</varname> per il primo caso e
+    <varname>${$a}[1]</varname> per il secondo.
+   </simpara>
+
+   <simpara>
+    Anche le proprietà di una classe possono essere accessibili tramite nomi di
+    proprietà variabili. Il nome di proprietà variabile verrà risolto
+    nello scope da cui viene effettuata la chiamata. Ad esempio, se c'è
+    un'espressione come <varname>$foo->$bar</varname>, allora lo scope locale
+    verrà esaminato alla ricerca di <varname>$bar</varname> e il suo valore
+    verrà usato come nome della proprietà di <varname>$foo</varname>. Questo
+    vale anche se <varname>$bar</varname> è un accesso a un array.
+   </simpara>
+
+   <simpara>
+    Le parentesi graffe possono essere usate anche per delimitare chiaramente il
+    nome della proprietà. Sono particolarmente utili quando si accede a valori
+    all'interno di una proprietà che contiene un array, quando il nome della
+    proprietà è composto da più parti, o quando il nome della proprietà
+    contiene caratteri altrimenti non validi (ad es. da <function>json_decode</function>
+    o da <link linkend="book.simplexml">SimpleXML</link>).
+   </simpara>
+
+   <para>
+    <example>
+     <title>Esempio di proprietà variabile</title>
+      <programlisting role="php">
+<![CDATA[
+<?php
+class Foo {
+    public $bar = 'I am bar.';
+    public $arr = ['I am A.', 'I am B.', 'I am C.'];
+    public $r   = 'I am r.';
+}
+
+$foo = new Foo();
+$bar = 'bar';
+$baz = ['foo', 'bar', 'baz', 'quux'];
+echo $foo->$bar . "\n";
+echo $foo->{$baz[1]} . "\n";
+
+$start = 'b';
+$end   = 'ar';
+echo $foo->{$start . $end} . "\n";
+
+$arr = 'arr';
+echo $foo->{$arr[1]} . "\n";
+echo $foo->{$arr}[1] . "\n";
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+I am bar.
+I am bar.
+I am bar.
+I am r.
+I am B.
+]]>
+     </screen>
+    </example>
+   </para>
+
+   <warning>
+    <simpara>
+     Si noti che le variabili variabili non possono essere usate con gli
+     <link linkend="language.variables.superglobals">array Superglobali</link> di PHP
+     all'interno di funzioni o metodi di classe. Anche la variabile <literal>$this</literal>
+     è una variabile speciale che non può essere referenziata dinamicamente.
+    </simpara>
+   </warning>
+
+  </sect1>
+
+  <sect1 xml:id="language.variables.external">
+   <title>Variabili da Fonti Esterne</title>
+
+   <sect2 xml:id="language.variables.external.form">
+    <title>Form HTML (GET e POST)</title>
+
+    <simpara>
+     Quando un form viene inviato a uno script PHP, le informazioni
+     di quel form vengono rese automaticamente disponibili allo script. Ci
+     sono diversi modi per accedere a queste informazioni, ad esempio:
+    </simpara>
+
+    <para>
+     <example>
+      <title>Un semplice form HTML</title>
+      <programlisting role="html">
+<![CDATA[
+<form action="foo.php" method="post">
+    Name:  <input type="text" name="username" /><br />
+    Email: <input type="text" name="email" /><br />
+    <input type="submit" name="submit" value="Submit me!" />
+</form>
+]]>
+      </programlisting>
+     </example>
+    </para>
+
+    <para>
+     Ci sono solo due modi per accedere ai dati dei form HTML.
+     I metodi attualmente disponibili sono elencati di seguito:
+    </para>
+
+    <para>
+     <example>
+      <title>Accesso ai dati di un semplice form HTML con POST</title>
+      <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+echo $_POST['username'];
+echo $_REQUEST['username'];
+]]>
+      </programlisting>
+     </example>
+    </para>
+
+    <para>
+     Usare un form GET è simile, tranne per il fatto che si può usare la
+     corrispondente variabile predefinita GET. GET si applica anche alla
+     <literal>QUERY_STRING</literal> (le informazioni dopo il '?' in un URL). Quindi,
+     ad esempio, <literal>http://www.example.com/test.php?id=3</literal>
+     contiene dati GET accessibili con <varname>$_GET['id']</varname>.
+     Vedere anche <varname>$_REQUEST</varname>.
+    </para>
+
+    <note>
+     <para>
+      I punti e gli spazi nei nomi delle variabili vengono convertiti in underscore. Ad
+      esempio <literal>&lt;input name="a.b" /&gt;</literal> diventa
+      <literal>$_REQUEST["a_b"]</literal>.
+     </para>
+    </note>
+
+    <simpara>
+     PHP comprende anche gli array nel contesto delle variabili dei form
+     (vedere le <link linkend="faq.html">FAQ correlate</link>).
+     Ad esempio, variabili correlate possono essere raggruppate insieme, oppure
+     questa funzionalità può essere usata per recuperare i valori di un input select
+     multiplo. Ad esempio, si invia un form a se stesso e, dopo l'invio, si visualizzano
+     i dati:
+    </simpara>
+
+    <para>
+     <example>
+      <title>Variabili di form più complesse</title>
+      <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+if ($_POST) {
+    echo '<pre>';
+    echo htmlspecialchars(print_r($_POST, true));
+    echo '</pre>';
+}
+?>
+<form action="" method="post">
+    Name:  <input type="text" name="personal[name]" /><br />
+    Email: <input type="text" name="personal[email]" /><br />
+    Beer: <br />
+    <select multiple name="beer[]">
+        <option value="warthog">Warthog</option>
+        <option value="guinness">Guinness</option>
+        <option value="stuttgarter">Stuttgarter Schwabenbräu</option>
+    </select><br />
+    <input type="submit" value="submit me!" />
+</form>
+]]>
+      </programlisting>
+     </example>
+    </para>
+
+    <note>
+     <simpara>
+      Se il nome di una variabile esterna inizia con una sintassi di array valida, i caratteri
+      finali vengono ignorati silenziosamente. Ad esempio, <literal>&lt;input name="foo[bar]baz"&gt;</literal>
+      diventa <literal>$_REQUEST['foo']['bar']</literal>.
+     </simpara>
+    </note>
+
+    <sect3 xml:id="language.variables.external.form.submit">
+     <title>Nomi delle variabili IMAGE SUBMIT</title>
+
+     <simpara>
+      Quando si invia un form, è possibile usare un'immagine al posto
+      del pulsante di invio standard con un tag come:
+     </simpara>
+
+     <informalexample>
+      <programlisting role="html">
+<![CDATA[
+<input type="image" src="image.gif" name="sub" />
+]]>
+      </programlisting>
+     </informalexample>
+
+     <simpara>
+      Quando l'utente fa clic in un punto dell'immagine, il form
+      corrispondente verrà trasmesso al server con due variabili
+      aggiuntive, <varname>sub_x</varname> e <varname>sub_y</varname>.
+      Queste contengono le coordinate del
+      clic dell'utente all'interno dell'immagine. Gli utenti esperti potrebbero notare che i
+      nomi effettivi delle variabili inviati dal browser contengono un punto
+      anziché un underscore, ma PHP converte automaticamente il punto in un
+      underscore.
+     </simpara>
+    </sect3>
+
+   </sect2>
+
+   <sect2 xml:id="language.variables.external.cookies">
+    <title>Cookie HTTP</title>
+
+    <simpara>
+     PHP supporta in modo trasparente i cookie HTTP come definiti dalla <link
+     xlink:href="&url.rfc;6265">RFC 6265</link>. I cookie sono un
+     meccanismo per memorizzare dati nel browser remoto e quindi
+     tracciare o identificare gli utenti che ritornano. È possibile impostare i cookie usando
+     la funzione <function>setcookie</function>. I cookie fanno parte
+     dell'header HTTP, quindi la funzione SetCookie deve essere chiamata prima che
+     qualsiasi output venga inviato al browser. È la stessa restrizione
+     della funzione <function>header</function>. I dati dei cookie
+     sono quindi disponibili negli appositi array di dati dei cookie, come
+     <varname>$_COOKIE</varname> oltre che in <varname>$_REQUEST</varname>.
+     Vedere la pagina del manuale di <function>setcookie</function> per maggiori dettagli ed
+     esempi.
+    </simpara>
+
+    <note>
+     <simpara>
+      A partire rispettivamente da PHP 7.2.34, 7.3.23 e 7.4.11, i <emphasis>nomi</emphasis>
+      dei cookie in ingresso non vengono più decodificati con url-decode per motivi di sicurezza.
+     </simpara>
+    </note>
+
+    <simpara>
+     Se si vogliono assegnare più valori a una singola variabile cookie,
+     è possibile assegnarli come array. Ad esempio:
+    </simpara>
+
+    <informalexample>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+setcookie("MyCookie[foo]", 'Testing 1', time()+3600);
+setcookie("MyCookie[bar]", 'Testing 2', time()+3600);
+]]>
+     </programlisting>
+    </informalexample>
+
+    <simpara>
+     Questo creerà due cookie separati, anche se <varname>MyCookie</varname> sarà ora
+     un singolo array nello script. Se si vuole impostare un solo cookie
+     con più valori, considerare di usare prima <function>serialize</function> o
+     <function>explode</function> sul valore.
+    </simpara>
+
+    <simpara>
+     Si noti che un cookie sostituirà un cookie precedente con lo stesso
+     nome nel browser, a meno che il percorso o il dominio non siano diversi. Quindi,
+     per un'applicazione di carrello della spesa si può mantenere un contatore
+     e passarlo. Ad esempio:
+    </simpara>
+
+    <example>
+     <title>Un esempio di <function>setcookie</function></title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+if (isset($_COOKIE['count'])) {
+    $count = $_COOKIE['count'] + 1;
+} else {
+    $count = 1;
+}
+setcookie('count', $count, time()+3600);
+setcookie("Cart[$count]", $item, time()+3600);
+]]>
+     </programlisting>
+    </example>
+
+   </sect2>
+
+   <sect2 xml:id="language.variables.external.dot-in-names">
+    <title>Punti nei nomi di variabile in ingresso</title>
+
+    <para>
+     Tipicamente, PHP non altera i nomi delle variabili quando vengono
+     passate a uno script. Tuttavia, va notato che il
+     punto (period, full stop) non è un carattere valido nel nome di una variabile
+     PHP. Per capirne il motivo, si guardi questo caso:
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$varname.ext;  /* invalid variable name */
+]]>
+     </programlisting>
+     Ora, ciò che il parser vede è una variabile chiamata
+     <varname>$varname</varname>, seguita dall'operatore di concatenazione
+     di stringhe, seguito dalla barestring (cioè una stringa senza apici che
+     non corrisponde ad alcuna chiave nota o parola riservata) 'ext'. Ovviamente,
+     questo non ha il risultato desiderato.
+    </para>
+
+    <para>
+     Per questo motivo, è importante notare che PHP sostituirà
+     automaticamente qualsiasi punto nei nomi di variabile in ingresso con
+     underscore.
+    </para>
+
+   </sect2>
+
+   <sect2 xml:id="language.variables.determining-type-of">
+    <title>Determinare i tipi delle variabili</title>
+
+    <para>
+     Poiché PHP determina i tipi delle variabili e li converte
+     (in genere) secondo necessità, non è sempre ovvio di che tipo sia una data
+     variabile in un determinato momento. PHP include diverse funzioni
+     che permettono di scoprire il tipo di una variabile, come:
+     <function>gettype</function>, <function>is_array</function>,
+     <function>is_float</function>, <function>is_int</function>,
+     <function>is_object</function> e
+     <function>is_string</function>. Vedere anche il capitolo sui
+     <link linkend="language.types">Tipi</link>.
+    </para>
+    <para>
+     Poiché HTTP è un protocollo testuale, la maggior parte, se non tutto, del contenuto che arriva negli
+     <link linkend="language.variables.superglobals">array Superglobali</link>,
+     come <varname>$_POST</varname> e <varname>$_GET</varname> rimarrà
+     come stringhe. PHP non cercherà di convertire i valori in un tipo specifico.
+     Nell'esempio seguente, <varname>$_GET["var1"]</varname> conterrà la
+     stringa "null" e <varname>$_GET["var2"]</varname> la stringa "123".
+     <programlisting>
+<![CDATA[
+/index.php?var1=null&var2=123
+]]>
+      </programlisting>
+    </para>
+   </sect2>
+
+   <sect2 xml:id="language.variables.external.changelog">
+    &reftitle.changelog;
+
+    <para>
+     <informaltable>
+      <tgroup cols="2">
+       <thead>
+        <row>
+         <entry>&Version;</entry>
+         <entry>&Description;</entry>
+        </row>
+       </thead>
+       <tbody>
+        <row>
+         <entry>7.2.34, 7.3.23, 7.4.11</entry>
+         <entry>
+          I <emphasis>nomi</emphasis> dei cookie in ingresso non vengono più decodificati con url-decode
+          per motivi di sicurezza.
+         </entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </informaltable>
+    </para>
+   </sect2>
+
+  </sect1>
+
+ </chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 0c5d173aa7bec12135c8a42bced037f8850e4610 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.call-user-func-array" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>call_user_func_array</refname>
+  <refpurpose>Chiama una callback con un array di parametri</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>mixed</type><methodname>call_user_func_array</methodname>
+   <methodparam><type>callable</type><parameter>callback</parameter></methodparam>
+   <methodparam><type>array</type><parameter>args</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Chiama la <parameter>callback</parameter> indicata dal primo parametro con
+   i parametri contenuti in <parameter>args</parameter>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>callback</parameter></term>
+     <listitem>
+      <para>
+       Il <type>callable</type> da chiamare.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>args</parameter></term>
+     <listitem>
+      <para>
+       I parametri da passare alla callback, sotto forma di array.
+      </para>
+      <para>
+        Se tutte le chiavi di <parameter>args</parameter> sono numeriche,
+        le chiavi vengono ignorate e ogni elemento viene passato a
+        <parameter>callback</parameter> come argomento posizionale, in
+        ordine.
+      </para>
+      <para>
+        Se una qualsiasi chiave di <parameter>args</parameter> è una stringa,
+        tali elementi vengono passati a <parameter>callback</parameter>
+        come argomenti con nome, con il nome dato dalla chiave.
+      </para>
+      <para>
+        È un errore fatale avere una chiave numerica in <parameter>args</parameter>
+        dopo una chiave stringa, oppure avere una chiave stringa che non
+        corrisponde al nome di alcun parametro di <parameter>callback</parameter>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce il valore restituito dalla callback, oppure &false; in caso di errore.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <para>
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.0.0</entry>
+       <entry>
+        Le chiavi di <parameter>args</parameter> ora vengono interpretate come nomi di parametri, anziché essere ignorate silenziosamente.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>call_user_func_array</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function foobar($arg, $arg2) {
+    echo __FUNCTION__, " got $arg and $arg2\n";
+}
+class foo {
+    function bar($arg, $arg2) {
+        echo __METHOD__, " got $arg and $arg2\n";
+    }
+}
+
+
+// Chiama la funzione foobar() con 2 argomenti
+call_user_func_array("foobar", array("one", "two"));
+
+// Chiama il metodo $foo->bar() con 2 argomenti
+$foo = new foo;
+call_user_func_array(array($foo, "bar"), array("three", "four"));
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+foobar got one and two
+foo::bar got three and four
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Utilizzo di <function>call_user_func_array</function> con un nome di namespace</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+namespace Foobar;
+
+class Foo {
+    static public function test($name) {
+        print "Hello {$name}!\n";
+    }
+}
+
+call_user_func_array(__NAMESPACE__ .'\Foo::test', array('Hannes'));
+
+call_user_func_array(array(__NAMESPACE__ .'\Foo', 'test'), array('Philip'));
+
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+Hello Hannes!
+Hello Philip!
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Utilizzo di una funzione lambda</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$func = function($arg1, $arg2) {
+    return $arg1 * $arg2;
+};
+
+var_dump(call_user_func_array($func, array(2, 4)));
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+int(8)
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Passaggio di valori per riferimento</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+function mega(&$a){
+    $a = 55;
+    echo "function mega \$a=$a\n";
+}
+$bar = 77;
+call_user_func_array('mega',array(&$bar));
+echo "global \$bar=$bar\n";
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+function mega $a=55
+global $bar=55
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Utilizzo di <function>call_user_func_array</function> con argomenti con nome</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function foobar($first, $second) {
+    echo __FUNCTION__, " got $first and $second\n";
+}
+
+// Chiama la funzione foobar() con argomenti con nome in ordine non posizionale
+call_user_func_array("foobar", array("second" => "two", "first" => "one"));
+
+// Chiama la funzione foobar() con un argomento con nome
+call_user_func_array("foobar", array("foo", "second" => "bar"));
+
+// Fatal error: Cannot use positional argument after named argument
+call_user_func_array("foobar", array("first" => "one", "bar"));
+
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+foobar got one and two
+foobar got foo and bar
+
+Fatal error: Uncaught Error: Cannot use positional argument after named argument
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  &note.func-callback-exceptions;
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>call_user_func</function></member>
+    <member><link linkend="functions.variable-arg-list">Spacchettamento degli argomenti</link></member>
+    <member><methodname>ReflectionFunction::invokeArgs</methodname></member>
+    <member><methodname>ReflectionMethod::invokeArgs</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

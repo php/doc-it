@@ -748,3 +748,295 @@ echo $b, PHP_EOL;    // stampa 1
   </sect3>
 
  </sect2><!-- end syntax -->
+
+ <sect2 xml:id="language.types.array.useful-funcs">
+  <title>Funzioni utili</title>
+
+  <para>
+   Esistono diverse funzioni utili per lavorare con gli array. Consultare la sezione
+   <link linkend="ref.array">funzioni sugli array</link>.
+  </para>
+
+  <note>
+   <para>
+    La funzione <function>unset</function> permette di rimuovere chiavi da un
+    <type>array</type>. Si tenga presente che l'array <emphasis>non</emphasis> verrà
+    reindicizzato. Se si desidera un vero comportamento di "rimozione e scorrimento", l'
+    <type>array</type> può essere reindicizzato usando la funzione
+    <function>array_values</function>.
+   </para>
+
+   <example>
+    <title>Rimuovere elementi intermedi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = array(1 => 'one', 2 => 'two', 3 => 'three');
+
+/* produrrà un array che sarebbe stato definito come
+   $a = array(1 => 'one', 3 => 'three');
+   e NON
+   $a = array(1 => 'one', 2 =>'three');
+*/
+unset($a[2]);
+var_dump($a);
+
+$b = array_values($a);
+// Ora $b è array(0 => 'one', 1 =>'three')
+var_dump($b);
+?>
+]]>
+    </programlisting>
+   </example>
+  </note>
+
+  <para>
+   La struttura di controllo &foreach; esiste appositamente per gli <type>array</type>.
+   Fornisce un modo semplice per scorrere un <type>array</type>.
+  </para>
+ </sect2>
+
+ <sect2 xml:id="language.types.array.donts">
+  <title>Cose da fare e da non fare con gli array</title>
+
+  <sect3 xml:id="language.types.array.foo-bar">
+   <title>Perché <literal>$foo[bar]</literal> è sbagliato?</title>
+
+   <para>
+    Usare sempre le virgolette attorno all'indice di un array quando è una stringa letterale. Ad esempio,
+    <literal>$foo['bar']</literal> è corretto, mentre
+    <literal>$foo[bar]</literal> non lo è. Ma perché? È comune incontrare questo
+    tipo di sintassi negli script più vecchi:
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$foo[bar] = 'enemy';
+echo $foo[bar];
+// etc
+?>
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Questo è sbagliato, ma funziona. Il motivo è che questo codice contiene una
+    costante non definita (<literal>bar</literal>) anziché una <type>string</type> (<literal>'bar'</literal> - si notino le
+    virgolette). Funziona perché PHP converte automaticamente una
+    <emphasis>stringa nuda</emphasis> (una <type>string</type> senza virgolette che non
+    corrisponde ad alcun simbolo noto) in una <type>string</type> che
+    contiene la stringa nuda. Ad esempio, se non esiste alcuna
+    costante di nome <constant>bar</constant>, PHP sostituirà
+    la <type>string</type> <literal>'bar'</literal> e userà quella.
+   </para>
+   <warning>
+    <simpara>
+     Il ripiego che tratta una costante non definita come stringa nuda emette un errore
+     di livello <constant>E_NOTICE</constant>.
+     Questo comportamento è stato deprecato in PHP 7.2.0 ed emette un errore
+     di livello <constant>E_WARNING</constant>.
+     A partire da PHP 8.0.0, è stato rimosso e lancia un'eccezione
+     <classname>Error</classname>.
+    </simpara>
+   </warning>
+
+   <simpara>
+    Questo non significa di mettere <emphasis>sempre</emphasis> le virgolette alla chiave. Non
+    usare le virgolette per le chiavi che sono <link linkend="language.constants">costanti</link> o
+    <link linkend="language.variables">variabili</link>, perché ciò impedirebbe
+    a PHP di interpretarle.
+   </simpara>
+
+   <example>
+    <title>Uso delle virgolette nelle chiavi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', true);
+ini_set('html_errors', false);
+
+// Array semplice:
+$array = array(1, 2);
+$count = count($array);
+
+for ($i = 0; $i < $count; $i++) {
+    echo "\nChecking $i: \n";
+    echo "Bad: " . $array['$i'] . "\n";
+    echo "Good: " . $array[$i] . "\n";
+    echo "Bad: {$array['$i']}\n";
+    echo "Good: {$array[$i]}\n";
+}
+?>
+]]>
+     </programlisting>
+    </example>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Checking 0:
+Notice: Undefined index:  $i in /path/to/script.html on line 9
+Bad:
+Good: 1
+Notice: Undefined index:  $i in /path/to/script.html on line 11
+Bad:
+Good: 1
+
+Checking 1:
+Notice: Undefined index:  $i in /path/to/script.html on line 9
+Bad:
+Good: 2
+Notice: Undefined index:  $i in /path/to/script.html on line 11
+Bad:
+Good: 2
+]]>
+   </screen>
+
+   <para>
+    Altri esempi per dimostrare questo comportamento:
+   </para>
+
+   <example>
+    <title>Altri esempi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Mostra tutti gli errori
+error_reporting(E_ALL);
+
+$arr = array('fruit' => 'apple', 'veggie' => 'carrot');
+
+// Corretto
+echo $arr['fruit'], PHP_EOL;  // apple
+echo $arr['veggie'], PHP_EOL; // carrot
+
+// Errato. Questo non funziona e lancia un Error di PHP a causa
+// di una costante non definita di nome fruit
+//
+// Error: Undefined constant "fruit"
+try {
+    echo $arr[fruit];
+} catch (Error $e) {
+    echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
+}
+
+// Questo definisce una costante per mostrare cosa sta succedendo. Il valore 'veggie'
+// viene assegnato a una costante di nome fruit.
+define('fruit', 'veggie');
+
+// Si noti la differenza ora
+echo $arr['fruit'], PHP_EOL;  // apple
+echo $arr[fruit], PHP_EOL;    // carrot
+
+// Quanto segue è corretto, poiché si trova all'interno di una stringa. Le costanti non vengono cercate
+// all'interno delle stringhe, quindi qui non si verifica alcun errore
+echo "Hello $arr[fruit]", PHP_EOL;      // Hello apple
+
+// Con un'eccezione: le parentesi graffe attorno agli array all'interno delle stringhe permettono
+// di interpretare le costanti
+echo "Hello {$arr[fruit]}", PHP_EOL;    // Hello carrot
+echo "Hello {$arr['fruit']}", PHP_EOL;  // Hello apple
+
+// La concatenazione è un'altra opzione
+echo "Hello " . $arr['fruit'], PHP_EOL; // Hello apple
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Questo non funzionerà e produrrà un errore di parsing, come:
+// Parse error: parse error, expecting T_STRING' or T_VARIABLE' or T_NUM_STRING'
+// Questo ovviamente vale anche per l'uso di superglobali nelle stringhe
+print "Hello $arr['fruit']";
+print "Hello $_GET['foo']";
+?>
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Come indicato nella sezione sulla <link linkend="language.types.array.syntax">sintassi</link>,
+    ciò che si trova tra le parentesi quadre ('<literal>[</literal>' e
+    '<literal>]</literal>') deve essere un'espressione. Questo significa che codice come
+    il seguente funziona:
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo $arr[somefunc($bar)];
+?>
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Questo è un esempio di uso del valore restituito da una funzione come indice dell'array. PHP
+    conosce anche le costanti:
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$error_descriptions[E_ERROR]   = "A fatal error has occurred";
+$error_descriptions[E_WARNING] = "PHP issued a warning";
+$error_descriptions[E_NOTICE]  = "This is just an informal notice";
+?>
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    Si noti che <constant>E_ERROR</constant> è anch'esso un identificatore valido, proprio come
+    <literal>bar</literal> nel primo esempio. Ma l'ultimo esempio equivale in realtà
+    a scrivere:
+   </para>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$error_descriptions[1] = "A fatal error has occurred";
+$error_descriptions[2] = "PHP issued a warning";
+$error_descriptions[8] = "This is just an informal notice";
+?>
+]]>
+    </programlisting>
+   </informalexample>
+
+   <para>
+    perché <constant>E_ERROR</constant> è uguale a <literal>1</literal>, e così via.
+   </para>
+
+   <sect4 xml:id="language.types.array.foo-bar.why">
+    <title>Quindi perché è sbagliato?</title>
+
+    <para>
+     In un qualche momento futuro, il team di PHP potrebbe voler aggiungere un'altra
+     costante o parola chiave, oppure una costante in altro codice potrebbe interferire. Ad
+     esempio, è già sbagliato usare in questo modo le parole <literal>empty</literal> e
+     <literal>default</literal>, poiché sono
+     <link linkend="reserved">parole chiave riservate</link>.
+    </para>
+
+    <note>
+     <simpara>
+      Ribadendo, all'interno di una <type>string</type> tra doppi apici è valido
+      non racchiudere gli indici degli array tra virgolette, quindi <literal>"$foo[bar]"</literal>
+      è valido. Vedere gli esempi precedenti per i dettagli sul perché, oltre alla sezione
+      sul <link linkend="language.types.string.parsing">parsing delle variabili
+      nelle stringhe</link>.
+     </simpara>
+    </note>
+
+   </sect4>
+  </sect3>
+ </sect2>

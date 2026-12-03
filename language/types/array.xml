@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a31bec5299f44a1196682299ca57c179b142a4ea Maintainer: DavideFarina2010 Status: ready -->
+<sect1 xml:id="language.types.array">
+ <title>Arrays</title>
+
+ <para>
+  Per un elenco di tutte le funzioni sugli array, consultare il capitolo <link linkend="ref.array">funzioni sugli array</link> della documentazione.
+ </para>
+
+ <para>
+  Un <type>array</type> in PHP è in realtà una mappa ordinata. Una mappa è un tipo che
+  associa dei <emphasis>valori</emphasis> a delle <emphasis>chiavi</emphasis>. Questo tipo
+  è ottimizzato per diversi usi; può essere trattato come un array,
+  una lista (vettore), una tabella hash (un'implementazione di una mappa), un dizionario,
+  una collezione, una pila, una coda e probabilmente altro ancora. Poiché i valori di un <type>array</type> possono
+  essere a loro volta degli <type>array</type>, sono possibili anche alberi e <type>array</type>
+  multidimensionali.
+ </para>
+
+ <para>
+  La spiegazione di queste strutture dati va oltre lo scopo di questo manuale, ma
+  per ciascuna di esse viene fornito almeno un esempio. Per maggiori informazioni, si consiglia di consultare
+  la vasta letteratura esistente su questo ampio argomento.
+ </para>
+
+ <sect2 xml:id="language.types.array.syntax">
+  <title>Sintassi</title>
+
+  <sect3 xml:id="language.types.array.syntax.array-func">
+   <title>Specificare con <function>array</function></title>
+
+   <para>
+    Un <type>array</type> può essere creato usando il costrutto del linguaggio
+    <function>array</function>. Accetta come argomenti un qualsiasi numero di coppie
+    <literal><replaceable>chiave</replaceable> =&gt; <replaceable>valore</replaceable></literal>
+    separate da virgole.
+   </para>
+
+   <synopsis>
+array(
+    <optional><replaceable>key</replaceable>  =&gt; </optional><replaceable>value</replaceable>,
+    <optional><replaceable>key2</replaceable> =&gt; </optional><replaceable>value2</replaceable>,
+    <optional><replaceable>key3</replaceable> =&gt; </optional><replaceable>value3</replaceable>,
+    ...
+)</synopsis>
+   <!-- Do not fix the whitespace for the synopsis end element. A limitation of PhD prevents proper trimming -->
+
+   <para>
+    La virgola dopo l'ultimo elemento dell'array è opzionale e può essere omessa. Questo si fa di solito
+    per gli array su una sola riga, ad esempio <literal>array(1, 2)</literal> è preferibile a
+    <literal>array(1, 2, )</literal>. Per gli array su più righe, invece, la virgola finale
+    è comunemente usata, perché semplifica l'aggiunta di nuovi elementi in fondo.
+   </para>
+
+   <note>
+    <para>
+     Esiste una sintassi breve per gli array che sostituisce
+     <literal>array()</literal> con <literal>[]</literal>.
+    </para>
+   </note>
+
+   <example>
+    <title>Un semplice array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array1 = array(
+    "foo" => "bar",
+    "bar" => "foo",
+);
+
+// Usando la sintassi breve per gli array
+$array2 = [
+    "foo" => "bar",
+    "bar" => "foo",
+];
+
+var_dump($array1, $array2);
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    La <replaceable>chiave</replaceable> può essere un <type>int</type>
+    o una <type>string</type>. Il <replaceable>valore</replaceable> può essere
+    di qualsiasi tipo.
+   </para>
+
+   <para xml:id="language.types.array.key-casts">
+    Inoltre avverranno le seguenti conversioni delle <replaceable>chiavi</replaceable>:
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       Le <type>stringhe</type> contenenti <type>int</type> decimali validi, a meno che il numero non sia preceduto dal segno <literal>+</literal>, verranno convertite al
+       tipo <type>int</type>. Ad esempio la chiave <literal>"8"</literal> verrà in realtà
+       memorizzata come <literal>8</literal>. Invece <literal>"08"</literal> non
+       verrà convertita, perché non è un intero decimale valido.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Anche i <type>float</type> vengono convertiti in <type>int</type>, il che significa che la
+       parte frazionaria verrà troncata. Ad esempio la chiave <literal>8.7</literal> verrà in realtà
+       memorizzata come <literal>8</literal>.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Anche i <type>bool</type> vengono convertiti in <type>int</type>, ovvero la chiave
+       &true; verrà in realtà memorizzata come <literal>1</literal>
+       e la chiave &false; come <literal>0</literal>.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <type>Null</type> verrà convertito nella stringa vuota, ovvero la chiave
+       &null; verrà in realtà memorizzata come <literal>""</literal>.
+       A partire da PHP 8.5.0, usare &null; come chiave di un array è deprecato e viene emesso un
+       <constant>E_DEPRECATED</constant>; usare invece una stringa vuota.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Gli <type>array</type> e gli <type>object</type> <emphasis>non possono</emphasis> essere usati come chiavi.
+       Farlo produrrà un avviso: <literal>Illegal offset type</literal>.
+      </simpara>
+     </listitem>
+    </itemizedlist>
+   </para>
+
+   <para>
+    Se più elementi nella dichiarazione dell'array usano la stessa chiave, verrà usato solo l'ultimo
+    poiché tutti gli altri vengono sovrascritti.
+   </para>
+
+   <example>
+    <title>Esempio di conversione di tipo e sovrascrittura</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array(
+    1    => "a",
+    "1"  => "b",
+    1.5  => "c",
+    true => "d",
+);
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(1) {
+  [1]=>
+  string(1) "d"
+}
+]]>
+    </screen>
+    <para>
+     Poiché tutte le chiavi nell'esempio precedente vengono convertite in <literal>1</literal>, il valore viene sovrascritto
+     a ogni nuovo elemento e l'ultimo valore assegnato, <literal>"d"</literal>, è l'unico rimasto.
+    </para>
+   </example>
+
+   <para>
+    Gli array PHP possono contenere contemporaneamente chiavi <type>int</type> e <type>string</type>
+    poiché PHP non distingue tra array indicizzati e array associativi.
+   </para>
+
+   <example>
+    <title>Chiavi <type>int</type> e <type>string</type> miste</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array(
+    "foo" => "bar",
+    "bar" => "foo",
+    100   => -100,
+    -100  => 100,
+);
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(4) {
+  ["foo"]=>
+  string(3) "bar"
+  ["bar"]=>
+  string(3) "foo"
+  [100]=>
+  int(-100)
+  [-100]=>
+  int(100)
+}
+]]>
+    </screen>
+   </example>
+
+   <para>
+    La <replaceable>chiave</replaceable> è opzionale. Se non viene specificata, PHP
+    userà l'incremento della più grande chiave <type>int</type> usata in precedenza.
+   </para>
+
+   <example>
+    <title>Array indicizzati senza chiave</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array("foo", "bar", "hello", "world");
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(4) {
+  [0]=>
+  string(3) "foo"
+  [1]=>
+  string(3) "bar"
+  [2]=>
+  string(5) "hello"
+  [3]=>
+  string(5) "world"
+}
+]]>
+    </screen>
+   </example>
+
+   <para>
+    È possibile specificare la chiave solo per alcuni elementi e ometterla per altri:
+   </para>
+
+   <example>
+    <title>Chiavi non presenti su tutti gli elementi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array(
+         "a",
+         "b",
+    6 => "c",
+         "d",
+);
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(4) {
+  [0]=>
+  string(1) "a"
+  [1]=>
+  string(1) "b"
+  [6]=>
+  string(1) "c"
+  [7]=>
+  string(1) "d"
+}
+]]>
+    </screen>
+    <para>
+     Come si può vedere, all'ultimo valore <literal>"d"</literal> è stata assegnata la chiave
+     <literal>7</literal>. Questo perché la più grande chiave intera precedente
+     era <literal>6</literal>.
+    </para>
+   </example>
+
+   <example>
+    <title>Esempio complesso di conversione di tipo e sovrascrittura</title>
+    <para>
+     Questo esempio include tutte le varianti di conversione di tipo delle chiavi e di sovrascrittura
+     degli elementi.
+    </para>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array(
+    1    => 'a',
+    '1'  => 'b', // il valore "a" verrà sovrascritto da "b"
+    1.5  => 'c', // il valore "b" verrà sovrascritto da "c"
+    -1 => 'd',
+    '01'  => 'e', // poiché non è una stringa intera, NON sovrascriverà la chiave 1
+    '1.5' => 'f', // poiché non è una stringa intera, NON sovrascriverà la chiave 1
+    true => 'g', // il valore "c" verrà sovrascritto da "g"
+    false => 'h',
+    '' => 'i',
+    null => 'j', // il valore "i" verrà sovrascritto da "j"
+    'k', // al valore "k" viene assegnata la chiave 2. Questo perché la più grande chiave intera precedente era 1
+    2 => 'l', // il valore "k" verrà sovrascritto da "l"
+);
+
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(7) {
+  [1]=>
+  string(1) "g"
+  [-1]=>
+  string(1) "d"
+  ["01"]=>
+  string(1) "e"
+  ["1.5"]=>
+  string(1) "f"
+  [0]=>
+  string(1) "h"
+  [""]=>
+  string(1) "j"
+  [2]=>
+  string(1) "l"
+}
+]]>
+    </screen>
+   </example>
+
+   <example>
+    <title>Esempio di indice negativo</title>
+    <simpara>
+     Quando si assegna una chiave intera negativa <literal>n</literal>, PHP si occupa di
+     assegnare la chiave successiva a <literal>n+1</literal>.
+    </simpara>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+$array = [];
+
+$array[-5] = 1;
+$array[] = 2;
+
+var_dump($array);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+     <![CDATA[
+array(2) {
+  [-5]=>
+  int(1)
+  [-4]=>
+  int(2)
+}
+]]>
+    </screen>
+
+    <warning>
+     <simpara>
+      Prima di PHP 8.3.0, l'assegnazione di una chiave intera negativa <literal>n</literal>
+      assegnava la chiave successiva a <literal>0</literal>, quindi l'esempio precedente
+      avrebbe prodotto:
+     </simpara>
+     <informalexample>
+      <screen>
+<![CDATA[
+array(2) {
+  [-5]=>
+  int(1)
+  [0]=>
+  int(2)
+}
+]]>
+      </screen>
+     </informalexample>
+    </warning>
+   </example>
+  </sect3>

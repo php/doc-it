@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c39225b6dd23f358824f44f5b8c733517b11830b Maintainer: DavideFarina2010 Status: ready -->
+
+ <reference xml:id="ref.pdo-odbc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <?phpdoc extension-membership="bundledexternal" ?>
+  <title>Driver PDO ODBC e DB2 (PDO_ODBC)</title>
+  <titleabbrev>Driver PDO ODBC e DB2</titleabbrev>
+  <partintro>
+
+   <section xml:id="ref.pdo-odbc.intro">
+   &reftitle.intro;
+    <para>
+     PDO_ODBC è un driver che implementa l'<link linkend="intro.pdo">interfaccia PHP Data
+     Objects (PDO)</link>
+     per consentire l'accesso da PHP ai database tramite driver ODBC o tramite la
+     libreria IBM DB2 Call Level Interface (DB2 CLI). PDO_ODBC attualmente supporta
+     tre diverse "varianti" di driver di database:
+     <variablelist>
+      <varlistentry>
+       <term>ibm-db2</term>
+       <listitem>
+        <para>
+         Supporta l'accesso ai server IBM DB2 Universal Database, Cloudscape e Apache
+         Derby tramite il client gratuito DB2 express-C.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term>unixODBC</term>
+       <listitem>
+        <para>
+         Supporta l'accesso ai server di database tramite il gestore di driver
+         unixODBC e i driver ODBC propri del database.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term>generic</term>
+       <listitem>
+        <para>
+         Offre un'opzione di compilazione per i gestori di driver ODBC che non sono
+         esplicitamente supportati da PDO_ODBC.
+        </para>
+       </listitem>
+      </varlistentry>
+     </variablelist>
+    </para>
+    <para>
+     Su Windows, <filename>php_pdo_odbc.dll</filename> deve essere abilitata come
+     estensione in &php.ini;. È collegata
+     al Windows ODBC Driver Manager in modo che PHP possa connettersi a qualsiasi
+     database catalogato come DSN di sistema.
+    </para>
+   </section>
+
+   <!-- Informazioni presenti in configure.xml -->
+   &reference.pdo-odbc.configure;
+   <!-- Informazioni presenti in constants.xml -->
+   &reference.pdo-odbc.constants;
+   <!-- Informazioni presenti in ini.xml -->
+   &reference.pdo-odbc.ini;
+  </partintro>
+
+  <refentry xml:id="ref.pdo-odbc.connection">
+   <refnamediv>
+    <refname>PDO_ODBC DSN</refname>
+    <refpurpose>Connessione ai database ODBC o DB2</refpurpose>
+   </refnamediv>
+
+   <refsect1 role="description">
+    &reftitle.description;
+    <para>
+     Il Data Source Name (DSN) di PDO_ODBC è composto dai seguenti elementi:
+     <variablelist>
+      <varlistentry>
+       <term>Prefisso DSN</term>
+       <listitem>
+        <para>
+        Il prefisso DSN è <userinput>odbc:</userinput>. Se ci si connette
+        a un database catalogato nel gestore di driver ODBC o nel catalogo DB2,
+        è possibile aggiungere al DSN il nome catalogato del database.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term>DSN</term>
+       <listitem>
+        <para>
+         Il nome del database come catalogato nel gestore di driver ODBC o nel
+         catalogo DB2. In alternativa, è possibile fornire una stringa di connessione
+         ODBC completa per connettersi a un database come descritto in
+         <link xlink:href="&url.connectionstrings;">&url.connectionstrings;</link>.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term><literal>UID</literal></term>
+       <listitem>
+        <para>
+         Il nome dell'utente per la connessione. Se si specifica il nome utente
+         nel DSN, PDO ignora il valore dell'argomento del nome utente nel
+         costruttore di PDO.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term><literal>PWD</literal></term>
+       <listitem>
+        <para>
+         La password dell'utente per la connessione. Se si specifica la
+         password nel DSN, PDO ignora il valore dell'argomento della password
+         nel costruttore di PDO.
+        </para>
+       </listitem>
+      </varlistentry>
+     </variablelist>
+    </para>
+   </refsect1>
+
+   <refsect1 role="changelog">
+    &reftitle.changelog;
+    <informaltable>
+     <tgroup cols="2">
+      <thead>
+       <row>
+        <entry>&Version;</entry>
+        <entry>&Description;</entry>
+       </row>
+      </thead>
+      <tbody>
+       <row>
+        <entry>8.4.0</entry>
+        <entry>
+         Quando si passa una <type>string</type> vuota all'argomento della password nel costruttore di PDO, <literal>pwd</literal>
+         finora non veniva incluso nella stringa di connessione creata, ma il comportamento è stato modificato per includerlo
+         come stringa vuota. Passare &null; come argomento della password nel costruttore di PDO produce lo stesso
+         comportamento di prima.
+        </entry>
+       </row>
+       <row>
+        <entry>8.4.0</entry>
+        <entry>
+         Il comportamento è stato modificato in modo da ignorare separatamente l'argomento del nome utente e l'argomento della password nel costruttore di PDO
+         quando il DSN contiene <literal>uid</literal> o <literal>pwd</literal>.
+         In precedenza, se nel DSN era incluso solo <literal>uid</literal> oppure solo <literal>pwd</literal>,
+         venivano ignorati sia l'argomento del nome utente sia l'argomento della password nel costruttore di PDO.
+        </entry>
+       </row>
+      </tbody>
+     </tgroup>
+    </informaltable>
+   </refsect1>
+
+   <refsect1 role="examples">
+    &reftitle.examples;
+    <para>
+     <example>
+      <title>Esempio di DSN PDO_ODBC (gestore di driver ODBC)</title>
+      <para>
+       L'esempio seguente mostra un DSN PDO_ODBC per la connessione a
+       un database ODBC catalogato come testdb nel gestore di driver ODBC:
+      </para>
+      <programlisting><![CDATA[
+odbc:testdb
+]]>
+      </programlisting>
+     </example>
+     <example>
+      <title>Esempio di DSN PDO_ODBC (connessione IBM DB2 non catalogata)</title>
+      <para>
+       L'esempio seguente mostra un DSN PDO_ODBC per la connessione a
+       un database IBM DB2 denominato <userinput>SAMPLE</userinput> utilizzando la sintassi
+       completa del DSN ODBC:
+      </para>
+      <programlisting><![CDATA[
+odbc:DRIVER={IBM DB2 ODBC DRIVER};HOSTNAME=localhost;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;UID=db2inst1;PWD=ibmdb2;
+]]>
+      </programlisting>
+     </example>
+     <example>
+      <title>Esempio di DSN PDO_ODBC (connessione Microsoft Access non catalogata)</title>
+      <para>
+       L'esempio seguente mostra un DSN PDO_ODBC per la connessione a
+       un database Microsoft Access memorizzato in <userinput>C:\db.mdb</userinput> utilizzando la sintassi
+       completa del DSN ODBC:
+      </para>
+      <programlisting><![CDATA[
+odbc:Driver={Microsoft Access Driver (*.mdb)};Dbq=C:\\db.mdb;Uid=Admin
+]]>
+      </programlisting>
+     </example>
+
+    </para>
+   </refsect1>
+  </refentry>
+
+ </reference>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

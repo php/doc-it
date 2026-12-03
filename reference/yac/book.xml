@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c05fbe7250c43b75034ac776ed78f4e67163e4d3 Maintainer: DavideFarina2010 Status: ready -->
+
+<book xml:id="book.yac" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <?phpdoc extension-membership="pecl" ?>
+ <title>Yac</title>
+ <titleabbrev>Yac</titleabbrev>
+
+ <preface xml:id="intro.yac">
+  &reftitle.intro;
+  <simpara>
+   Yac (Yet Another Cache) è una cache di dati utente in memoria condivisa e priva di lock,
+   che può essere utilizzata per sostituire APC o memcached locale.
+  </simpara>
+  <simpara>
+   Yac memorizza i dati in memoria condivisa, rendendoli visibili a ogni worker PHP
+   della stessa macchina senza alcuna comunicazione tra processi.
+   Invece di utilizzare lock, Yac si basa su aggiornamenti atomici degli slot e su alcuni
+   tentativi di gestione delle collisioni, per cui un cache miss non blocca mai una richiesta e una
+   scrittura concorrente può al massimo causare un salvataggio fallito o una lettura mancata
+   che il chiamante può semplicemente ritentare.
+  </simpara>
+  <simpara>
+   Senza lock e senza comunicazione tra processi nel percorso di accesso,
+   una lettura è essenzialmente una ricerca hash in memoria condivisa. Di
+   conseguenza Yac è estremamente veloce, con una latenza di lettura nell'ordine dei
+   microsecondi, e il suo throughput può scalare con il numero di
+   worker, purché le scritture siano distribuite tra le chiavi; si vedano i
+   <link xlink:href="&url.git.hub;laruence/yac/blob/master/README.md#benchmarks">benchmark</link>.
+  </simpara>
+  <simpara>
+   Poiché Yac sacrifica le garanzie di correttezza a favore di velocità e throughput,
+   è più adatta a dati costosi da produrre ma facili da
+   ricreare: frammenti di pagina, snapshot di configurazione, piccole
+   risposte di servizi e altre cache locali. Non dovrebbe essere utilizzata come
+   archivio di riferimento per dati insostituibili.
+  </simpara>
+  <simpara>
+   A partire da yac 2.4.0, i piccoli valori scalari —
+   <constant>NULL</constant>, booleani, la maggior parte degli interi (quelli che stanno in
+   60 bit con segno sulle build a 64 bit), stringhe fino a 7 byte e array
+   vuoti — vengono memorizzati direttamente all'interno dello slot hash
+   anziché in un blocco di valore separato ("valori incorporati"), il che
+   elimina l'allocazione di memoria e la copia del blocco a ogni accesso
+   e migliora in modo significativo le prestazioni riducendo l'utilizzo di memoria.
+   La versione 2.4.0 ha inoltre sostituito il backend di compressione FastLZ con
+   LZ4, rendendo le letture compresse diverse volte più veloci.
+  </simpara>
+  <note>
+   <simpara>
+    La memoria condivisa è visibile solo all'interno di una singola macchina. Per condividere una cache
+    tra più server, utilizzare invece una cache di rete come Memcached o
+    Redis.
+   </simpara>
+  </note>
+ </preface>
+
+ &reference.yac.setup;
+ &reference.yac.memory;
+ &reference.yac.constants;
+ <!-- &reference.yac.examples; -->
+ &reference.yac.yac;
+
+</book>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

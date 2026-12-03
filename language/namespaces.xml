@@ -862,3 +862,378 @@ if (is_array('hi')) { // stampa "is not array"
   </para>
  </sect1>
 
+ <sect1 xml:id="language.namespaces.rules">
+  <title>Regole di risoluzione dei nomi</title>
+  <titleabbrev>Regole di risoluzione dei nomi</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Ai fini di queste regole di risoluzione, ecco alcune definizioni importanti:
+   <variablelist>
+    <title>Definizioni dei nomi di namespace</title>
+    <varlistentry>
+     <term>Nome non qualificato</term>
+     <listitem>
+      <para>
+       È un identificatore senza separatore di namespace, come <literal>Foo</literal>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term>Nome qualificato</term>
+     <listitem>
+      <para>
+       È un identificatore con un separatore di namespace, come <literal>Foo\Bar</literal>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term>Nome completamente qualificato</term>
+     <listitem>
+      <para>
+       È un identificatore con un separatore di namespace che inizia con un
+       separatore di namespace, come <literal>\Foo\Bar</literal>. Anche il namespace
+       <literal>\Foo</literal> è un nome completamente qualificato.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term>Nome relativo</term>
+     <listitem>
+      <para>
+       È un identificatore che inizia con <literal>namespace</literal>, come
+       <literal>namespace\Foo\Bar</literal>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+  <para>
+   I nomi vengono risolti seguendo queste regole di risoluzione:
+   <orderedlist>
+    <listitem>
+     <simpara>
+      I nomi completamente qualificati vengono sempre risolti nel nome senza il separatore di namespace iniziale.
+      Ad esempio <literal>\A\B</literal> viene risolto in <literal>A\B</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      I nomi relativi vengono sempre risolti nel nome con <literal>namespace</literal> sostituito dal
+      namespace corrente. Se il nome compare nel namespace globale, il
+      prefisso <literal>namespace\</literal> viene rimosso. Ad esempio <literal>namespace\A</literal>
+      all'interno del namespace <literal>X\Y</literal> viene risolto in <literal>X\Y\A</literal>. Lo stesso nome
+      all'interno del namespace globale viene risolto in <literal>A</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Per i nomi qualificati il primo segmento del nome viene tradotto in base alla tabella di importazione
+      di classi/namespace corrente. Ad esempio, se il namespace <literal>A\B\C</literal> è
+      importato come <literal>C</literal>, il nome <literal>C\D\E</literal> viene tradotto in
+      <literal>A\B\C\D\E</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Per i nomi qualificati, se non si applica alcuna regola di importazione, il namespace corrente viene anteposto al
+      nome. Ad esempio, il nome <literal>C\D\E</literal> all'interno del namespace <literal>A\B</literal>
+      viene risolto in <literal>A\B\C\D\E</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Per i nomi non qualificati, il nome viene tradotto in base alla tabella di importazione corrente per il
+      rispettivo tipo di simbolo. Questo significa che i nomi di tipo classe vengono tradotti in base alla
+      tabella di importazione di classi/namespace, i nomi di funzione in base alla tabella di importazione delle funzioni e
+      le costanti in base alla tabella di importazione delle costanti. Ad esempio, dopo
+      <literal>use A\B\C;</literal> un utilizzo come <literal>new C()</literal> viene risolto nel nome
+      <literal>A\B\C()</literal>. Allo stesso modo, dopo <literal>use function A\B\foo;</literal> un utilizzo
+      come <literal>foo()</literal> viene risolto nel nome <literal>A\B\foo</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Per i nomi non qualificati, se non si applica alcuna regola di importazione e il nome si riferisce a un simbolo di tipo classe,
+      il namespace corrente viene anteposto. Ad esempio <literal>new C()</literal> all'interno del namespace
+      <literal>A\B</literal> viene risolto nel nome <literal>A\B\C</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Per i nomi non qualificati, se non si applica alcuna regola di importazione e il nome si riferisce a una funzione o a una costante
+      e il codice si trova al di fuori del namespace globale, il nome viene risolto a runtime.
+      Supponendo che il codice si trovi nel namespace <literal>A\B</literal>, ecco come viene risolta una chiamata alla funzione
+      <literal>foo()</literal>:
+     </simpara>
+      <orderedlist>
+       <listitem>
+        <simpara>
+         Cerca una funzione nel namespace corrente:
+         <literal>A\B\foo()</literal>.
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Tenta di trovare e chiamare la funzione <emphasis>globale</emphasis>
+         <literal>foo()</literal>.
+        </simpara>
+       </listitem>
+      </orderedlist>
+    </listitem>
+   </orderedlist>
+  </para>
+  <example>
+   <title>Risoluzioni dei nomi illustrate</title>
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+namespace A;
+use B\D, C\E as F;
+
+// chiamate di funzione
+
+foo();      // prima tenta di chiamare "foo" definita nel namespace "A"
+            // poi chiama la funzione globale "foo"
+
+\foo();     // chiama la funzione "foo" definita nello scope globale
+
+my\foo();   // chiama la funzione "foo" definita nel namespace "A\my"
+
+F();        // prima tenta di chiamare "F" definita nel namespace "A"
+            // poi chiama la funzione globale "F"
+
+// riferimenti a classi
+
+new B();    // crea un oggetto della classe "B" definita nel namespace "A"
+            // se non trovata, tenta di caricare automaticamente la classe "A\B"
+
+new D();    // usando le regole di importazione, crea un oggetto della classe "D" definita nel namespace "B"
+            // se non trovata, tenta di caricare automaticamente la classe "B\D"
+
+new F();    // usando le regole di importazione, crea un oggetto della classe "E" definita nel namespace "C"
+            // se non trovata, tenta di caricare automaticamente la classe "C\E"
+
+new \B();   // crea un oggetto della classe "B" definita nello scope globale
+            // se non trovata, tenta di caricare automaticamente la classe "B"
+
+new \D();   // crea un oggetto della classe "D" definita nello scope globale
+            // se non trovata, tenta di caricare automaticamente la classe "D"
+
+new \F();   // crea un oggetto della classe "F" definita nello scope globale
+            // se non trovata, tenta di caricare automaticamente la classe "F"
+
+// metodi statici/funzioni di namespace di un altro namespace
+
+B\foo();    // chiama la funzione "foo" del namespace "A\B"
+
+B::foo();   // chiama il metodo "foo" della classe "B" definita nel namespace "A"
+            // se la classe "A\B" non viene trovata, tenta di caricarla automaticamente
+
+D::foo();   // usando le regole di importazione, chiama il metodo "foo" della classe "D" definita nel namespace "B"
+            // se la classe "B\D" non viene trovata, tenta di caricarla automaticamente
+
+\B\foo();   // chiama la funzione "foo" del namespace "B"
+
+\B::foo();  // chiama il metodo "foo" della classe "B" dallo scope globale
+            // se la classe "B" non viene trovata, tenta di caricarla automaticamente
+
+// metodi statici/funzioni di namespace del namespace corrente
+
+A\B::foo();   // chiama il metodo "foo" della classe "B" del namespace "A\A"
+              // se la classe "A\A\B" non viene trovata, tenta di caricarla automaticamente
+
+\A\B::foo();  // chiama il metodo "foo" della classe "B" del namespace "A"
+              // se la classe "A\B" non viene trovata, tenta di caricarla automaticamente
+]]>
+   </programlisting>
+  </example>
+ </sect1>
+ <sect1 xml:id="language.namespaces.faq">
+  <title>FAQ: cose da sapere sui namespace</title>
+  <titleabbrev>FAQ</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Questa FAQ è divisa in due sezioni: le domande comuni e alcuni dettagli di
+   implementazione utili per una comprensione completa.
+  </para>
+  <para>
+   Prima di tutto, le domande comuni.
+   <orderedlist>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.shouldicare">Se non uso i namespace, devo
+      preoccuparmi di tutto questo?</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.globalclass">Come si usano le classi interne o globali
+      in un namespace?</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.innamespace">Come si usano classi, funzioni
+      o costanti con namespace nel loro stesso namespace?</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.full">
+       Come viene risolto un nome come <literal>\my\name</literal> o <literal>\name</literal>?
+      </link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.qualified">Come viene risolto un nome come
+      <literal>my\name</literal>?</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.shortname1">Come viene risolto un nome di classe non qualificato
+      come <literal>name</literal>?</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.shortname2">Come viene risolto un nome di funzione
+      non qualificato o un nome di costante non qualificato
+      come <literal>name</literal>?</link>
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </para>
+  <para>
+   Ci sono alcuni dettagli di implementazione dei namespace
+   utili da comprendere.
+   <orderedlist>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.conflict">I nomi importati non devono essere in conflitto con
+      le classi definite nello stesso file.</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.nested">I namespace annidati non sono consentiti.
+      </link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.quote">I nomi di namespace dinamici (identificatori
+      tra virgolette) devono usare l'escape del backslash.</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.constants">Le costanti non definite a cui si fa riferimento
+      usando un qualsiasi backslash terminano con un errore fatale</link>
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <link linkend="language.namespaces.faq.builtinconst">Non è possibile sovrascrivere le costanti
+      speciali &null;, &true; o &false;</link>
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </para>
+  <sect2 xml:id="language.namespaces.faq.shouldicare">
+   <title>Se non uso i namespace, devo preoccuparmi di tutto questo?</title>
+   <para>
+    No. I namespace non influenzano in alcun modo il codice esistente, né
+    il codice ancora da scrivere che non contenga namespace. Si può
+    scrivere questo codice, se si desidera:
+   </para>
+   <para>
+    <example>
+     <title>Accedere a classi globali al di fuori di un namespace</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$a = new \stdClass;
+print $a::class;
+]]>
+     </programlisting>
+    </example>
+   </para>
+   <para>
+    Questo è funzionalmente equivalente a:
+   </para>
+   <para>
+    <example>
+     <title>Accedere a classi globali al di fuori di un namespace</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$a = new stdClass;
+print $a::class;
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.globalclass">
+   <title>Come si usano le classi interne o globali in un namespace?</title>
+   <para>
+    <example>
+     <title>Accedere a classi interne nei namespace</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+namespace foo;
+$a = new \stdClass;
+print $a::class . "\n";
+
+function test(?\ArrayObject $parameter_type_example = null) {}
+
+$a = \FilesystemIterator::CURRENT_AS_FILEINFO;
+print $a . "\n";
+
+// estendere una classe interna o globale
+class MyException extends \Exception {}
+print MyException::class . "\n";
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.innamespace">
+   <title>
+    Come si usano classi, funzioni o costanti con namespace nel loro stesso
+    namespace?
+   </title>
+   <para>
+    <example>
+     <title>Accedere a classi, funzioni o costanti interne nei namespace</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+namespace foo;
+
+class MyClass {}
+
+// usare una classe del namespace corrente come tipo di parametro
+function test(?MyClass $parameter_type_example = null) {}
+// un altro modo per usare una classe del namespace corrente come tipo di parametro
+function test2(?\foo\MyClass $parameter_type_example = null) {}
+
+// estendere una classe del namespace corrente
+class Extended extends MyClass {}
+print Extended::class . "\n";
+
+// accedere a una funzione globale
+$a = \strlen("test");
+print $a . "\n";
+
+// accedere a una costante globale
+$b = \INI_ALL;
+print $b . "\n";
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>

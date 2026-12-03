@@ -589,3 +589,412 @@ FOOBAR;
 
   </sect3>
 
+  <sect3 xml:id="language.types.string.syntax.nowdoc">
+   <title>Nowdoc</title>
+
+   <simpara>
+    I nowdoc stanno alle stringhe tra apici singoli come gli heredoc stanno alle stringhe
+    tra apici doppi. Un nowdoc viene specificato in modo simile a un heredoc, ma <emphasis>all'interno di un nowdoc
+    non viene effettuata alcuna interpolazione di stringhe</emphasis>. Il costrutto è ideale per
+    incorporare codice PHP o altri grandi blocchi di testo senza la necessità di
+    usare escape. Condivide alcune caratteristiche con il costrutto SGML
+    <literal>&lt;![CDATA[ ]]&gt;</literal>, in quanto dichiara un
+    blocco di testo che non deve essere analizzato.
+   </simpara>
+
+   <para>
+    Un nowdoc è identificato dalla stessa sequenza <literal>&lt;&lt;&lt;</literal>
+    usata per gli heredoc, ma l'identificatore che segue è racchiuso tra
+    apici singoli, ad es. <literal>&lt;&lt;&lt;'EOT'</literal>. Tutte le regole per gli
+    identificatori heredoc si applicano anche agli identificatori nowdoc, in particolare quelle
+    relative alla comparsa dell'identificatore di chiusura.
+   </para>
+
+   <example>
+    <title>Esempio di stringa nowdoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<'EOD'
+Example of string spanning multiple lines
+using nowdoc syntax. Backslashes are always treated literally,
+e.g. \\ and \'.
+EOD;
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Example of string spanning multiple lines
+using nowdoc syntax. Backslashes are always treated literally,
+e.g. \\ and \'.
+]]>
+    </screen>
+   </example>
+
+   <example>
+    <title>Esempio di stringa nowdoc con variabili</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+class foo
+{
+    public $foo;
+    public $bar;
+
+    function __construct()
+    {
+        $this->foo = 'Foo';
+        $this->bar = array('Bar1', 'Bar2', 'Bar3');
+    }
+}
+
+$foo = new foo();
+$name = 'MyName';
+
+echo <<<'EOT'
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should not print a capital 'A': \x41
+EOT;
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should not print a capital 'A': \x41]]>
+    </screen>
+   </example>
+
+   <example>
+    <title>Esempio di dati statici</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<'EOT'
+bar
+EOT;
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </sect3>
+
+  <sect3 xml:id="language.types.string.parsing">
+   <title>Interpolazione di stringhe</title>
+
+   <simpara>
+    Quando una <type>string</type> è specificata tra apici doppi o con heredoc,
+    al suo interno possono essere sostituite delle <link linkend="language.variables">variabili</link>.
+   </simpara>
+
+   <simpara>
+    Esistono due tipi di sintassi: una
+    <link linkend="language.types.string.parsing.basic">di base</link> e una
+    <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+    La sintassi di base è la più comune e comoda. Fornisce un modo per
+    incorporare una variabile, un valore di un <type>array</type> o una proprietà di un <type>object</type>
+    in una <type>string</type> con il minimo sforzo.
+   </simpara>
+
+   <sect4 xml:id="language.types.string.parsing.basic">
+    <title>Sintassi di base</title>
+    <simpara>
+     Se si incontra un simbolo del dollaro (<literal>$</literal>), i caratteri
+     che lo seguono e che possono essere usati in un nome di variabile verranno interpretati
+     come tali e sostituiti.
+    </simpara>
+    <example>
+     <title>Interpolazione di stringhe</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$juice = "apple";
+
+echo "He drank some $juice juice." . PHP_EOL;
+
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+He drank some apple juice.
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Formalmente, la struttura della sintassi di base per la sostituzione delle variabili è
+     la seguente:
+    </simpara>
+    <informalexample>
+     <programlisting>
+<![CDATA[
+string-variable::
+     variable-name   (offset-or-property)?
+   | ${   expression   }
+
+offset-or-property::
+     offset-in-string
+   | property-in-string
+
+offset-in-string::
+     [   name   ]
+   | [   variable-name   ]
+   | [   integer-literal   ]
+
+property-in-string::
+     ->  name
+
+variable-name::
+     $   name
+
+name::
+     [a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*
+
+]]>
+     </programlisting>
+    </informalexample>
+
+    <warning>
+     <para>
+      La sintassi <literal>${ expression }</literal> è deprecata a partire da
+      PHP 8.2.0, poiché può essere interpretata come
+      <link linkend="language.variables.variable">variabili variabili</link>:
+      <informalexample>
+       <programlisting role="php">
+<![CDATA[
+<?php
+const foo = 'bar';
+$foo = 'foo';
+$bar = 'bar';
+var_dump("${foo}");
+var_dump("${(foo)}");
+?>
+]]>
+       </programlisting>
+       &example.outputs.82;
+       <screen>
+<![CDATA[
+Deprecated: Using ${var} in strings is deprecated, use {$var} instead in file on line 6
+
+Deprecated: Using ${expr} (variable variables) in strings is deprecated, use {${expr}} instead in file on line 9
+string(3) "foo"
+string(3) "bar"
+]]>
+       </screen>
+       &example.outputs;
+       <screen>
+<![CDATA[
+string(3) "foo"
+string(3) "bar"
+]]>
+       </screen>
+      </informalexample>
+      Si dovrebbe invece usare la sintassi di interpolazione di stringhe
+      <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+     </para>
+    </warning>
+
+    <note>
+     <simpara>
+      Se non è possibile formare un nome valido, il simbolo del dollaro rimane
+      letterale nella stringa:
+     </simpara>
+     <informalexample>
+      <programlisting role="php">
+<![CDATA[
+<?php
+echo "No interpolation $  has happened\n";
+echo "No interpolation $\n has happened\n";
+echo "No interpolation $2 has happened\n";
+?>
+]]>
+      </programlisting>
+      &example.outputs;
+      <screen>
+<![CDATA[
+No interpolation $  has happened
+No interpolation $
+ has happened
+No interpolation $2 has happened
+]]>
+      </screen>
+     </informalexample>
+    </note>
+
+    <example>
+     <title>Interpolare il valore della prima dimensione di un array o di una proprietà</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$juices = array("apple", "orange", "string_key" => "purple");
+
+echo "He drank some $juices[0] juice.";
+echo PHP_EOL;
+echo "He drank some $juices[1] juice.";
+echo PHP_EOL;
+echo "He drank some $juices[string_key] juice.";
+echo PHP_EOL;
+
+class A {
+    public $s = "string";
+}
+
+$o = new A();
+
+echo "Object value: $o->s.";
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+He drank some apple juice.
+He drank some orange juice.
+He drank some purple juice.
+Object value: string.
+]]>
+     </screen>
+    </example>
+
+    <note>
+     <simpara>
+      La chiave dell'array non deve avere le virgolette e, di conseguenza, non è possibile
+      fare riferimento a una costante come chiave con la sintassi di base. Usare invece la sintassi
+      <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+     </simpara>
+    </note>
+
+    <simpara>
+     A partire da PHP 7.1.0, sono supportati anche gli indici numerici <emphasis>negativi</emphasis>.
+    </simpara>
+
+    <example><title>Indici numerici negativi</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$string = 'string';
+echo "The character at index -2 is $string[-2].", PHP_EOL;
+$string[-3] = 'o';
+echo "Changing the character at index -3 to o gives $string.", PHP_EOL;
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+The character at index -2 is n.
+Changing the character at index -3 to o gives strong.
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Per qualsiasi cosa più complessa, deve essere usata la sintassi
+     <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+    </simpara>
+   </sect4>
+
+   <sect4 xml:id="language.types.string.parsing.advanced">
+    <title>Sintassi avanzata (con parentesi graffe)</title>
+
+    <simpara>
+     La sintassi avanzata permette l'interpolazione di
+     <emphasis>variabili</emphasis> con accessori arbitrari.
+    </simpara>
+
+    <simpara>
+     Con questa sintassi può essere inclusa qualsiasi variabile scalare, elemento di array o proprietà di oggetto
+     (<modifier>static</modifier> o meno) che abbia una rappresentazione
+     <type>string</type>.
+     L'espressione viene scritta nello stesso modo in cui apparirebbe al di fuori della
+     <type>string</type>, e poi racchiusa tra <literal>{</literal> e
+     <literal>}</literal>. Poiché <literal>{</literal> non può essere preceduto da escape, questa
+     sintassi verrà riconosciuta solo quando il <literal>$</literal> segue immediatamente
+     il <literal>{</literal>. Usare <literal>{\$</literal> per ottenere un
+     <literal>{$</literal> letterale. Alcuni esempi per chiarire:
+    </simpara>
+
+    <example>
+     <title>Sintassi con parentesi graffe</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+const DATA_KEY = 'const-key';
+$great = 'fantastic';
+$arr = [
+    '1',
+    '2',
+    '3',
+    [41, 42, 43],
+    'key' => 'Indexed value',
+    'const-key' => 'Key with minus sign',
+    'foo' => ['foo1', 'foo2', 'foo3']
+];
+
+// Non funziona, stampa: This is { fantastic}
+echo "This is { $great}" . PHP_EOL;
+
+// Funziona, stampa: This is fantastic
+echo "This is {$great}" . PHP_EOL;
+
+// Per mostrare le parentesi graffe nell'output:
+echo "This is {{$great}}" . PHP_EOL;
+
+class Square {
+    public $width;
+
+    public function __construct(int $width) { $this->width = $width; }
+}
+
+$square = new Square(5);
+
+// Funziona
+echo "This square is {$square->width}00 centimeters wide." . PHP_EOL;
+
+
+// Funziona, le chiavi tra virgolette funzionano solo con la sintassi a parentesi graffe
+echo "This works: {$arr['key']}" . PHP_EOL;
+
+
+// Funziona
+echo "This works: {$arr[3][2]}" . PHP_EOL;
+
+echo "This works: {$arr[DATA_KEY]}" . PHP_EOL;
+
+// Quando si usano array multidimensionali, usare sempre le parentesi graffe attorno agli array
+// all'interno delle stringhe
+echo "This works: {$arr['foo'][2]}" . PHP_EOL;
+
+echo "This works: {$obj->values[3]->name}" . PHP_EOL;
+
+echo "This works: {$obj->$staticProp}" . PHP_EOL;
+
+// Non funziona, stampa: C:\directory\{fantastic}.txt
+echo "C:\directory\{$great}.txt" . PHP_EOL;
+
+// Funziona, stampa: C:\directory\fantastic.txt
+echo "C:\\directory\\{$great}.txt" . PHP_EOL;
+?>
+]]>
+     </programlisting>
+    </example>
+
+    <note>
+     <simpara>
+      Poiché questa sintassi consente espressioni arbitrarie, è possibile usare
+      le <link linkend="language.variables.variable">variabili variabili</link>
+      all'interno della sintassi avanzata.
+     </simpara>
+    </note>
+   </sect4>
+  </sect3>
+

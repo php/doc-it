@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: b189a6891d709765f37c6843cbf4f58d44ed847b Maintainer: DavideFarina2010 Status: ready -->
+<refentry xmlns="http://docbook.org/ns/docbook" xml:id="function.shmop-open">
+ <refnamediv>
+  <refname>shmop_open</refname>
+  <refpurpose>Crea o apre un blocco di memoria condivisa</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>Shmop</type><type>false</type></type><methodname>shmop_open</methodname>
+   <methodparam><type>int</type><parameter>key</parameter></methodparam>
+   <methodparam><type>string</type><parameter>mode</parameter></methodparam>
+   <methodparam><type>int</type><parameter>permissions</parameter></methodparam>
+   <methodparam><type>int</type><parameter>size</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   <function>shmop_open</function> può creare o aprire un blocco di memoria condivisa.
+  </simpara>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>key</parameter></term>
+     <listitem>
+      <simpara>
+       L'id di sistema del blocco di memoria condivisa.
+       Può essere passato in forma decimale o esadecimale.
+      </simpara>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>mode</parameter></term>
+     <listitem>
+      <para>
+       I flag che è possibile utilizzare:
+       <itemizedlist>
+        <listitem>
+         <simpara>
+         "a" per l'accesso (imposta SHM_RDONLY per shmat)
+         utilizzare questo flag quando è necessario aprire un segmento di memoria
+         condivisa esistente in sola lettura
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+         "c" per la creazione (imposta IPC_CREAT)
+         utilizzare questo flag quando è necessario creare un nuovo segmento di memoria condivisa
+         oppure, se esiste un segmento con la stessa chiave, provare ad aprirlo in lettura
+         e scrittura
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+         "w" per l'accesso in lettura &amp; scrittura
+         utilizzare questo flag quando è necessario leggere e scrivere in un segmento di
+         memoria condivisa; nella maggior parte dei casi si utilizza questo flag.
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+         "n" crea un nuovo segmento di memoria (imposta IPC_CREAT|IPC_EXCL)
+         utilizzare questo flag quando si desidera creare un nuovo segmento di memoria condivisa
+         ma fallire se ne esiste già uno con la stessa chiave. È utile
+         per motivi di sicurezza, poiché permette di prevenire
+         exploit basati su race condition.
+         </simpara>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>permissions</parameter></term>
+     <listitem>
+      <simpara>
+       I permessi che si desidera assegnare al segmento di memoria, gli stessi
+       dei permessi di un file. I permessi devono essere passati
+       in forma ottale, ad esempio <literal>0644</literal>
+      </simpara>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>size</parameter></term>
+     <listitem>
+      <simpara>
+       La dimensione in byte del blocco di memoria condivisa che si desidera creare
+      </simpara>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+   <note>
+    <simpara>
+     Nota: il terzo e il quarto parametro devono essere impostati a 0 se si apre un
+     segmento di memoria esistente.
+    </simpara>
+   </note>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   In caso di successo <function>shmop_open</function> restituisce un'istanza di <classname>Shmop</classname> che è possibile
+   utilizzare per accedere al segmento di memoria condivisa creato. In caso di fallimento
+   viene restituito &false;.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Se <parameter>mode</parameter> non è valido, oppure <parameter>size</parameter> è minore o uguale a zero
+   per le modalità <literal>"c"</literal> e <literal>"n"</literal>,
+   viene lanciato un <exceptionname>ValueError</exceptionname>.
+   In caso di altri fallimenti viene emesso un <constant>E_WARNING</constant>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       In caso di successo, questa funzione ora restituisce un'istanza di <classname>Shmop</classname>;
+       in precedenza veniva restituita una <type>resource</type>.
+      </entry>
+     </row>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Se <parameter>mode</parameter> non è valido, oppure <parameter>size</parameter> è minore o uguale a zero
+       per le modalità <literal>"c"</literal> e <literal>"n"</literal>,
+       viene lanciato un <exceptionname>ValueError</exceptionname>; in precedenza veniva invece emesso un <constant>E_WARNING</constant>
+       e la funzione restituiva &false;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Creazione di un nuovo blocco di memoria condivisa</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$shm_key = ftok(__FILE__, 't');
+$shm_id = shmop_open($shm_key, "c", 0644, 100);
+?>
+]]>
+   </programlisting>
+  </example>
+  <simpara>
+   Questo esempio ha aperto un blocco di memoria condivisa con un id di sistema restituito da
+   <function>ftok</function>.
+  </simpara>
+ </refsect1>
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>shmop_close</function></member>
+   <member><function>shmop_delete</function></member>
+  </simplelist>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

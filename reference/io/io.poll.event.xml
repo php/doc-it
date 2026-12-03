@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 0af738075e16a7ea2f263a60fa43429910a01d16 Maintainer: DavideFarina2010 Status: ready -->
+<reference xml:id="enum.io-poll-event" role="enum" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>L'enum Io\Poll\Event</title>
+ <titleabbrev>Io\Poll\Event</titleabbrev>
+
+ <partintro>
+  <section xml:id="enum.io-poll-event.intro">
+   &reftitle.intro;
+   <simpara>
+    L'enum <enumname>Io\Poll\Event</enumname> elenca le condizioni che un
+    <classname>Io\Poll\Context</classname> può osservare e segnalare, insieme a
+    due modificatori che cambiano il modo in cui vengono segnalate.
+   </simpara>
+   <simpara>
+    Un elenco di case viene passato a
+    <methodname>Io\Poll\Context::add</methodname>,
+    <methodname>Io\Poll\Watcher::modify</methodname> e
+    <methodname>Io\Poll\Watcher::modifyEvents</methodname>, e viene restituito da
+    <methodname>Io\Poll\Watcher::getWatchedEvents</methodname> e
+    <methodname>Io\Poll\Watcher::getTriggeredEvents</methodname>.
+   </simpara>
+  </section>
+
+  <section xml:id="enum.io-poll-event.synopsis">
+   &reftitle.enumsynopsis;
+
+   <packagesynopsis>
+    <package>Io\Poll</package>
+
+    <enumsynopsis>
+     <enumname>Event</enumname>
+
+     <enumitem>
+      <enumidentifier>Read</enumidentifier>
+      <enumitemdescription>
+       Sono disponibili dati da leggere.
+       Per un socket in ascolto, una connessione è pronta per essere accettata.
+       Questo evento viene segnalato anche quando si raggiunge la fine dello
+       stream, ad esempio quando il peer ha chiuso una connessione TCP.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>Write</enumidentifier>
+      <enumitemdescription>
+       È possibile scrivere dati senza bloccarsi.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>Error</enumidentifier>
+      <enumitemdescription>
+       Si è verificato un errore sull'handle.
+       Questo evento viene segnalato anche se non è stato richiesto.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>HangUp</enumidentifier>
+      <enumitemdescription>
+       L'handle è stato chiuso (hang up), ad esempio perché l'altra estremità
+       di una pipe o di una coppia di socket di dominio Unix è stata chiusa.
+       Questo evento viene segnalato anche se non è stato richiesto.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>ReadHangUp</enumidentifier>
+      <enumitemdescription>
+       L'altra estremità ha chiuso la connessione o ha terminato la propria
+       metà di scrittura.
+       Questo evento viene segnalato solo se è stato richiesto, e solo da
+       <constant>Io\Poll\Backend::Epoll</constant>.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>OneShot</enumidentifier>
+      <enumitemdescription>
+       Un modificatore: il watcher viene segnalato una sola volta e poi resta
+       silenzioso finché i suoi eventi non vengono impostati di nuovo con
+       <methodname>Io\Poll\Watcher::modify</methodname> o
+       <methodname>Io\Poll\Watcher::modifyEvents</methodname>.
+      </enumitemdescription>
+     </enumitem>
+
+     <enumitem>
+      <enumidentifier>EdgeTriggered</enumidentifier>
+      <enumitemdescription>
+       Un modificatore: il watcher viene segnalato quando il suo stato cambia,
+       ad esempio quando arrivano nuovi dati, anziché per tutto il tempo in cui
+       la condizione persiste.
+       È supportato solo dai backend per i quali
+       <methodname>Io\Poll\Backend::supportsEdgeTriggering</methodname>
+       restituisce &true;.
+      </enumitemdescription>
+     </enumitem>
+    </enumsynopsis>
+   </packagesynopsis>
+  </section>
+
+  <section xml:id="enum.io-poll-event.examples">
+   &reftitle.examples;
+   <example xml:id="enum.io-poll-event.examples.edge-triggered">
+    <title>Segnalazione level-triggered ed edge-triggered</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+use Io\Poll\Context;
+use Io\Poll\Event;
+use Time\Duration;
+
+[$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+// Richiede un backend che supporti l'edge triggering, si veda
+// Io\Poll\Backend::supportsEdgeTriggering().
+$context = new Context();
+$context->add(new StreamPollHandle($reader), [Event::Read, Event::EdgeTriggered]);
+
+fwrite($writer, 'ping');
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+
+// I dati non sono stati letti, ma la disponibilità non viene segnalata una seconda volta.
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+
+fwrite($writer, 'pong');
+var_dump(count($context->wait(Duration::fromMilliseconds(10))));
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+int(1)
+int(0)
+int(1)
+]]>
+    </screen>
+   </example>
+  </section>
+
+  <section role="seealso">
+   &reftitle.seealso;
+   <simplelist>
+    <member><methodname>Io\Poll\Context::add</methodname></member>
+    <member><methodname>Io\Poll\Watcher::hasTriggered</methodname></member>
+    <member><enumname>Io\Poll\Backend</enumname></member>
+   </simplelist>
+  </section>
+ </partintro>
+
+</reference>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -205,3 +205,387 @@ echo 'Variables do not $expand $either', PHP_EOL;
    </para>
   </sect3>
 
+  <sect3 xml:id="language.types.string.syntax.heredoc">
+   <title>Heredoc</title>
+
+   <simpara>
+    Un terzo modo per delimitare le <type>string</type> è la sintassi heredoc:
+    <literal>&lt;&lt;&lt;</literal>. Dopo questo operatore viene
+    fornito un identificatore, poi un a capo. Segue la <type>string</type> vera e propria, e poi
+    di nuovo lo stesso identificatore per chiudere la citazione.
+   </simpara>
+
+   <simpara>
+    L'identificatore di chiusura può essere indentato con spazi o tabulazioni. Gli spazi
+    corrispondenti all'indentazione dell'identificatore di chiusura vengono quindi rimossi
+    dall'inizio di ogni riga della stringa heredoc.
+    Prima di PHP 7.3.0, l'identificatore di chiusura <emphasis>doveva</emphasis>
+    iniziare alla prima colonna della riga.
+   </simpara>
+
+   <simpara>
+    Inoltre, l'identificatore di chiusura deve rispettare le stesse regole di denominazione di qualsiasi
+    altra etichetta in PHP: deve contenere solo caratteri alfanumerici e
+    underscore e deve iniziare con un carattere non numerico o con un underscore.
+   </simpara>
+
+   <example>
+    <title>Esempio base di Heredoc a partire da PHP 7.3.0</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// identificatore di chiusura non indentato
+echo <<<END
+      a
+     b
+    c
+\n
+END;
+
+// identificatore di chiusura indentato con 3 spazi; 3 spazi rimossi da ogni riga
+echo <<<END
+      a
+     b
+    c
+   END;
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+      a
+     b
+    c
+
+   a
+  b
+ c
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    Se l'identificatore di chiusura è indentato più di una qualsiasi riga del corpo,
+    verrà lanciata una <exceptionname>ParseError</exceptionname>:
+   </simpara>
+
+   <example>
+    <title>L'identificatore di chiusura non deve essere indentato più di una qualsiasi riga del corpo</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<END
+  a
+ b
+c
+   END;
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: Invalid body indentation level (expecting an indentation level of at least 3) in example.php on line 4
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    Se l'identificatore di chiusura è indentato, si possono usare anche le tabulazioni. Tuttavia,
+    tabulazioni e spazi <emphasis>non devono</emphasis> essere mescolati.
+    L'indentazione del corpo e dell'identificatore di chiusura deve usare in modo coerente
+    l'uno o l'altro. Se tabulazioni e spazi vengono mescolati,
+    verrà lanciata una <exceptionname>ParseError</exceptionname>.
+
+    Questi vincoli sugli spazi bianchi sono stati inclusi perché mescolare tabulazioni e
+    spazi per l'indentazione danneggia la leggibilità.
+   </simpara>
+
+   <example>
+    <title>Indentazione diversa per il corpo e per l'identificatore di chiusura</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+// Nessuno dei seguenti codici funziona.
+
+// indentazione diversa per il corpo (spazi) e per il marcatore finale (tabulazioni)
+{
+	echo <<<END
+	 a
+		END;
+}
+
+// spazi e tabulazioni mescolati nel corpo
+{
+    echo <<<END
+    	a
+     END;
+}
+
+// spazi e tabulazioni mescolati nel marcatore finale
+{
+	echo <<<END
+		  a
+		 END;
+}
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: Invalid indentation - tabs and spaces cannot be mixed in example.php line 8
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    L'identificatore di chiusura per la stringa del corpo non deve necessariamente essere
+    seguito da un punto e virgola o da un a capo. Ad esempio, il codice seguente
+    è consentito a partire da PHP 7.3.0:
+   </simpara>
+
+   <example>
+    <title>Proseguire un'espressione dopo un identificatore di chiusura</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$values = [<<<END
+a
+  b
+    c
+END, 'd e f'];
+var_dump($values);
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+array(2) {
+  [0] =>
+  string(11) "a
+  b
+    c"
+  [1] =>
+  string(5) "d e f"
+}
+]]>
+    </screen>
+   </example>
+
+   <warning>
+    <simpara>
+     Se l'identificatore di chiusura si trova all'inizio di una riga, allora,
+     indipendentemente dal fatto che sia parte di un'altra parola, viene considerato
+     come identificatore di chiusura e causa una <exceptionname>ParseError</exceptionname>.
+    </simpara>
+
+    <example>
+     <title>Un identificatore di chiusura nel corpo della stringa tende a causare una <exceptionname>ParseError</exceptionname></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$values = [<<<END
+a
+b
+END ING
+END, 'd e f'];
+]]>
+     </programlisting>
+     &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: syntax error, unexpected identifier "ING", expecting "]" in example.php on line 5
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Per evitare questo problema, è sicuro seguire la semplice regola:
+     <emphasis>non scegliere come identificatore di chiusura una parola che compare nel corpo del testo</emphasis>.
+    </simpara>
+
+   </warning>
+
+   <warning>
+    <simpara>
+     Prima di PHP 7.3.0, è molto importante notare che la riga con l'
+     identificatore di chiusura non deve contenere altri caratteri, tranne un punto e virgola
+     (<literal>;</literal>).
+     Ciò significa in particolare che l'identificatore
+     <emphasis>non può essere indentato</emphasis> e non possono esserci spazi
+     o tabulazioni prima o dopo il punto e virgola. È anche importante rendersi conto che
+     il primo carattere prima dell'identificatore di chiusura deve essere un a capo come
+     definito dal sistema operativo locale. Questo è <literal>\n</literal> nei
+     sistemi UNIX, incluso macOS. Anche il delimitatore di chiusura deve essere
+     seguito da un a capo.
+    </simpara>
+
+    <simpara>
+     Se questa regola viene violata e l'identificatore di chiusura non è "pulito", non
+     verrà considerato un identificatore di chiusura e PHP continuerà a cercarne
+     uno. Se un identificatore di chiusura corretto non viene trovato prima della fine del
+     file corrente, si otterrà un errore di parsing all'ultima riga.
+    </simpara>
+
+    <example>
+     <title>Esempio non valido, prima di PHP 7.3.0</title>
+     <programlisting role="php">
+      <!-- This is an INVALID example -->
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<EOT
+bar
+    EOT;
+}
+// L'identificatore non deve essere indentato
+?>
+]]>
+     </programlisting>
+    </example>
+    <example>
+     <title>Esempio valido, anche prima di PHP 7.3.0</title>
+     <programlisting role="php">
+      <!-- This is a VALID example -->
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<EOT
+bar
+EOT;
+}
+?>
+]]>
+     </programlisting>
+    </example>
+
+    <para>
+     Gli heredoc contenenti variabili non possono essere usati per inizializzare le proprietà di classe.
+    </para>
+
+   </warning>
+
+   <para>
+    Il testo heredoc si comporta esattamente come una <type>string</type> tra apici doppi, senza
+    gli apici doppi. Questo significa che le virgolette in un heredoc non devono essere
+    precedute da escape, ma i codici di escape elencati sopra possono comunque essere usati. Le variabili vengono
+    espanse, ma si deve prestare la stessa attenzione nell'esprimere variabili complesse
+    all'interno di un heredoc come con le <type>string</type>.
+   </para>
+
+   <example>
+    <title>Esempio di stringa heredoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$str = <<<EOD
+Example of string
+spanning multiple lines
+using heredoc syntax.
+EOD;
+
+/* Esempio più complesso, con variabili. */
+class foo
+{
+    var $foo;
+    var $bar;
+
+    function __construct()
+    {
+        $this->foo = 'Foo';
+        $this->bar = array('Bar1', 'Bar2', 'Bar3');
+    }
+}
+
+$foo = new foo();
+$name = 'MyName';
+
+echo <<<EOT
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should print a capital 'A': \x41
+EOT;
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+My name is "MyName". I am printing some Foo.
+Now, I am printing some Bar2.
+This should print a capital 'A': A]]>
+    </screen>
+   </example>
+
+   <para>
+    È anche possibile usare la sintassi Heredoc per passare dati agli argomenti
+    di una funzione:
+   </para>
+
+   <example>
+    <title>Esempio di Heredoc negli argomenti</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+var_dump(array(<<<EOD
+foobar!
+EOD
+));
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    È possibile inizializzare variabili statiche e proprietà/costanti
+    di classe usando la sintassi Heredoc:
+   </para>
+
+   <example>
+    <title>Usare Heredoc per inizializzare valori statici</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+// Variabili statiche
+function foo()
+{
+    static $bar = <<<LABEL
+Nothing in here...
+LABEL;
+}
+
+// Proprietà/costanti di classe
+class foo
+{
+    const BAR = <<<FOOBAR
+Constant example
+FOOBAR;
+
+    public $baz = <<<FOOBAR
+Property example
+FOOBAR;
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    L'identificatore di apertura di Heredoc può opzionalmente essere
+    racchiuso tra apici doppi:
+   </para>
+
+   <example>
+    <title>Usare gli apici doppi in Heredoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<"FOOBAR"
+Hello World!
+FOOBAR;
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </sect3>
+

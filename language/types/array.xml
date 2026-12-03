@@ -1266,3 +1266,314 @@ $arr6 = [...$arr4, ...$arr5]; // funziona. [1, 2, 3, 4, 5]
   </note>
 
  </sect2>
+
+ <sect2 xml:id="language.types.array.examples">
+  <title>Esempi</title>
+
+  <para>
+   Il tipo array in PHP è molto versatile. Ecco alcuni esempi:
+  </para>
+
+  <example>
+   <title>Versatilità degli array</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// Questo:
+$a = array( 'color' => 'red',
+            'taste' => 'sweet',
+            'shape' => 'round',
+            'name'  => 'apple',
+            4        // la chiave sarà 0
+          );
+
+$b = array('a', 'b', 'c');
+
+var_dump($a, $b);
+
+// . . .è completamente equivalente a questo:
+$a = array();
+$a['color'] = 'red';
+$a['taste'] = 'sweet';
+$a['shape'] = 'round';
+$a['name']  = 'apple';
+$a[]        = 4;        // la chiave sarà 0
+
+$b = array();
+$b[] = 'a';
+$b[] = 'b';
+$b[] = 'c';
+
+// Dopo l'esecuzione del codice precedente, $a sarà l'array
+// array('color' => 'red', 'taste' => 'sweet', 'shape' => 'round',
+// 'name' => 'apple', 0 => 4), e $b sarà l'array
+// array(0 => 'a', 1 => 'b', 2 => 'c'), o semplicemente array('a', 'b', 'c').
+
+var_dump($a, $b);
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Usare array()</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// Array come mappa (di proprietà)
+$map = array( 'version'    => 4,
+              'OS'         => 'Linux',
+              'lang'       => 'english',
+              'short_tags' => true
+            );
+var_dump($map);
+
+// chiavi strettamente numeriche
+// equivale a array(0 => 7, 1 => 8, ...)
+$array = array( 7,
+                8,
+                0,
+                156,
+                -10
+              );
+var_dump($array);
+
+$switching = array(         10, // chiave = 0
+                    5    =>  6,
+                    3    =>  7,
+                    'a'  =>  4,
+                            11, // chiave = 6 (il massimo degli indici interi era 5)
+                    '8'  =>  2, // chiave = 8 (intero!)
+                    '02' => 77, // chiave = '02'
+                    0    => 12  // il valore 10 verrà sovrascritto da 12
+                  );
+var_dump($switching);
+
+// array vuoto
+$empty = array();
+var_dump($empty);
+?>
+]]>
+<!-- TODO example of
+- overwriting keys
+- using vars/functions as key/values
+- warning about references
+-->
+   </programlisting>
+  </example>
+
+  <example xml:id="language.types.array.examples.loop">
+   <title>Collezione</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$colors = array('red', 'blue', 'green', 'yellow');
+
+foreach ($colors as $color) {
+    echo "Do you like $color?\n";
+}
+
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Do you like red?
+Do you like blue?
+Do you like green?
+Do you like yellow?
+]]>
+   </screen>
+  </example>
+
+  <para>
+   È possibile modificare direttamente i valori dell'<type>array</type>
+   passandoli per riferimento.
+  </para>
+
+  <example xml:id="language.types.array.examples.changeloop">
+   <title>Modificare un elemento nel ciclo</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$colors = array('red', 'blue', 'green', 'yellow');
+
+foreach ($colors as &$color) {
+    $color = mb_strtoupper($color);
+}
+unset($color); /* garantisce che le scritture successive su
+$color non modifichino l'ultimo elemento dell'array */
+
+print_r($colors);
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [0] => RED
+    [1] => BLUE
+    [2] => GREEN
+    [3] => YELLOW
+)
+]]>
+   </screen>
+  </example>
+
+  <para>
+   Questo esempio crea un array con indice che parte da uno.
+  </para>
+
+  <example>
+   <title>Indice che parte da uno</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$firstquarter = array(1 => 'January', 'February', 'March');
+print_r($firstquarter);
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [1] => January
+    [2] => February
+    [3] => March
+)
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Riempire un array</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// riempie un array con tutti gli elementi di una directory
+$handle = opendir('.');
+while (false !== ($file = readdir($handle))) {
+    $files[] = $file;
+}
+closedir($handle);
+
+var_dump($files);
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <para>
+   Gli <type>array</type> sono ordinati. L'ordine può essere modificato usando varie
+   funzioni di ordinamento. Consultare la sezione sulle <link linkend="ref.array">funzioni sugli array</link>
+   per maggiori informazioni. La funzione <function>count</function> può essere
+   usata per contare il numero di elementi in un <type>array</type>.
+  </para>
+
+  <example>
+   <title>Ordinare un array</title>
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+sort($files);
+print_r($files);
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <para>
+   Poiché il valore di un <type>array</type> può essere qualsiasi cosa, può anche essere
+   un altro <type>array</type>. Questo permette di creare <type>array</type>
+   ricorsivi e multidimensionali.
+  </para>
+
+  <example>
+   <title>Array ricorsivi e multidimensionali</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$fruits = array ( "fruits"  => array ( "a" => "orange",
+                                       "b" => "banana",
+                                       "c" => "apple"
+                                     ),
+                  "numbers" => array ( 1,
+                                       2,
+                                       3,
+                                       4,
+                                       5,
+                                       6
+                                     ),
+                  "holes"   => array (      "first",
+                                       5 => "second",
+                                            "third"
+                                     )
+                );
+var_dump($fruits);
+
+// Alcuni esempi per indirizzare i valori nell'array precedente
+echo $fruits["holes"][5];    // stampa "second"
+echo $fruits["fruits"]["a"]; // stampa "orange"
+unset($fruits["holes"][0]);  // rimuove "first"
+
+// Crea un nuovo array multidimensionale
+$juices["apple"]["green"] = "good";
+var_dump($juices);
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <para>
+   L'assegnazione di un <type>array</type> comporta sempre la copia del valore. Usare
+   l'<link linkend="language.operators">operatore di riferimento</link> per copiare un
+   <type>array</type> per riferimento.
+  </para>
+
+  <example>
+   <title>Copia di array</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$arr1 = array(2, 3);
+$arr2 = $arr1;
+$arr2[] = 4; // $arr2 viene modificato,
+             // $arr1 è ancora array(2, 3)
+
+$arr3 = &$arr1;
+$arr3[] = 4; // ora $arr1 e $arr3 sono lo stesso array
+
+var_dump($arr1, $arr2, $arr3);
+?>
+]]>
+   </programlisting>
+  </example>
+
+ </sect2>
+</sect1>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

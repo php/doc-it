@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 1ca2d4af9471f44743281e6949cb53b8afcaefb8 Maintainer: DavideFarina2010 Status: ready -->
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="svm.examples">
+ &reftitle.examples;
+
+ <simpara>
+  Il processo di base consiste nel definire i parametri, fornire i dati di addestramento
+  su cui generare un modello e poi effettuare previsioni basate sul modello. Esiste un
+  insieme predefinito di parametri che dovrebbe produrre qualche risultato con quasi
+  qualsiasi input, quindi si inizierà esaminando i dati.
+ </simpara>
+ <simpara>
+  I dati vengono forniti tramite un file, uno stream o un array. Se forniti tramite
+  un file o uno stream, devono contenere una riga per ogni esempio di addestramento,
+  formattata come una classe intera (di solito 1 e -1) seguita da una serie di
+  coppie caratteristica/valore, in ordine crescente di caratteristica. Le caratteristiche
+  sono interi, i valori sono float, di solito scalati tra 0 e 1. Ad esempio:
+ </simpara>
+ <simpara>
+  -1 1:0.43 3:0.12 9284:0.2
+ </simpara>
+ <simpara>
+  In un problema di classificazione di documenti, ad esempio un filtro antispam, ogni riga
+  rappresenterebbe un documento. Ci sarebbero due classi, -1 per lo spam, 1 per i messaggi
+  legittimi. Ogni caratteristica rappresenterebbe una parola, e il valore rappresenterebbe
+  l'importanza di quella parola per il documento (magari il conteggio delle frequenze, con
+  il totale scalato a lunghezza unitaria). Le caratteristiche pari a 0 (ad esempio la parola
+  non compare affatto nel documento) semplicemente non verrebbero incluse.
+ </simpara>
+ <simpara>
+  In modalità array, i dati devono essere passati come array di array. Ogni sotto-array
+  deve avere la classe come primo elemento, seguita da coppie chiave =&gt; valore per le
+  coppie caratteristica/valore.
+ </simpara>
+ <simpara>
+  Questi dati vengono passati alla funzione train della classe SVM, che in caso di successo
+  restituirà un modello SVM.
+ </simpara>
+ <simpara>
+  Una volta generato un modello, questo può essere utilizzato per effettuare previsioni su
+  dati mai visti prima. Tali dati possono essere passati come array alla funzione predict
+  del modello, nello stesso formato di prima ma senza l'etichetta.
+  La risposta sarà la classe.
+ </simpara>
+ <simpara>
+  I modelli possono essere salvati e ripristinati secondo necessità, utilizzando le funzioni
+  save e load, che accettano entrambe il percorso di un file.
+ </simpara>
+ <para>
+  <example>
+   <title>Addestramento da un array</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$data = array(
+    array(-1, 1 => 0.43, 3 => 0.12, 9284 => 0.2),
+    array(1, 1 => 0.22, 5 => 0.01, 94 => 0.11),
+);
+
+$svm = new SVM();
+$model = $svm->train($data);
+
+$data = array(1 => 0.43, 3 => 0.12, 9284 => 0.2);
+$result = $model->predict($data);
+var_dump($result);
+$model->save('model.svm');
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+int(-1)
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Addestramento da un file</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$svm = new SVM();
+$model = $svm->train("traindata.txt");
+?>
+]]>
+   </programlisting>
+  </example>
+ </para>
+</chapter>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

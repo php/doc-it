@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 1cc1b815cd0a2a579fb79bc2ab0c1202574696bc Maintainer: DavideFarina2010 Status: ready -->
+<set xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="set.mysqlinfo">
+ <title>Driver e plugin MySQL</title>
+ <titleabbrev>MySQL</titleabbrev>
+
+ <info xml:id="mysqlinfo.info">
+  <abstract>
+   <simpara>
+    PHP offre diversi driver e plugin MySQL per accedere a MySQL e
+    gestirlo.
+   </simpara>
+   <simpara>
+    Le differenze e le funzionalità delle estensioni MySQL sono descritte
+    nella panoramica di questa sezione.
+   </simpara>
+   <simpara>
+    Le estensioni elencate supportano il protocollo MySQL.
+    Esempi di server di database compatibili sono
+    <link xlink:href="&url.mariadb;">MariaDB Server</link>,
+    <link xlink:href="&url.mysql;">MySQL Server</link>,
+    <link xlink:href="&url.perconaserver;">Percona Server for MySQL</link>,
+    e
+    <link xlink:href="&url.tidb;">TiDB</link>.
+   </simpara>
+  </abstract>
+ </info>
+
+ <book xml:id="mysql">
+  <title>Panoramica dei driver PHP per MySQL</title>
+
+  <preface xml:id="mysqlinfo.intro">
+   <title>Introduzione</title>
+   <simpara>
+    Esistono diverse API PHP
+    per accedere al database MySQL. Gli utenti possono scegliere tra le estensioni
+    <link linkend="book.mysqli">mysqli</link> o
+    <link linkend="ref.pdo-mysql">PDO_MySQL</link>.
+   </simpara>
+   <simpara>
+    Questa guida spiega la
+    <link linkend="mysqlinfo.terminology">terminologia</link> usata per descrivere
+    ciascuna API, fornisce informazioni su
+    <link linkend="mysqlinfo.api.choosing">come scegliere quale API</link>
+    usare e anche informazioni per aiutare a scegliere quale
+    <link linkend="mysqlinfo.library.choosing">libreria MySQL usare</link> con
+    l'API.
+   </simpara>
+  </preface>
+
+  <chapter xmlns="http://docbook.org/ns/docbook" xml:id="mysqlinfo.terminology">
+   <title>Panoramica della terminologia</title>
+   <simpara>
+    Questa sezione offre un'introduzione alle opzioni disponibili
+    quando si sviluppa un'applicazione PHP che deve interagire con un
+    database MySQL.
+   </simpara>
+
+   <simpara>
+    <emphasis role="bold">Che cos'è un'API?</emphasis>
+   </simpara>
+
+   <simpara>
+    Un'Application Programming Interface, o API, definisce le classi,
+    i metodi, le funzioni e le variabili che l'applicazione dovrà
+    richiamare per eseguire il compito desiderato. Nel caso di applicazioni
+    PHP che devono comunicare con i database, le API necessarie
+    sono solitamente esposte tramite estensioni PHP.
+   </simpara>
+
+   <simpara>
+    Le API possono essere procedurali o orientate agli oggetti. Con un'API
+    procedurale si chiamano funzioni per eseguire i compiti, con l'API orientata
+    agli oggetti si istanziano classi e poi si chiamano metodi sugli oggetti risultanti.
+    Delle due, la seconda è solitamente l'interfaccia preferita, in quanto è
+    più moderna e porta a un codice meglio organizzato.
+   </simpara>
+
+   <simpara>
+    Quando si scrivono applicazioni PHP che devono connettersi al server
+    MySQL sono disponibili diverse API. Questo documento
+    illustra ciò che è disponibile e come scegliere la soluzione migliore per
+    la propria applicazione.
+   </simpara>
+
+   <simpara>
+    <emphasis role="bold">Che cos'è un connector?</emphasis>
+   </simpara>
+
+   <simpara>
+    Nella documentazione di MySQL, il termine <emphasis>connector</emphasis>
+    indica un software che permette all'applicazione di
+    connettersi al server di database MySQL. MySQL fornisce connector per
+    diversi linguaggi, tra cui PHP.
+   </simpara>
+
+   <simpara>
+    Se l'applicazione PHP deve comunicare con un server di database
+    occorre scrivere codice PHP per eseguire attività come
+    la connessione al server di database, l'interrogazione del database e altre
+    funzioni relative al database. È necessario un software che fornisca l'API
+    usata dall'applicazione PHP e che gestisca anche la
+    comunicazione tra l'applicazione e il server di database,
+    eventualmente usando altre librerie intermedie quando necessario. Questo
+    software è noto genericamente come connector, poiché permette
+    all'applicazione di <emphasis>connettersi</emphasis> a un server di database.
+   </simpara>
+
+   <simpara>
+    <emphasis role="bold">Che cos'è un driver?</emphasis>
+   </simpara>
+
+   <simpara>
+    Un driver è un software progettato per comunicare con un
+    tipo specifico di server di database. Il driver può anche richiamare una
+    libreria, come la MySQL Client Library o il MySQL Native
+    Driver. Queste librerie implementano il protocollo di basso livello usato per
+    comunicare con il server di database MySQL.
+   </simpara>
+
+   <simpara>
+    A titolo di esempio, il livello di astrazione del database <link linkend="mysqli.overview.pdo">PHP
+    Data Objects (PDO)</link> può usare uno tra diversi
+    driver specifici per database. Uno dei driver disponibili
+    è il driver PDO MYSQL, che gli permette di interfacciarsi con
+    il server MySQL.
+   </simpara>
+
+   <simpara>
+    A volte i termini connector e driver vengono usati in modo intercambiabile,
+    il che può creare confusione. Nella documentazione relativa a MySQL il termine
+    <quote>driver</quote> è riservato al software che fornisce
+    la parte specifica del database di un pacchetto connector.
+   </simpara>
+
+   <simpara>
+    <emphasis role="bold">Che cos'è un'estensione?</emphasis>
+   </simpara>
+
+   <simpara>
+    Nella documentazione di PHP si incontra un altro termine:
+    <emphasis>estensione</emphasis>. Il codice di PHP è costituito da un core,
+    con estensioni opzionali alle funzionalità del core. L'estensione di PHP
+    relativa a MySQL, <literal>mysqli</literal>, è
+    implementata usando il framework delle estensioni di PHP.
+   </simpara>
+
+   <simpara>
+    Un'estensione espone tipicamente un'API al programmatore PHP, per
+    consentire l'uso programmatico delle sue funzionalità. Tuttavia, alcune
+    estensioni che usano il framework delle estensioni di PHP non espongono
+    alcuna API al programmatore PHP.
+   </simpara>
+
+   <simpara>
+    L'estensione del driver PDO MySQL, ad esempio, non espone alcuna API
+    al programmatore PHP, ma fornisce un'interfaccia al livello PDO
+    sovrastante.
+   </simpara>
+
+   <simpara>
+    I termini API ed estensione non vanno intesi come sinonimi,
+    poiché un'estensione non necessariamente espone un'API al
+    programmatore.
+   </simpara>
+  </chapter>
+
+  <chapter xmlns="http://docbook.org/ns/docbook" xml:id="mysqlinfo.api.choosing">
+   <title>Scegliere un'API</title>
+   <simpara>
+    PHP offre diverse API per connettersi a MySQL. Di seguito sono mostrate
+    le API fornite dalle estensioni mysqli e PDO. Ogni frammento di codice
+    crea una connessione a un server MySQL in esecuzione su "example.com" usando
+    il nome utente "user" e la password "password". Viene poi eseguita una query per
+    salutare l'utente.
+   </simpara>
+   <example>
+    <title>Confronto tra le API MySQL</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// mysqli
+$mysqli = new mysqli("example.com", "user", "password", "database");
+$result = $mysqli->query("SELECT 'Hello, dear MySQL user!' AS _message FROM DUAL");
+$row = $result->fetch_assoc();
+echo htmlentities($row['_message']);
+
+// PDO
+$pdo = new PDO('mysql:host=example.com;dbname=database', 'user', 'password');
+$statement = $pdo->query("SELECT 'Hello, dear MySQL user!' AS _message FROM DUAL");
+$row = $statement->fetch(PDO::FETCH_ASSOC);
+echo htmlentities($row['_message']);
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>Confronto tra le prepared statement</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// mysqli
+$mysqli = new mysqli("example.com", "user", "password", "database");
+$statement = $mysqli->prepare("SELECT District FROM City WHERE Name=?");
+$statement->execute(["Amersfoort"]);
+$result = $statement->get_result();
+$row = $result->fetch_assoc();
+echo htmlentities($row['District']);
+
+// PDO
+$pdo = new PDO('mysql:host=example.com;dbname=database', 'user', 'password');
+$statement = $pdo->prepare("SELECT District FROM City WHERE Name=?");
+$statement->execute(["Amersfoort"]);
+$row = $statement->fetch(PDO::FETCH_ASSOC);
+echo htmlentities($row['District']);
+]]>
+    </programlisting>
+   </example>
+   <simpara>
+    <emphasis role="bold">Confronto delle funzionalità</emphasis>
+   </simpara>
+   <simpara>
+    Le prestazioni complessive di entrambe le estensioni sono considerate
+    pressoché equivalenti. Del resto, le prestazioni dell'estensione contribuiscono solo a una
+    frazione del tempo di esecuzione totale di una richiesta web PHP. Spesso l'impatto è
+    ridotto fino allo 0,1%.
+   </simpara>
+   <informaltable xml:id="mysqlinfo.api.choosing.changelog">
+    <tgroup cols="3">
+     <thead>
+      <row>
+       <entry/>
+       <entry>ext/mysqli</entry>
+       <entry>PDO_MySQL</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>Versione di PHP in cui è stata introdotta</entry>
+       <entry>5.0</entry>
+       <entry>5.1</entry>
+      </row>
+      <row>
+       <entry>Inclusa in PHP 7.x e 8.x</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Stato dello sviluppo</entry>
+       <entry>Attivo</entry>
+       <entry>Attivo</entry>
+      </row>
+      <row>
+       <entry>Ciclo di vita</entry>
+       <entry>Attivo</entry>
+       <entry>Attivo</entry>
+      </row>
+      <row>
+       <entry>Consigliata per i nuovi progetti</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Interfaccia OOP</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Interfaccia procedurale</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>L'API supporta query asincrone non bloccanti con mysqlnd</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Connessioni persistenti</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>L'API supporta i set di caratteri</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>L'API supporta le Prepared Statement lato server</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>L'API supporta le Prepared Statement lato client</entry>
+       <entry>No</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>L'API supporta le Stored Procedure</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>L'API supporta le istruzioni multiple</entry>
+       <entry>Sì</entry>
+       <entry>La maggior parte</entry>
+      </row>
+      <row>
+       <entry>L'API supporta le transazioni</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Le transazioni possono essere controllate con SQL</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Supporta tutte le funzionalità di MySQL 5.1+</entry>
+       <entry>Sì</entry>
+       <entry>La maggior parte</entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </chapter>
+
+  <chapter xmlns="http://docbook.org/ns/docbook" xml:id="mysqlinfo.library.choosing">
+   <title>Scegliere una libreria</title>
+   <simpara>
+    Le estensioni PHP mysqli e PDO_MySQL sono wrapper leggeri
+    di una libreria client C. Le estensioni possono usare la
+    libreria <link linkend="book.mysqlnd">mysqlnd</link> oppure la libreria <literal>libmysqlclient</literal>.
+    La scelta della libreria avviene in fase di compilazione.
+   </simpara>
+   <simpara>
+    La libreria mysqlnd fa parte della distribuzione di PHP. Offre
+    funzionalità come le connessioni lazy e la cache delle query, non disponibili
+    con libmysqlclient, quindi l'uso della libreria mysqlnd integrata è fortemente consigliato.
+    Consultare la <link linkend="book.mysqlnd">documentazione di mysqlnd</link> per
+    ulteriori dettagli e per l'elenco delle funzionalità che offre.
+   </simpara>
+   <example>
+    <title>Comandi configure per usare mysqlnd o libmysqlclient</title>
+    <programlisting role="shell">
+<![CDATA[
+// Consigliato, compila con mysqlnd
+$ ./configure --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd
+
+// Alternativa consigliata, compila con mysqlnd
+$ ./configure --with-mysqli --with-pdo-mysql
+
+// Sconsigliato, compila con libmysqlclient
+$ ./configure --with-mysqli=/path/to/mysql_config --with-pdo-mysql=/path/to/mysql_config
+]]>
+    </programlisting>
+   </example>
+   <simpara>
+    <emphasis role="bold">Confronto delle funzionalità delle librerie</emphasis>
+   </simpara>
+   <simpara>
+    Si raccomanda di usare la libreria <link linkend="book.mysqlnd">mysqlnd</link>
+    al posto della MySQL Client Server library (libmysqlclient). Entrambe le
+    librerie sono supportate e costantemente migliorate.
+   </simpara>
+   <informaltable xml:id="mysqlinfo.library.choosing.changelog">
+    <tgroup cols="3">
+     <thead>
+      <row>
+       <entry/>
+       <entry>MySQL native driver (<link linkend="book.mysqlnd">mysqlnd</link>)</entry>
+       <entry>MySQL client server library (<literal>libmysqlclient</literal>)</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>Parte della distribuzione di PHP</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Versione di PHP in cui è stata introdotta</entry>
+       <entry>5.3.0</entry>
+       <entry>N/D</entry>
+      </row>
+      <row>
+       <entry>Licenza</entry>
+       <entry>PHP License 3.01</entry>
+       <entry>Doppia licenza</entry>
+      </row>
+      <row>
+       <entry>Stato dello sviluppo</entry>
+       <entry>Attivo</entry>
+       <entry>Attivo</entry>
+      </row>
+      <row>
+       <entry>Ciclo di vita</entry>
+       <entry>Nessuna fine annunciata</entry>
+       <entry>Nessuna fine annunciata</entry>
+      </row>
+      <row>
+       <entry>Predefinita in compilazione (per tutte le estensioni MySQL)</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Supporto al protocollo di compressione</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Supporto SSL</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Supporto alle named pipe</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>Query asincrone non bloccanti</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Statistiche sulle prestazioni</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>LOAD LOCAL INFILE rispetta la <link linkend="ini.open-basedir">direttiva open_basedir</link></entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Usa il sistema di gestione della memoria nativo di PHP (ad es. rispetta i limiti di memoria di PHP)</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Restituisce le colonne numeriche come double (COM_QUERY)</entry>
+       <entry>Sì</entry>
+       <entry>No</entry>
+      </row>
+      <row>
+       <entry>Restituisce le colonne numeriche come stringa (COM_QUERY)</entry>
+       <entry>Sì</entry>
+       <entry>Sì</entry>
+      </row>
+      <row>
+       <entry>API dei plugin</entry>
+       <entry>Sì</entry>
+       <entry>Limitata</entry>
+      </row>
+      <row>
+       <entry>Riconnessione automatica</entry>
+       <entry>No</entry>
+       <entry>Opzionale</entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </chapter>
+
+  &reference.mysqlinfo.concepts;
+
+ </book>
+
+ &reference.mysqli.book;
+ &reference.mysql-xdevapi.book;
+ &reference.mysql.book;
+ &reference.mysqlnd.book;
+
+</set>

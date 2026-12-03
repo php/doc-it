@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: DavideFarina2010 Status: ready -->
+ <chapter xml:id="language.variables" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink"
+  annotations="interactive">
+  <title>Variabili</title>
+
+  <sect1 xml:id="language.variables.basics">
+   <title>Nozioni di base</title>
+
+   <simpara>
+    In PHP le variabili sono rappresentate da un simbolo del dollaro seguito
+    dal nome della variabile. Il nome della variabile distingue tra maiuscole
+    e minuscole.
+   </simpara>
+
+   <para>
+    Un nome di variabile valido inizia con una lettera
+    (<literal>A-Z</literal>, <literal>a-z</literal>, o i byte da 128 a 255)
+    o con un carattere di sottolineatura, seguito
+    da un numero qualsiasi di lettere, numeri o caratteri di sottolineatura.
+    Come espressione regolare, si esprimerebbe così:
+    <code>^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$</code>
+   </para>
+
+   <note>
+    <simpara>
+     I nomi delle variabili vengono confrontati come byte, non come caratteri.
+     PHP non interpreta né convalida la codifica dei byte da 128 a 255, e
+     due nomi si riferiscono alla stessa variabile solo quando i loro byte
+     sono identici.
+    </simpara>
+    <simpara>
+     Una conseguenza è che i nomi scritti in UTF-8 funzionano, perché ogni byte
+     di una sequenza multibyte UTF-8 rientra nell'intervallo accettato. Lo stesso
+     vale per qualsiasi codifica i cui byte non ASCII rientrino tutti in tale
+     intervallo, e per le sequenze di byte che non sono testo valido in alcuna
+     codifica. Le codifiche che usano byte inferiori a 128 all'interno di una
+     sequenza multibyte, come Shift-JIS o UTF-16, non funzionano.
+    </simpara>
+    <simpara>
+     Un'altra è che due nomi che vengono visualizzati in modo identico possono
+     essere distinti. <literal>ä</literal> codificato come U+00E4 e come
+     <literal>a</literal> seguito dalla dieresi combinante U+0308 sono variabili
+     diverse, così come lo sono un nome con e senza un U+00A0 NO-BREAK SPACE
+     finale.
+    </simpara>
+   </note>
+
+   <note>
+    <simpara>
+     <literal>$this</literal> è una variabile speciale a cui non si può
+     assegnare un valore.
+     Prima di PHP 7.1.0 era possibile l'assegnazione indiretta (ad esempio
+     usando le <link linkend="language.variables.variable">variabili variabili</link>).
+    </simpara>
+   </note>
+
+   &tip.userlandnaming;
+
+   <example>
+    <title>Nomi di variabile validi</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$var = 'Bob';
+$Var = 'Joe';
+echo "$var, $Var";      // stampa "Bob, Joe"
+
+$_4site = 'not yet';    // valido; inizia con un carattere di sottolineatura
+$täyte = 'mansikka';    // valido; 'ä' è ASCII (esteso) 228.
+]]>
+    </programlisting>
+   </example>
+
+   <example>
+    <title>Nomi di variabile non validi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$4site = 'not yet';     // non valido; inizia con un numero
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    PHP accetta come nome di variabile una sequenza di byte qualsiasi. I nomi
+    di variabile che non seguono le regole di denominazione appena descritte
+    sono accessibili solo dinamicamente in fase di esecuzione. Vedere le
+    <link linkend="language.variables.variable">variabili variabili</link>
+    per informazioni su come accedervi.
+   </simpara>
+
+   <example>
+    <title>Accesso a nomi di variabile insoliti</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+${'invalid-name'} = 'bar';
+$name = 'invalid-name';
+echo ${'invalid-name'}, " ", $$name;
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+bar bar
+]]>
+    </screen>
+   </example>
+
+   <para>
+    Per impostazione predefinita, le variabili vengono sempre assegnate per
+    valore. Ciò significa che, quando un'espressione viene assegnata a una
+    variabile, l'intero valore dell'espressione originale viene copiato nella
+    variabile di destinazione. Questo vuol dire, ad esempio, che dopo aver
+    assegnato il valore di una variabile a un'altra, la modifica di una
+    delle due non avrà alcun effetto sull'altra. Per maggiori informazioni su
+    questo tipo di assegnazione, consultare il capitolo sulle <link
+    linkend="language.expressions">Espressioni</link>.
+   </para>
+   <para>
+    PHP offre anche un altro modo per assegnare valori alle variabili:
+    l'<link linkend="language.references">assegnazione per riferimento</link>.
+    Ciò significa che la nuova variabile si limita a fare riferimento
+    alla variabile originale (in altre parole, ne "diventa un alias" o
+    "punta ad essa").
+    Le modifiche alla nuova variabile influiscono su quella originale, e
+    viceversa.
+   </para>
+   <para>
+    Per assegnare per riferimento, basta anteporre una e commerciale (&amp;)
+    all'inizio della variabile che viene assegnata (la variabile di origine).
+    Ad esempio, il seguente frammento di codice stampa due volte '<literal>My
+    name is Bob</literal>':
+
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$foo = 'Bob';              // Assegna il valore 'Bob' a $foo
+$bar = &$foo;              // Fa riferimento a $foo tramite $bar.
+$bar = "My name is $bar";  // Modifica $bar...
+echo $bar . PHP_EOL;
+echo $foo . PHP_EOL;       // anche $foo è stata modificata.
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+
+   <para>
+    Una cosa importante da notare è che solo le variabili possono essere
+    assegnate per riferimento.
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$original = 25;
+$ref1 = &$original;        // Questa è un'assegnazione valida.
+$ref2 = &(24 * 7);         // Non valida; fa riferimento a un'espressione senza nome.
+]]>
+     </programlisting>
+    </informalexample>
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Notare l'assenza di & che indicherebbe un riferimento restituito nella dichiarazione della funzione.
+// Cioè la funzione non restituisce un riferimento, quindi il risultato non può essere assegnato per riferimento
+function test()
+{
+   $original = 25;
+   return $original;
+}
+
+// Nota: viene emesso un avviso, ma il valore non per riferimento viene assegnato
+$result1 = &test();        // Non valido perché test() non restituisce una variabile per riferimento.
+var_dump($result1);
+
+// Questa funzione è definita come se restituisse un riferimento, ma non restituisce una variabile
+function &test2()
+{
+    return 26;             // Non valido perché il valore restituito non è un riferimento a una variabile.
+}
+
+// Nota: viene assegnato il valore non per riferimento
+$result2 = &test2();
+var_dump($result2);
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+
+   <para>
+    In PHP non è necessario dichiarare le variabili, tuttavia è una pratica
+    molto buona. L'accesso a una variabile non definita genera un
+    <constant>E_WARNING</constant> (prima di PHP 8.0.0, <constant>E_NOTICE</constant>).
+    Una variabile non definita ha come valore predefinito &null;.
+    Il costrutto del linguaggio <function>isset</function> può essere usato
+    per rilevare se una variabile è già stata inizializzata.
+   </para>
+   <para>
+    <example>
+     <title>Valore predefinito di una variabile non inizializzata</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Variabile non impostata E non referenziata (nessun contesto d'uso).
+var_dump($unset_var);
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+Warning: Undefined variable $unset_var in ...
+NULL
+]]>
+     </screen>
+    </example>
+   </para>
+
+   <simpara>
+    PHP consente l'autovivificazione degli array (creazione automatica di nuovi
+    array) a partire da una variabile non definita.
+    Aggiungere un elemento a una variabile non definita creerà un nuovo array e
+    non genererà alcun avviso.
+   </simpara>
+   <example>
+    <title>Autovivificazione di un array da una variabile non definita</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$unset_array[] = 'value'; // Non genera un avviso.
+var_dump($unset_array);
+]]>
+    </programlisting>
+   </example>
+
+   <warning>
+    <simpara>
+     Fare affidamento sul valore predefinito di una variabile non inizializzata
+     è problematico quando si include un file in un altro che usa lo stesso
+     nome di variabile.
+    </simpara>
+   </warning>
+
+   <simpara>
+    Una variabile può essere distrutta usando il costrutto del linguaggio
+    <function>unset</function>.
+   </simpara>
+
+   <simpara>
+    Per informazioni sulle funzioni relative alle variabili, consultare il
+    <link linkend="ref.var">Riferimento alle funzioni sulle variabili</link>.
+   </simpara>
+  </sect1>

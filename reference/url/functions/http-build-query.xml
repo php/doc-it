@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: f72c6031982a6f8152ef351d20f8e0d90e8f1612 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.http-build-query" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>http_build_query</refname>
+  <refpurpose>Genera una query string codificata come URL</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>string</type><methodname>http_build_query</methodname>
+   <methodparam><type class="union"><type>array</type><type>object</type></type><parameter>data</parameter></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>numeric_prefix</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>string</type><type>null</type></type><parameter>arg_separator</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>encoding_type</parameter><initializer><constant>PHP_QUERY_RFC1738</constant></initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Genera una query string codificata come URL a partire dall'array
+   associativo (o indicizzato) fornito.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>data</parameter></term>
+     <listitem>
+      <para>
+       Può essere un array o un oggetto contenente proprietà.
+      </para>
+      <para>
+       Se <parameter>data</parameter> è un array, può essere una semplice
+       struttura monodimensionale oppure un array di array (che a loro volta
+       possono contenere altri array).
+      </para>
+      <para>
+       Se <parameter>data</parameter> è un oggetto, nel risultato verranno
+       incluse solo le proprietà pubbliche.
+      </para>
+      <note>
+       <simpara>
+        Il metodo magico <link linkend="object.tostring">__toString()</link> non
+        viene chiamato quando un oggetto viene valutato. Per utilizzare la
+        rappresentazione come stringa di un oggetto nella query string, l'oggetto
+        deve essere convertito esplicitamente in stringa.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>numeric_prefix</parameter></term>
+     <listitem>
+      <para>
+       Se nell'array di base vengono utilizzati indici numerici e questo
+       parametro è fornito, verrà anteposto all'indice numerico solo per gli
+       elementi dell'array di base.
+      </para>
+      <para>
+       Serve a ottenere nomi di variabile validi quando i dati vengono
+       successivamente decodificati da PHP o da un'altra applicazione CGI.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>arg_separator</parameter></term>
+     <listitem>
+      <para>
+       Il separatore degli argomenti. Se non impostato o &null;,
+       per separare gli argomenti viene utilizzato
+       <link linkend="ini.arg-separator.output">arg_separator.output</link>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>encoding_type</parameter></term>
+     <listitem>
+      <para>
+       Per impostazione predefinita, <constant>PHP_QUERY_RFC1738</constant>.
+      </para>
+      <para>
+       Se <parameter>encoding_type</parameter> è
+       <constant>PHP_QUERY_RFC1738</constant>, la codifica viene eseguita
+       secondo la <link xlink:href="&url.rfc;1738">RFC 1738</link> e il tipo di
+       media <literal>application/x-www-form-urlencoded</literal>, il che
+       implica che gli spazi vengono codificati come segni più
+       (<literal>+</literal>).
+      </para>
+      <para>
+       Se <parameter>encoding_type</parameter> è
+       <constant>PHP_QUERY_RFC3986</constant>, la codifica viene eseguita
+       secondo la <link xlink:href="&url.rfc;3986">RFC 3986</link> e gli
+       spazi vengono codificati con il carattere percento (<literal>%20</literal>).
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce una stringa codificata come URL.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       Prima di PHP 8.4.0, le proprietà <interfacename>BackedEnum</interfacename> di
+       <parameter>data</parameter> venivano convertite in oggetti, anziché nei
+       loro equivalenti scalari.
+      </entry>
+     </row>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       <parameter>arg_separator</parameter> ora è nullable.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Utilizzo semplice di <function>http_build_query</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$data = array(
+    'foo' => 'bar',
+    'baz' => 'boom',
+    'cow' => 'milk',
+    'null' => null,
+    'php' => 'hypertext processor'
+);
+
+echo http_build_query($data) . "\n";
+echo http_build_query($data, '', '&amp;');
+
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+foo=bar&baz=boom&cow=milk&php=hypertext+processor
+foo=bar&amp;baz=boom&amp;cow=milk&amp;php=hypertext+processor
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title><function>http_build_query</function> con elementi indicizzati numericamente.</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$data = array('foo', 'bar', 'baz', null, 'boom', 'cow' => 'milk', 'php' => 'hypertext processor');
+
+echo http_build_query($data) . "\n";
+echo http_build_query($data, 'myvar_');
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+0=foo&1=bar&2=baz&4=boom&cow=milk&php=hypertext+processor
+myvar_0=foo&myvar_1=bar&myvar_2=baz&myvar_4=boom&cow=milk&php=hypertext+processor
+]]>
+   </screen>
+  </example>
+  <example>
+   <title><function>http_build_query</function> con array complessi</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$data = array(
+    'user' => array(
+        'name' => 'Bob Smith',
+        'age'  => 47,
+        'sex'  => 'M',
+        'dob'  => '5/12/1956'
+    ),
+    'pastimes' => array('golf', 'opera', 'poker', 'rap'),
+    'children' => array(
+        'bobby' => array('age'=>12, 'sex'=>'M'),
+        'sally' => array('age'=>8, 'sex'=>'F')
+    ),
+    'CEO'
+);
+
+echo http_build_query($data, 'flags_');
+?>
+]]>
+   </programlisting>
+   <para>
+    L'esempio precedente visualizzerà: (a capo per leggibilità)
+   </para>
+   <screen>
+<![CDATA[
+user%5Bname%5D=Bob+Smith&user%5Bage%5D=47&user%5Bsex%5D=M&
+user%5Bdob%5D=5%2F12%2F1956&pastimes%5B0%5D=golf&pastimes%5B1%5D=opera&
+pastimes%5B2%5D=poker&pastimes%5B3%5D=rap&children%5Bbobby%5D%5Bage%5D=12&
+children%5Bbobby%5D%5Bsex%5D=M&children%5Bsally%5D%5Bage%5D=8&
+children%5Bsally%5D%5Bsex%5D=F&flags_0=CEO
+]]>
+   </screen>
+   <para>
+    <note>
+     <para>
+      Solo l'elemento indicizzato numericamente nell'array di base "CEO" ha
+      ricevuto un prefisso. Gli altri indici numerici, presenti sotto pastimes,
+      non richiedono un prefisso di tipo stringa per essere nomi di variabile
+      validi.
+     </para>
+    </note>
+   </para>
+  </example>
+
+  <example>
+   <title>Utilizzo di <function>http_build_query</function> con un oggetto</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class parentClass {
+    public    $pub      = 'publicParent';
+    protected $prot     = 'protectedParent';
+    private   $priv     = 'privateParent';
+    public    $pub_bar  = null;
+    protected $prot_bar = null;
+    private   $priv_bar = null;
+
+    public function __construct(){
+        $this->pub_bar  = new childClass();
+        $this->prot_bar = new childClass();
+        $this->priv_bar = new childClass();
+    }
+}
+
+class childClass {
+    public    $pub  = 'publicChild';
+    protected $prot = 'protectedChild';
+    private   $priv = 'privateChild';
+}
+
+$parent = new parentClass();
+
+echo http_build_query($parent);
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+pub=publicParent&pub_bar%5Bpub%5D=publicChild
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Utilizzo di <function>http_build_query</function> con oggetti che contengono
+    <link linkend="object.tostring">__toString()</link>
+   </title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class Foo {
+    public $publicProperty = 'visible';
+
+    public function __toString() {
+        return "bar";
+    }
+}
+
+$params = array(
+    'a' => 'b',
+    'foo' => new Foo()
+);
+
+// Senza cast, http_build_query legge le proprietà pubbliche
+echo http_build_query($params) . "\n";
+
+// Con un cast esplicito, http_build_query utilizza l'output di __toString()
+$params['foo'] = (string) new Foo();
+echo http_build_query($params) . "\n";
+?>
+]]>
+   </programlisting>
+ &example.outputs;
+   <screen>
+<![CDATA[
+a=b&foo%5BpublicProperty%5D=visible
+a=b&foo=bar
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>parse_str</function></member>
+    <member><function>parse_url</function></member>
+    <member><function>urlencode</function></member>
+    <member><function>array_walk</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

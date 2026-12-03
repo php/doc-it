@@ -253,3 +253,103 @@ var_dump($unset_array);
     <link linkend="ref.var">Riferimento alle funzioni sulle variabili</link>.
    </simpara>
   </sect1>
+
+  <sect1 xml:id="language.variables.predefined">
+   <title>Variabili predefinite</title>
+   
+   <para>
+    PHP fornisce una serie di
+    <link linkend="reserved.variables">variabili predefinite</link>.
+    PHP fornisce inoltre un ulteriore insieme di array predefiniti
+    contenenti variabili provenienti dal web server (se applicabile),
+    dall'ambiente e dall'input dell'utente. Questi array sono automaticamente
+    disponibili in ogni scope. Per questo motivo sono spesso noti come
+    "superglobali". (In PHP non esiste alcun meccanismo per definire
+    superglobali personalizzate.) Fare riferimento all'<link
+    linkend="language.variables.superglobals">elenco delle superglobali</link>
+    per i dettagli.
+   </para>
+
+   <note>
+    <title>Variabili variabili</title>
+    <para>
+     Le superglobali non possono essere usate come
+     <link linkend="language.variables.variable">variabili variabili</link>
+     all'interno di funzioni o metodi di classe.
+    </para>
+   </note>
+
+   <para>
+    Se alcune variabili in <link
+    linkend="ini.variables-order">variables_order</link> non sono impostate, i
+    rispettivi array predefiniti di PHP vengono lasciati vuoti.
+   </para>
+  </sect1>
+
+
+  <sect1 xml:id="language.variables.scope">
+   <title>Scope delle variabili</title>
+
+   <simpara>
+    Lo scope di una variabile è il contesto all'interno del quale è definita.
+    PHP ha uno scope di funzione e uno scope globale.
+    Qualsiasi variabile definita al di fuori di una funzione è limitata allo
+    scope globale.
+    Quando viene incluso un file, il codice che contiene eredita lo scope delle
+    variabili della riga in cui avviene l'inclusione.
+   </simpara>
+   <example>
+    <title>Esempio di scope globale delle variabili</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$a = 1;
+include 'b.inc'; // La variabile $a sarà disponibile all'interno di b.inc
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    Qualsiasi variabile creata all'interno di una funzione con nome o di una
+    funzione <link linkend="functions.anonymous">anonima</link>
+    è limitata allo scope del corpo della funzione.
+    Tuttavia, le <link linkend="functions.arrow">arrow function</link>
+    associano le variabili dello scope padre per renderle disponibili nel corpo.
+    Se un file viene incluso all'interno di una funzione del file chiamante,
+    le variabili contenute nel file chiamato saranno disponibili come se fossero
+    state definite all'interno della funzione chiamante.
+   </simpara>
+    
+   <example>
+    <title>Esempio di scope locale delle variabili</title>
+    <programlisting role="php"> 
+<![CDATA[
+<?php
+$a = 1; // scope globale
+
+function test()
+{ 
+    var_dump($a); // La variabile $a non è definita perché fa riferimento a una versione locale di $a
+}
+
+test();
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    L'esempio precedente genererà un <constant>E_WARNING</constant> di variabile
+    non definita (o un <constant>E_NOTICE</constant> prima di PHP 8.0.0).
+    Questo perché l'istruzione echo
+    fa riferimento a una versione locale della variabile <varname>$a</varname>,
+    alla quale non è stato assegnato alcun valore in questo scope.
+    Si noti che ciò è leggermente diverso dal linguaggio C, in cui
+    le variabili globali sono automaticamente disponibili alle
+    funzioni, a meno che non vengano esplicitamente sovrascritte da una
+    definizione locale.
+    Questo può causare alcuni problemi, in quanto si può modificare
+    inavvertitamente una variabile globale. In PHP le variabili globali devono
+    essere dichiarate global all'interno di una funzione se devono essere usate
+    in quella funzione.
+   </simpara>
+       

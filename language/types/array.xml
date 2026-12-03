@@ -1040,3 +1040,229 @@ $error_descriptions[8] = "This is just an informal notice";
    </sect4>
   </sect3>
  </sect2>
+
+ <sect2 xml:id="language.types.array.casting">
+  <title>Convertire in array</title>
+
+  <para>
+   Per qualsiasi dei tipi <type>int</type>, <type>float</type>,
+   <type>string</type>, <type>bool</type> e <type>resource</type>,
+   la conversione di un valore in un <type>array</type> produce un array con un solo
+   elemento con indice zero e il valore dello scalare che è stato convertito. In
+   altre parole, <code>(array) $scalarValue</code> è esattamente uguale a
+   <literal>array($scalarValue)</literal>.
+  </para>
+
+  <simpara>
+   Se un <type>object</type> viene convertito in un <type>array</type>, il risultato
+   è un <type>array</type> i cui elementi sono le proprietà dell'
+   <type>object</type>. Le chiavi sono i nomi delle variabili membro, con alcune notevoli
+   eccezioni: le proprietà intere sono inaccessibili;
+   le variabili private hanno il nome della classe anteposto al nome della
+   variabile; le variabili protected hanno un '*' anteposto al nome della variabile. Questi
+   valori anteposti hanno dei byte <literal>NUL</literal> su entrambi i lati.
+   Le <link linkend="language.oop5.properties.typed-properties">proprietà tipizzate</link>
+   non inizializzate vengono scartate silenziosamente.
+  </simpara>
+
+  <example>
+   <title>Convertire in un array</title>
+   <programlisting role="php">
+    <![CDATA[
+<?php
+
+class A {
+    private $B;
+    protected $C;
+    public $D;
+    function __construct()
+    {
+        $this->{1} = null;
+    }
+}
+
+var_export((array) new A());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+    <![CDATA[
+array (
+  '' . "\0" . 'A' . "\0" . 'B' => NULL,
+  '' . "\0" . '*' . "\0" . 'C' => NULL,
+  'D' => NULL,
+  1 => NULL,
+)
+]]>
+   </screen>
+  </example>
+
+  <para>
+   Questi <literal>NUL</literal> possono causare comportamenti inattesi:
+  </para>
+
+  <example>
+   <title>Convertire un oggetto in un array</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+class A {
+    private $A; // Diventerà '\0A\0A'
+}
+
+class B extends A {
+    private $A; // Diventerà '\0B\0A'
+    public $AA; // Diventerà 'AA'
+}
+
+var_dump((array) new B());
+?>
+]]>
+   </programlisting>
+   &example.outputs.80;
+   <screen>
+    <![CDATA[
+array(3) {
+  ["BA"]=>
+  NULL
+  ["AA"]=>
+  NULL
+  ["AA"]=>
+  NULL
+}
+]]>
+   </screen>
+   &example.outputs.81;
+   <screen>
+    <![CDATA[
+array(3) {
+  ["AA"]=>
+  NULL
+  ["BA"]=>
+  NULL
+  ["AA"]=>
+  NULL
+}
+]]>
+   </screen>
+  </example>
+
+  <para>
+   L'esempio precedente sembrerà avere due chiavi di nome 'AA', anche se una di esse è
+   in realtà chiamata '\0A\0A'.
+  </para>
+
+  <para>
+   La conversione di &null; in un <type>array</type> produce un
+   <type>array</type> vuoto.
+  </para>
+ </sect2>
+
+ <sect2 xml:id="language.types.array.comparing">
+  <title>Confrontare</title>
+
+  <para>
+   È possibile confrontare gli array con la funzione <function>array_diff</function>
+   e con gli
+   <link linkend="language.operators.array">operatori per gli array</link>.
+  </para>
+ </sect2>
+
+ <sect2 xml:id="language.types.array.unpacking">
+  <title>Spacchettamento degli array</title>
+
+  <para>
+   Un array preceduto da <code>...</code> verrà espanso sul posto durante la definizione dell'array.
+   Possono essere espansi solo gli array e gli oggetti che implementano <interfacename>Traversable</interfacename>.
+   Lo spacchettamento degli array con <code>...</code> è disponibile a partire da PHP 7.4.0. Viene chiamato anche
+   operatore spread.
+  </para>
+
+  <para>
+   È possibile espandere più volte e aggiungere elementi normali prima o dopo l'operatore <code>...</code>:
+
+   <example>
+    <title>Semplice spacchettamento di array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Usando la sintassi breve degli array.
+// Funziona anche con la sintassi array().
+$arr1 = [1, 2, 3];
+$arr2 = [...$arr1]; // [1, 2, 3]
+$arr3 = [0, ...$arr1]; // [0, 1, 2, 3]
+$arr4 = [...$arr1, ...$arr2, 111]; // [1, 2, 3, 1, 2, 3, 111]
+$arr5 = [...$arr1, ...$arr1]; // [1, 2, 3, 1, 2, 3]
+
+function getArr() {
+  return ['a', 'b'];
+}
+$arr6 = [...getArr(), 'c' => 'd']; // ['a', 'b', 'c' => 'd']
+
+var_dump($arr1, $arr2, $arr3, $arr4, $arr5, $arr6);
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+
+  <para>
+   Lo spacchettamento di un array con l'operatore <code>...</code> segue la semantica della funzione <function>array_merge</function>.
+   Ovvero, le chiavi stringa successive sovrascrivono quelle precedenti e le chiavi intere vengono rinumerate:
+
+   <example>
+    <title>Spacchettamento di array con chiave duplicata</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// chiave stringa
+$arr1 = ["a" => 1];
+$arr2 = ["a" => 2];
+$arr3 = ["a" => 0, ...$arr1, ...$arr2];
+var_dump($arr3); // ["a" => 2]
+
+// chiave intera
+$arr4 = [1, 2, 3];
+$arr5 = [4, 5, 6];
+$arr6 = [...$arr4, ...$arr5];
+var_dump($arr6); // [1, 2, 3, 4, 5, 6]
+// Che è [0 => 1, 1 => 2, 2 => 3, 3 => 4, 4 => 5, 5 => 6]
+// dove le chiavi intere originali non sono state mantenute.
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+
+  <note>
+   <para>
+    Le chiavi che non sono né interi né stringhe lanciano un <classname>TypeError</classname>.
+    Tali chiavi possono essere generate solo da un oggetto <interfacename>Traversable</interfacename>.
+   </para>
+  </note>
+  <note>
+   <para>
+    Prima di PHP 8.1, lo spacchettamento di un array che ha una chiave stringa non è supportato:
+   </para>
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$arr1 = [1, 2, 3];
+$arr2 = ['a' => 4];
+$arr3 = [...$arr1, ...$arr2];
+// Fatal error: Uncaught Error: Cannot unpack array with string keys in example.php:5
+
+$arr4 = [1, 2, 3];
+$arr5 = [4, 5];
+$arr6 = [...$arr4, ...$arr5]; // funziona. [1, 2, 3, 4, 5]
+?>
+]]>
+    </programlisting>
+   </informalexample>
+  </note>
+
+ </sect2>

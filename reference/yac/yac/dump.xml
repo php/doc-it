@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c05fbe7250c43b75034ac776ed78f4e67163e4d3 Maintainer: DavideFarina2010 Status: ready -->
+
+<refentry xml:id="yac.dump" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Yac::dump</refname>
+  <refpurpose>Esegue il dump delle voci della cache per l'ispezione</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <modifier>public</modifier> <type>array</type><methodname>Yac::dump</methodname>
+   <methodparam choice="opt"><type>int</type><parameter>limit</parameter><initializer>100</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>offset</parameter><initializer>0</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Esegue il dump dei metadati delle voci attualmente memorizzate nella cache. I
+   valori stessi non vengono restituiti.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>limit</parameter></term>
+    <listitem>
+     <simpara>
+      Numero massimo di voci da restituire.
+     </simpara>
+     <simpara>
+      Passando <literal>-1</literal> come <parameter>limit</parameter> viene eseguito il dump di
+      tutte le voci attualmente presenti nella cache. Si noti che la costruzione dell'elenco
+      completo può utilizzare una notevole quantità di memoria per una cache di grandi dimensioni;
+      quando la memoria è un fattore importante, scorrere le voci a pagine con
+      <parameter>limit</parameter> e <parameter>offset</parameter>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>offset</parameter></term>
+    <listitem>
+     <simpara>
+      Numero di voci da saltare prima di iniziare la raccolta. Questo parametro
+      è disponibile a partire da PECL yac 2.4.0; le versioni precedenti
+      iniziano sempre dalla prima voce. In combinazione con
+      <parameter>limit</parameter>, può essere utilizzato per scorrere a pagine una
+      cache che contiene più voci di quante una chiamata possa restituirne.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Un <type>array</type> con un elemento per ogni voce sottoposta a dump. Ogni elemento
+   è a sua volta un array che descrive la voce:
+  </simpara>
+  <variablelist>
+   <varlistentry>
+    <term><literal>index</literal></term>
+    <listitem><simpara>
+     L'indice dello slot della voce nella tabella hash.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>hash</literal></term>
+    <listitem><simpara>
+     L'hash a 64 bit della chiave, utilizzato per la ricerca dello slot.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>crc</literal></term>
+    <listitem><simpara>
+     Il checksum CRC32 del valore memorizzato, utilizzato per rilevare le letture incomplete.
+     <literal>0</literal> per le voci incorporate, che non hanno un blocco di valore.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>ttl</literal></term>
+    <listitem><simpara>
+     Il timestamp di scadenza (Unix time). <literal>0</literal> significa che la
+     voce non scade mai per tempo. Si noti che
+     <methodname>Yac::delete</methodname> contrassegna soltanto una voce come scaduta, quindi
+     le voci eliminate possono ancora comparire nel dump; un
+     <literal>ttl</literal> diverso da zero nel passato indica una voce scaduta o
+     eliminata.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>k_len</literal></term>
+    <listitem><simpara>
+     La lunghezza della chiave, in byte.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>v_len</literal></term>
+    <listitem><simpara>
+     La lunghezza del valore, in byte. Per le voci compresse è la
+     lunghezza del valore <emphasis>originale</emphasis> prima della compressione
+     (a partire da yac 2.4.0; le versioni precedenti riportavano la lunghezza
+     memorizzata, compressa).
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>c_len</literal></term>
+    <listitem><simpara>
+     Presente solo per le voci compresse (a partire da yac 2.4.0): la lunghezza del
+     payload compresso effettivamente memorizzato in memoria condivisa, in byte.
+     Confrontando <literal>c_len</literal> con <literal>v_len</literal> si vede
+     quanto risparmia la compressione per ogni voce.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>size</literal></term>
+    <listitem><simpara>
+     La dimensione allocata del blocco di valore in memoria condivisa, in byte.
+     <literal>0</literal> per le voci incorporate.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>atime</literal></term>
+    <listitem><simpara>
+     L'ora dell'ultimo accesso (Unix time), aggiornata a ogni
+     <methodname>Yac::get</methodname> riuscito. Quando la cache è piena, la voce
+     con <literal>atime</literal> più vecchio tra gli slot candidati viene
+     espulsa per prima (a partire da yac 2.4.0).
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>hits</literal></term>
+    <listitem><simpara>
+     Un contatore di hit per voce, incrementato a ogni
+     <methodname>Yac::get</methodname> riuscito e azzerato quando la voce viene
+     sovrascritta da un nuovo <methodname>Yac::set</methodname> o
+     <methodname>Yac::add</methodname> (a partire da yac 2.4.0).
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>embedded</literal></term>
+    <listitem><simpara>
+     Indica se il valore è memorizzato direttamente all'interno dello slot anziché in un
+     blocco di valore separato (a partire da yac 2.4.0). I valori piccoli —
+     <constant>NULL</constant>, booleani, piccoli interi, stringhe fino a
+     7 byte e array vuoti — vengono incorporati in questo modo e non allocano alcuna
+     memoria per i valori; per essi <literal>crc</literal> e
+     <literal>size</literal> sono riportati come <literal>0</literal>.
+    </simpara></listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>key</literal></term>
+    <listitem><simpara>
+     La chiave della cache, senza alcun prefisso di istanza.
+    </simpara></listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>Yac::dump</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$yac = new Yac();
+$yac->set("foo", "bar");
+$yac->set("baz", "qux");
+
+print_r($yac->dump());
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Array
+(
+    [0] => Array
+        (
+            [index] => 12345
+            [hash] => 14463105906481965911
+            [crc] => 0
+            [ttl] => 0
+            [k_len] => 3
+            [v_len] => 3
+            [size] => 0
+            [atime] => 1725955200
+            [hits] => 0
+            [embedded] => 1
+            [key] => foo
+        )
+
+    [1] => Array
+        (
+            [index] => 12987
+            [hash] => 15132029420525657053
+            [crc] => 0
+            [ttl] => 0
+            [k_len] => 3
+            [v_len] => 3
+            [size] => 0
+            [atime] => 1725955200
+            [hits] => 0
+            [embedded] => 1
+            [key] => baz
+        )
+
+)
+]]>
+   </screen>
+   <simpara>
+    Le voci sono elencate in ordine di slot, non nell'ordine in cui sono state memorizzate.
+    Le voci incorporate (brevi scalari mantenuti all'interno dello slot stesso) hanno
+    <literal>crc</literal> e <literal>size</literal> impostati a zero; le voci
+    memorizzate in un blocco di valore separato riportano il loro checksum e la dimensione del blocco,
+    e le voci compresse riportano inoltre <literal>c_len</literal>.
+   </simpara>
+  </example>
+  <example>
+   <title>Scorrimento a pagine di una cache di grandi dimensioni</title>
+   <simpara>
+    <parameter>limit</parameter> limita quante voci restituisce una singola chiamata,
+    e <parameter>offset</parameter> salta quel numero di voci prima di iniziare la raccolta,
+    quindi i due possono essere combinati per scorrere a pagine una cache che contiene più
+    voci di quante una chiamata possa restituirne.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$yac = new Yac();
+
+// riempie la cache con 250 voci
+for ($i = 0; $i < 250; $i++) {
+    $yac->set("key$i", $i);
+}
+
+$page_size = 100;
+$page_num  = 2;
+
+// salta le prime 100 voci e restituisce le successive 100 (pagina 2)
+$page = $yac->dump($page_size, $page_size * ($page_num - 1));
+
+var_dump(count($page));
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+int(100)
+]]>
+   </screen>
+   <simpara>
+    Vengono restituite meno voci di quelle richieste quando la cache contiene meno
+    voci di quante ne copra la pagina richiesta, e viene restituito un array vuoto
+    quando l'offset punta oltre l'ultimo slot occupato.
+   </simpara>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>Yac::info</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1237,3 +1237,314 @@ print $b . "\n";
     </example>
    </para>
   </sect2>
+  <sect2 xml:id="language.namespaces.faq.full">
+   <title>
+     Come viene risolto un nome come <literal>\my\name</literal> o <literal>\name</literal>?
+   </title>
+   <para>
+    I nomi che iniziano con un <literal>\</literal> vengono sempre risolti in ciò che
+    sembrano, quindi <literal>\my\name</literal> è in realtà <literal>my\name</literal>,
+    e <literal>\Exception</literal> è <literal>Exception</literal>.
+    <example>
+     <title>Nomi completamente qualificati</title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+namespace foo;
+$a = new \my\name(); // istanzia la classe "my\name"
+echo \strlen('hi'); // chiama la funzione "strlen"
+$a = \INI_ALL; // $a viene impostata al valore della costante "INI_ALL"
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.qualified">
+   <title>Come viene risolto un nome come <literal>my\name</literal>?</title>
+   <para>
+    I nomi che contengono un backslash ma non iniziano con un backslash, come
+    <literal>my\name</literal>, possono essere risolti in 2 modi diversi.
+   </para>
+   <para>
+    Se esiste
+    un'istruzione di importazione che crea un alias di un altro nome in <literal>my</literal>, allora
+    l'alias di importazione viene applicato a <literal>my</literal> in <literal>my\name</literal>.
+   </para>
+   <para>
+    Altrimenti, il nome del namespace corrente viene anteposto a <literal>my\name</literal>.
+   </para>
+   <para>
+    <example>
+     <title>Nomi qualificati</title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+namespace foo;
+use blah\blah as foo;
+
+$a = new my\name(); // istanzia la classe "foo\my\name"
+foo\bar::name(); // chiama il metodo statico "name" nella classe "blah\blah\bar"
+my\bar(); // chiama la funzione "foo\my\bar"
+$a = my\BAR; // imposta $a al valore della costante "foo\my\BAR"
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.shortname1">
+   <title>Come viene risolto un nome di classe non qualificato come <literal>name</literal>?</title>
+   <para>
+    I nomi di classe che non contengono un backslash, come
+    <literal>name</literal>, possono essere risolti in 2 modi diversi.
+   </para>
+   <para>
+    Se esiste
+    un'istruzione di importazione che crea un alias di un altro nome in <literal>name</literal>, allora
+    viene applicato l'alias di importazione.
+   </para>
+   <para>
+    Altrimenti, il nome del namespace corrente viene anteposto a <literal>name</literal>.
+   </para>
+   <para>
+    <example>
+     <title>Nomi di classe non qualificati</title>
+     <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+namespace foo;
+use blah\blah as foo;
+
+$a = new name(); // istanzia la classe "foo\name"
+foo::name(); // chiama il metodo statico "name" nella classe "blah\blah"
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.shortname2">
+   <title>
+    Come viene risolto un nome di funzione non qualificato o un nome di costante non qualificato
+    come <literal>name</literal>?
+   </title>
+   <para>
+    I nomi di funzione o di costante che non contengono un backslash, come
+    <literal>name</literal>, possono essere risolti in 2 modi diversi.
+   </para>
+   <para>
+    Prima di tutto, il nome del namespace corrente viene anteposto a <literal>name</literal>.
+   </para>
+   <para>
+    Infine, se la costante o la funzione <literal>name</literal> non esiste
+    nel namespace corrente, viene usata la costante o la funzione globale <literal>name</literal>
+    se esiste.
+   </para>
+   <para>
+    <example>
+     <title>Nomi di funzione o costante non qualificati</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+namespace foo;
+use blah\blah as foo;
+
+const FOO = 1;
+
+function my() {
+    print __FUNCTION__ . "\n";
+}
+function foo() {
+    print __FUNCTION__ . "\n";
+}
+function sort(&$a)
+{
+    \sort($a); // chiama la funzione globale "sort"
+    $a = array_flip($a);
+    return $a;
+}
+
+my(); // chiama "foo\my"
+print strlen('hi') . "\n"; // chiama la funzione globale "strlen" perché "foo\strlen" non esiste
+$arr = array(1,3,2);
+$b = sort($arr); // chiama la funzione "foo\sort"
+var_dump($b);
+foo(); // chiama la funzione "foo\foo" - l'importazione non viene applicata
+
+$a = FOO; // imposta $a al valore della costante "foo\FOO" - l'importazione non viene applicata
+print $a;
+$b = INI_ALL; // imposta $b al valore della costante globale "INI_ALL"
+print $b;
+]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.conflict">
+   <title>I nomi importati non devono essere in conflitto con le classi definite nello stesso file.</title>
+   <para>
+    Le seguenti combinazioni di script sono legali:
+    <informalexample>
+     <simpara>file1.php</simpara>
+     <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace my\stuff;
+class MyClass {}
+     ]]>
+     </programlisting>
+     <simpara>another.php</simpara>
+     <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace another;
+class thing {}
+     ]]>
+     </programlisting>
+     <simpara>file2.php</simpara>
+     <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace my\stuff;
+include 'file1.php';
+include 'another.php';
+
+use another\thing as MyClass;
+$a = new MyClass; // istanzia la classe "thing" dal namespace another
+     ]]>
+     </programlisting>
+    </informalexample>
+   </para>
+   <para>
+    Non c'è alcun conflitto di nomi, anche se la classe <literal>MyClass</literal> esiste
+    all'interno del namespace <literal>my\stuff</literal>, perché la definizione di MyClass si trova
+    in un file separato. Tuttavia, l'esempio seguente causa un errore fatale per conflitto di nomi
+    perché MyClass è definita nello stesso file dell'istruzione use.
+    <informalexample>
+     <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace my\stuff;
+use another\thing as MyClass;
+class MyClass {} // errore fatale: MyClass è in conflitto con l'istruzione di importazione
+$a = new MyClass;
+     ]]>
+     </programlisting>
+    </informalexample>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.nested">
+   <title>I namespace annidati non sono consentiti.</title>
+   <para>
+    PHP non consente di annidare i namespace
+    <informalexample>
+     <programlisting role="php">
+     <![CDATA[
+<?php
+namespace my\stuff {
+    namespace nested {
+        class foo {}
+    }
+}
+     ]]>
+     </programlisting>
+    </informalexample>
+    Tuttavia, è facile simulare dei namespace annidati in questo modo:
+    <informalexample>
+     <programlisting role="php">
+     <![CDATA[
+<?php
+namespace my\stuff\nested {
+    class foo {}
+}
+     ]]>
+     </programlisting>
+    </informalexample>
+   </para>
+  </sect2>
+
+  <sect2 xml:id="language.namespaces.faq.quote">
+   <title>I nomi di namespace dinamici (identificatori tra virgolette) devono usare l'escape del backslash</title>
+   <para>
+    È molto importante rendersi conto che, poiché il backslash è usato come carattere di escape
+    all'interno delle stringhe, dovrebbe sempre essere raddoppiato quando viene usato all'interno di una stringa. Altrimenti
+    c'è il rischio di conseguenze indesiderate:
+    <example>
+     <title>Pericoli dell'uso di nomi con namespace all'interno di una stringa tra apici doppi</title>
+     <programlisting role="php" annotations="non-interactive">
+      <![CDATA[
+<?php
+$a = "dangerous\name"; // \n è un a capo all'interno delle stringhe tra apici doppi!
+$obj = new $a;
+
+$a = 'not\at\all\dangerous'; // nessun problema qui.
+$obj = new $a;
+      ]]>
+     </programlisting>
+    </example>
+    All'interno di una stringa tra apici singoli, la sequenza di escape del backslash è molto più sicura da usare, ma
+    resta comunque una buona pratica raccomandata fare l'escape dei backslash in tutte le stringhe.
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.constants">
+   <title>Le costanti non definite a cui si fa riferimento usando un qualsiasi backslash terminano con un errore fatale</title>
+   <para>
+    Qualsiasi costante non definita e non qualificata, come <literal>FOO</literal>, produrrà
+    un avviso che spiega che PHP ha assunto <literal>FOO</literal> come valore
+    della costante. Qualsiasi costante, qualificata o completamente qualificata, che contenga un
+    backslash produrrà un errore fatale se non viene trovata.
+    <example>
+     <title>Costanti non definite</title>
+     <programlisting role="php" annotations="non-interactive">
+      <![CDATA[
+<?php
+namespace bar;
+$a = FOO; // produce un avviso - costante non definita "FOO" assunta come "FOO";
+$a = \FOO; // errore fatale, costante di namespace FOO non definita
+$a = Bar\FOO; // errore fatale, costante di namespace bar\Bar\FOO non definita
+$a = \Bar\FOO; // errore fatale, costante di namespace Bar\FOO non definita
+      ]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+  <sect2 xml:id="language.namespaces.faq.builtinconst">
+   <title>Non è possibile sovrascrivere le costanti speciali &null;, &true; o &false;</title>
+   <para>
+    Qualsiasi tentativo di definire una costante con namespace che sia una costante speciale predefinita
+    produce un errore fatale
+    <example>
+     <title>Costanti non definite</title>
+     <programlisting role="php">
+      <![CDATA[
+<?php
+namespace bar;
+const NULL = 0; // errore fatale;
+const true = 'stupid'; // anch'esso errore fatale;
+// ecc.
+      ]]>
+     </programlisting>
+    </example>
+   </para>
+  </sect2>
+ </sect1>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+ Local variables:
+ mode: sgml
+ sgml-omittag:t
+ sgml-shorttag:t
+ sgml-minimize-attributes:nil
+ sgml-always-quote-attributes:t
+ sgml-indent-step:1
+ sgml-indent-data:t
+ indent-tabs-mode:nil
+ sgml-parent-document:nil
+ sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+ sgml-exposed-tags:nil
+ sgml-local-catalogs:nil
+ sgml-local-ecat-files:nil
+ End:
+ vim600: syn=xml fen fdm=syntax fdl=2 si
+ vim: et tw=78 syn=sgml
+ vi: ts=1 sw=1
+-->

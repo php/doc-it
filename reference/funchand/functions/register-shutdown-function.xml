@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: edc5e6be66ba998a34c557ee0ea9cd9f9855dddd Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.register-shutdown-function" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>register_shutdown_function</refname>
+  <refpurpose>Registra una funzione da eseguire alla chiusura</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>void</type><methodname>register_shutdown_function</methodname>
+   <methodparam><type>callable</type><parameter>callback</parameter></methodparam>
+   <methodparam rep="repeat"><type>mixed</type><parameter>args</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Registra una <parameter>callback</parameter> da eseguire al termine
+   dell'esecuzione dello script o quando viene chiamata <function>exit</function>.
+  </para>
+  <para>
+   È possibile effettuare più chiamate a <function>register_shutdown_function</function>,
+   e ciascuna funzione verrà chiamata nello stesso ordine in cui è stata registrata.
+   Se si chiama <function>exit</function> all'interno di una funzione di chiusura
+   registrata, l'elaborazione si interrompe completamente e nessun'altra funzione di
+   chiusura registrata verrà chiamata.
+  </para>
+  <caution>
+   <simpara>
+    A partire da PHP 8.4.0, una chiamata a <function>exit</function> senza parametri all'interno di una
+    funzione di chiusura registrata reimposta il codice di uscita a <literal>0</literal>.
+    Chiamare <function>exit</function> con uno stato esplicito sovrascrive il
+    codice di uscita precedente in tutte le versioni.
+   </simpara>
+  </caution>
+  <para>
+   Le funzioni di chiusura possono a loro volta chiamare <function>register_shutdown_function</function>
+   per aggiungere una funzione di chiusura in fondo alla coda.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>callback</parameter></term>
+     <listitem>
+      <para>
+       La callback di chiusura da registrare.
+      </para>
+      <para>
+       Le callback di chiusura vengono eseguite come parte della richiesta, quindi
+       è possibile inviare output da esse e accedere ai buffer di output.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>args</parameter></term>
+     <listitem>
+      <para>
+       È possibile passare parametri alla funzione di chiusura passando
+       parametri aggiuntivi.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.void;
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>register_shutdown_function</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function shutdown()
+{
+    // Questa è la nostra funzione di chiusura, qui
+    // possiamo eseguire le ultime operazioni
+    // prima del completamento dello script.
+
+    echo 'Script executed with success', PHP_EOL;
+}
+
+register_shutdown_function('shutdown');
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    La directory di lavoro dello script può cambiare all'interno della funzione di chiusura
+    con alcuni web server, ad esempio Apache.
+   </para>
+  </note>
+  <note>
+   <simpara>
+    Le funzioni di chiusura non vengono eseguite se il processo viene terminato con un segnale SIGINT,
+    SIGQUIT, SIGTERM o SIGKILL. Sebbene non sia possibile intercettare SIGKILL, è possibile utilizzare <function>pcntl_signal</function>
+    per installare un gestore per gli altri segnali che utilizzi <function>exit</function> per
+    terminare in modo pulito.
+   </simpara>
+  </note>
+  <note>
+   <para>
+    Le funzioni di chiusura vengono eseguite separatamente dal tempo tracciato da
+    <link linkend="ini.max-execution-time">max_execution_time</link>. Ciò significa che
+    anche se un processo viene terminato perché in esecuzione da troppo tempo, le funzioni di chiusura verranno comunque
+    chiamate. Inoltre, se <literal>max_execution_time</literal> si esaurisce mentre
+    una funzione di chiusura è in esecuzione, questa non verrà terminata.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><link linkend="ini.auto-append-file">auto_append_file</link></member>
+    <member><function>exit</function></member>
+    <member><function>fastcgi_finish_request</function></member>
+    <member>La sezione sulla <link linkend="features.connection-handling">gestione della connessione</link></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

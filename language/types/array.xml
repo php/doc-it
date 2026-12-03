@@ -376,3 +376,375 @@ array(2) {
     </warning>
    </example>
   </sect3>
+
+  <sect3 xml:id="language.types.array.syntax.accessing">
+   <title>Accedere agli elementi di un array con la sintassi a parentesi quadre</title>
+
+   <para>
+    Si può accedere agli elementi di un array usando la sintassi <literal>array[key]</literal>.
+   </para>
+
+   <example>
+    <title>Accedere agli elementi di un array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$array = array(
+    "foo" => "bar",
+    42    => 24,
+    "multi" => array(
+         "dimensional" => array(
+             "array" => "foo"
+         )
+    )
+);
+
+var_dump($array["foo"]);
+var_dump($array[42]);
+var_dump($array["multi"]["dimensional"]["array"]);
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+string(3) "bar"
+int(24)
+string(3) "foo"
+]]>
+    </screen>
+   </example>
+
+   <note>
+    <para>
+     Prima di PHP 8.0.0, le parentesi quadre e le parentesi graffe potevano essere usate indifferentemente
+     per accedere agli elementi di un array (ad es. <literal>$array[42]</literal> e <literal>$array{42}</literal>
+     avrebbero fatto la stessa cosa nell'esempio precedente).
+     La sintassi con le parentesi graffe è stata deprecata in PHP 7.4.0 e non è più supportata a partire da PHP 8.0.0.
+    </para>
+   </note>
+
+   <example>
+    <title>Dereferenziazione di array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function getArray() {
+    return array(1, 2, 3);
+}
+
+$secondElement = getArray()[1];
+
+var_dump($secondElement);
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <note>
+    <para>
+      Tentare di accedere a una chiave di un array che non è stata definita è
+      equivalente ad accedere a qualsiasi altra variabile non definita:
+      verrà emesso un messaggio di errore di livello <constant>E_WARNING</constant>
+      (di livello <constant>E_NOTICE</constant> prima di PHP 8.0.0) e
+      il risultato sarà &null;.
+    </para>
+   </note>
+   <note>
+    <para>
+     La dereferenziazione di array su un valore scalare che non è una <type>string</type>
+     restituisce &null;. Prima di PHP 7.4.0, questo non emetteva alcun messaggio di errore.
+     A partire da PHP 7.4.0, viene emesso <constant>E_NOTICE</constant>;
+     a partire da PHP 8.0.0, viene emesso <constant>E_WARNING</constant>.
+    </para>
+   </note>
+  </sect3>
+
+  <sect3 xml:id="language.types.array.syntax.modifying">
+   <title>Creare/modificare con la sintassi a parentesi quadre</title>
+
+   <para>
+    Un <type>array</type> esistente può essere modificato impostando esplicitamente dei valori
+    al suo interno.
+   </para>
+
+   <para>
+    Ciò si ottiene assegnando valori all'<type>array</type>, specificando la
+    chiave tra parentesi quadre. La chiave può anche essere omessa, lasciando una coppia vuota di
+    parentesi quadre (<literal>[]</literal>).
+   </para>
+
+   <synopsis>
+$arr[<replaceable>key</replaceable>] = <replaceable>value</replaceable>;
+$arr[] = <replaceable>value</replaceable>;
+// <replaceable>key</replaceable> may be an <type>int</type> or <type>string</type>
+// <replaceable>value</replaceable> may be any value of any type</synopsis>
+
+   <simpara>
+    Se <varname>$arr</varname> non esiste ancora o è impostata a &null; o &false;, verrà creata, quindi questo è
+    anche un modo alternativo per creare un <type>array</type>. Questa pratica è
+    tuttavia sconsigliata perché se <varname>$arr</varname> contiene già
+    un valore (ad es. una <type>string</type> proveniente da una variabile di richiesta), allora tale
+    valore rimarrà al suo posto e <literal>[]</literal> potrebbe in realtà rappresentare
+    l'<link linkend="language.types.string.substr">operatore di accesso
+    alle stringhe</link>. È sempre meglio inizializzare una variabile con un'assegnazione
+    diretta.
+   </simpara>
+   <note>
+    <simpara>
+     A partire da PHP 7.1.0, applicare l'operatore di indice vuoto a una stringa genera un errore
+     fatale. In precedenza, la stringa veniva convertita silenziosamente in un array.
+    </simpara>
+   </note>
+   <note>
+    <simpara>
+     A partire da PHP 8.1.0, la creazione di un nuovo array a partire dal valore &false; è deprecata.
+     La creazione di un nuovo array a partire da &null; e da valori non definiti è ancora consentita.
+    </simpara>
+   </note>
+
+   <para>
+    Per modificare un certo
+    valore, assegnare un nuovo valore a quell'elemento usando la sua chiave. Per rimuovere una
+    coppia chiave/valore, chiamare su di essa la funzione <function>unset</function>.
+   </para>
+
+   <example>
+    <title>Usare le parentesi quadre con gli array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$arr = array(5 => 1, 12 => 2);
+
+$arr[] = 56;    // Equivale a $arr[13] = 56;
+                // a questo punto dello script
+
+$arr["x"] = 42; // Aggiunge un nuovo elemento
+                // all'array con chiave "x"
+
+unset($arr[5]); // Rimuove l'elemento dall'array
+
+var_dump($arr);
+
+unset($arr);    // Elimina l'intero array
+
+var_dump($arr);
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <note>
+    <simpara>
+     Se non viene specificata alcuna chiave, la chiave sarà
+     l'indice intero massimo esistente + <literal>1</literal>. Se l'array non ha indici
+     interi positivi, la chiave sarà <literal>0</literal>.
+     A partire da PHP 8.3.0, può anche essere un intero negativo.
+    </simpara>
+
+    <para>
+     Si noti che la chiave intera massima usata a questo scopo <emphasis>non deve
+     necessariamente esistere attualmente nell'<type>array</type></emphasis>. È sufficiente che
+     sia esistita nell'<type>array</type> in qualche momento dall'ultima volta che l'
+     <type>array</type> è stato reindicizzato. L'esempio seguente lo illustra:
+    </para>
+
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Crea un semplice array.
+$array = array(1, 2, 3, 4, 5);
+print_r($array);
+
+// Ora elimina ogni elemento, ma lascia intatto l'array stesso:
+foreach ($array as $i => $value) {
+    unset($array[$i]);
+}
+print_r($array);
+
+// Aggiunge un elemento (si noti che la nuova chiave è 5, anziché 0).
+$array[] = 6;
+print_r($array);
+
+// Reindicizza:
+$array = array_values($array);
+$array[] = 7;
+print_r($array);
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+Array
+(
+    [0] => 1
+    [1] => 2
+    [2] => 3
+    [3] => 4
+    [4] => 5
+)
+Array
+(
+)
+Array
+(
+    [5] => 6
+)
+Array
+(
+    [0] => 6
+    [1] => 7
+)
+]]>
+     </screen>
+    </informalexample>
+
+   </note>
+
+  </sect3>
+
+  <sect3 xml:id="language.types.array.syntax.destructuring">
+   <title>Destrutturazione degli array</title>
+
+   <para>
+    Gli array possono essere destrutturati usando i costrutti del linguaggio <literal>[]</literal> (a partire da PHP 7.1.0) o
+    <function>list</function>. Questi
+    costrutti possono essere usati per destrutturare un array in variabili distinte.
+   </para>
+
+   <example>
+    <title>Destrutturazione di array</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$source_array = ['foo', 'bar', 'baz'];
+
+[$foo, $bar, $baz] = $source_array;
+
+echo $foo, PHP_EOL;    // stampa "foo"
+echo $bar, PHP_EOL;    // stampa "bar"
+echo $baz, PHP_EOL;    // stampa "baz"
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    La destrutturazione di array può essere usata in &foreach; per destrutturare
+    un array multidimensionale durante l'iterazione.
+   </para>
+
+   <example>
+    <title>Destrutturazione di array in un foreach</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$source_array = [
+    [1, 'John'],
+    [2, 'Jane'],
+];
+
+foreach ($source_array as [$id, $name]) {
+    echo "{$id}: '{$name}'\n";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    Gli elementi dell'array verranno ignorati se la variabile non viene fornita. La destrutturazione
+    di array parte sempre dall'indice <literal>0</literal>.
+   </para>
+
+   <example>
+    <title>Ignorare degli elementi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$source_array = ['foo', 'bar', 'baz'];
+
+// Assegna l'elemento all'indice 2 alla variabile $baz
+[, , $baz] = $source_array;
+
+echo $baz;    // stampa "baz"
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    A partire da PHP 7.1.0, possono essere destrutturati anche gli array associativi. Questo
+    permette inoltre di selezionare più facilmente l'elemento giusto negli array
+    con indici numerici, poiché l'indice può essere specificato esplicitamente.
+   </para>
+
+   <example>
+    <title>Destrutturazione di array associativi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$source_array = ['foo' => 1, 'bar' => 2, 'baz' => 3];
+
+// Assegna l'elemento all'indice 'baz' alla variabile $three
+['baz' => $three] = $source_array;
+
+echo $three, PHP_EOL;  // stampa 3
+
+$source_array = ['foo', 'bar', 'baz'];
+
+// Assegna l'elemento all'indice 2 alla variabile $baz
+[2 => $baz] = $source_array;
+
+echo $baz, PHP_EOL;    // stampa "baz"
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    La destrutturazione di array può essere usata per scambiare facilmente due variabili.
+   </para>
+
+   <example>
+    <title>Scambiare due variabili</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$a = 1;
+$b = 2;
+
+[$b, $a] = [$a, $b];
+
+echo $a, PHP_EOL;    // stampa 2
+echo $b, PHP_EOL;    // stampa 1
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <note>
+    <para>
+      L'operatore spread (<literal>...</literal>) non è supportato nelle assegnazioni.
+    </para>
+   </note>
+
+   <note>
+    <para>
+      Tentare di accedere a una chiave di un array che non è stata definita è
+      equivalente ad accedere a qualsiasi altra variabile non definita:
+      verrà emesso un messaggio di errore di livello <constant>E_WARNING</constant>
+      (di livello <constant>E_NOTICE</constant> prima di PHP 8.0.0) e
+      il risultato sarà &null;.
+    </para>
+   </note>
+   <note>
+    <para>
+      La destrutturazione di un valore scalare assegna &null; a tutte le variabili.
+    </para>
+   </note>
+  </sect3>
+
+ </sect2><!-- end syntax -->

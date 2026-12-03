@@ -1,0 +1,516 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: ee1ce6a0e1875b6851274f8c373ca2bd48630fa0 Maintainer: DavideFarina2010 Status: ready -->
+<chapter xml:id="language.namespaces" xmlns="http://docbook.org/ns/docbook"
+ version="1.1" annotations="interactive">
+ <title>Namespace</title>
+
+ <sect1 xml:id="language.namespaces.rationale">
+  <title>Panoramica sui namespace</title>
+  <titleabbrev>Panoramica</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <simpara>
+   Cosa sono i namespace? Nella definizione più ampia, i namespace sono un modo per incapsulare
+   degli elementi. Questo può essere visto come un concetto astratto in molti contesti. Ad esempio, in qualsiasi
+   sistema operativo le directory servono a raggruppare file correlati e fungono da namespace per
+   i file che contengono. Come esempio concreto, il file <literal>foo.txt</literal> può
+   esistere sia nella directory <literal>/home/greg</literal> sia in <literal>/home/other</literal>,
+   ma due copie di <literal>foo.txt</literal> non possono coesistere nella stessa directory. Inoltre,
+   per accedere al file <literal>foo.txt</literal> al di fuori della directory
+   <literal>/home/greg</literal>, bisogna anteporre il nome della directory al nome del
+   file usando il separatore di directory, ottenendo <literal>/home/greg/foo.txt</literal>. Questo
+   stesso principio si estende ai namespace nel mondo della programmazione.
+  </simpara>
+
+  <simpara>
+   Nel mondo PHP, i namespace sono progettati per risolvere due problemi che gli autori
+   di librerie e applicazioni incontrano quando creano elementi di codice riutilizzabili
+   come classi o funzioni:
+  </simpara>
+  <para>
+   <orderedlist>
+    <listitem>
+     <simpara>
+      Collisioni di nomi tra il codice che si crea e
+      le classi/funzioni/costanti interne di PHP o quelle di terze parti.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Possibilità di creare alias (o abbreviare) nomi Extra_Long_Names ideati per alleviare il primo problema,
+      migliorando la leggibilità del codice sorgente.
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </para>
+  <simpara>
+   I namespace di PHP forniscono un modo per raggruppare classi, interfacce,
+   funzioni e costanti correlate. Ecco un esempio di sintassi dei namespace in PHP:
+  </simpara>
+  <example>
+   <title>Esempio di sintassi dei namespace</title>
+   <programlisting role="php">
+   <![CDATA[
+<?php
+namespace my\name; // vedere la sezione "Definire i namespace"
+
+class MyClass {}
+function myfunction() {}
+const MYCONST = 1;
+
+$a = new MyClass;
+print $a::class . "\n";
+$c = new \my\name\MyClass; // vedere la sezione "Spazio globale"
+print $c::class . "\n";
+
+$a = strlen('hi'); // vedere la sezione "Usare i namespace: ripiego sulla
+                   // funzione/costante globale"
+print $a . "\n";
+
+$d = namespace\MYCONST; // vedere la sezione "operatore namespace e costante
+                        // __NAMESPACE__"
+print $d . "\n";
+$d = __NAMESPACE__ . '\MYCONST';
+echo constant($d); // vedere la sezione "Namespace e funzionalità dinamiche del linguaggio"
+    ]]>
+   </programlisting>
+  </example>
+   <note>
+    <simpara>
+     I nomi dei namespace non fanno distinzione tra maiuscole e minuscole.
+    </simpara>
+   </note>
+  <note>
+   <para>
+    Il nome di namespace <literal>PHP</literal> e i nomi composti che iniziano
+    con questo nome (come <literal>PHP\Classes</literal>) sono riservati all'uso interno del linguaggio
+    e non devono essere usati nel codice utente.
+   </para>
+  </note>
+ </sect1>
+
+ <sect1 xml:id="language.namespaces.definition">
+  <title>Definire i namespace</title>
+  <titleabbrev>Namespace</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Sebbene qualsiasi codice PHP valido possa essere contenuto in un namespace, solo i seguenti
+   tipi di codice sono influenzati dai namespace: classi (incluse classi astratte, trait ed enum), interfacce,
+   funzioni e costanti.
+  </para>
+  <para>
+   I namespace vengono dichiarati usando la parola chiave <literal>namespace</literal>.
+   Un file che contiene un namespace deve dichiarare il namespace
+   all'inizio del file prima di qualsiasi altro codice - con un'eccezione: la
+   parola chiave <xref linkend="control-structures.declare" />.
+   <example>
+    <title>Dichiarare un singolo namespace</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject;
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */ }
+]]>
+    </programlisting>
+   </example>
+   <note>
+    <simpara>
+     I nomi completamente qualificati (ovvero i nomi che iniziano con un backslash) non sono consentiti nelle dichiarazioni
+     di namespace, perché tali costrutti vengono interpretati come espressioni di namespace relative.
+    </simpara>
+   </note>
+   L'unico costrutto di codice consentito prima di una dichiarazione di namespace è
+   l'istruzione <literal>declare</literal>, per definire la codifica di un file sorgente. Inoltre,
+   nessun codice non PHP può precedere una dichiarazione di namespace, inclusi gli spazi bianchi aggiuntivi:
+   <example>
+    <title>Dichiarare un singolo namespace</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<html>
+<?php
+namespace MyProject; // errore fatale - il namespace deve essere la prima istruzione dello script
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Inoltre, a differenza di qualsiasi altro costrutto PHP, lo stesso namespace può essere definito
+   in più file, permettendo di suddividere il contenuto di un namespace nel filesystem.
+  </para>
+ </sect1>
+ <sect1 xml:id="language.namespaces.nested">
+  <title>Dichiarare i sotto-namespace</title>
+  <titleabbrev>Sotto-namespace</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Proprio come le directory e i file, anche i namespace PHP possono specificare
+   una gerarchia di nomi di namespace. Quindi, un nome di namespace può essere definito
+   con dei sotto-livelli:
+   <example>
+    <title>Dichiarare un singolo namespace con gerarchia</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject\Sub\Level;
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */  }
+]]>
+    </programlisting>
+   </example>
+   L'esempio precedente crea la costante <literal>MyProject\Sub\Level\CONNECT_OK</literal>,
+   la classe <literal>MyProject\Sub\Level\Connection</literal> e la funzione
+   <literal>MyProject\Sub\Level\connect</literal>.
+  </para>
+ </sect1>
+ <sect1 xml:id="language.namespaces.definitionmultiple">
+  <title>Definire più namespace nello stesso file</title>
+  <titleabbrev>Definire più namespace nello stesso file</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Nello stesso file possono essere dichiarati anche più namespace. Esistono due sintassi
+   consentite.
+  </para>
+  <para>
+   <example>
+    <title>Dichiarare più namespace, sintassi combinata semplice</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject;
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */  }
+
+namespace AnotherProject;
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */  }
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Questa sintassi non è raccomandata per combinare namespace in un unico file.
+   Si raccomanda invece di usare la sintassi alternativa con le parentesi graffe.
+  </para>
+  <para>
+   <example>
+    <title>Dichiarare più namespace, sintassi con parentesi graffe</title>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace MyProject {
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */  }
+}
+
+namespace AnotherProject {
+
+const CONNECT_OK = 1;
+class Connection { /* ... */ }
+function connect() { /* ... */  }
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Come pratica di programmazione, è fortemente sconsigliato combinare più namespace nello
+   stesso file. Il caso d'uso principale è combinare più script PHP nello stesso
+   file.
+  </para>
+  <para>
+   Per combinare codice globale senza namespace con codice con namespace, è supportata solo la sintassi con
+   le parentesi graffe. Il codice globale dovrebbe essere
+   racchiuso in un'istruzione namespace senza nome di namespace, come in:
+   <example>
+    <title>Dichiarare più namespace e codice senza namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace MyProject {
+
+const CONNECT_OK = 1;
+class Connection {
+    public static function start() {
+        print __METHOD__ . "\n";
+    }
+}
+
+function connect() {
+    print __FUNCTION__ . "\n";
+}
+}
+
+namespace { // codice globale
+print strlen("hi") . "\n";
+MyProject\connect();
+MyProject\Connection::start();
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Nessun codice PHP può esistere al di fuori delle parentesi graffe del namespace, tranne
+   un'istruzione declare iniziale.
+   <example>
+    <title>Dichiarare più namespace e codice senza namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+declare(strict_types=1);
+namespace MyProject {
+
+const CONNECT_OK = 1;
+class Connection {
+    public static function start() {
+        print __METHOD__ . "\n";
+    }
+}
+
+function connect() {
+    print __FUNCTION__ . "\n";
+}
+}
+
+namespace { // codice globale
+print strlen("hi") . "\n";
+MyProject\connect();
+MyProject\Connection::start();
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </sect1>
+ <sect1 xml:id="language.namespaces.basics">
+  <title>Usare i namespace: nozioni di base</title>
+  <titleabbrev>Nozioni di base</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   Prima di discutere l'uso dei namespace, è importante capire come PHP
+   sappia quale elemento con namespace sta richiedendo il codice. Si può fare una semplice analogia
+   tra i namespace PHP e un filesystem. Esistono tre modi per accedere a un file in un
+   filesystem:
+   <orderedlist>
+    <listitem>
+     <simpara>
+      Nome di file relativo come <literal>foo.txt</literal>. Viene risolto in
+      <literal>directorycorrente/foo.txt</literal> dove <literal>directorycorrente</literal> è la
+      directory attualmente occupata. Quindi se la directory corrente è
+      <literal>/home/foo</literal>, il nome viene risolto in <literal>/home/foo/foo.txt</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Percorso relativo come <literal>subdirectory/foo.txt</literal>. Viene risolto
+      in <literal>directorycorrente/subdirectory/foo.txt</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Percorso assoluto come <literal>/main/foo.txt</literal>. Viene risolto
+      in <literal>/main/foo.txt</literal>.
+     </simpara>
+    </listitem>
+   </orderedlist>
+   Lo stesso principio può essere applicato agli elementi con namespace in PHP. Ad
+   esempio, il nome di una classe può essere indicato in tre modi:
+   <orderedlist>
+    <listitem>
+     <simpara>
+      Nome non qualificato, o nome di classe senza prefisso come
+      <literal>$a = new foo();</literal> o
+      <literal>foo::staticmethod();</literal>. Se il namespace corrente è
+      <literal>currentnamespace</literal>, viene risolto in
+      <literal>currentnamespace\foo</literal>. Se
+      il codice è globale, senza namespace, viene risolto in <literal>foo</literal>.
+     </simpara>
+     <simpara>
+      Un'avvertenza: i nomi non qualificati per funzioni e costanti
+      verranno risolti in funzioni e costanti globali se la funzione o la costante con namespace
+      non è definita. Vedere <link linkend="language.namespaces.fallback">Usare i namespace:
+      ripiego sulla funzione/costante globale</link> per i dettagli.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Nome qualificato, o nome di classe con prefisso come
+      <literal>$a = new subnamespace\foo();</literal> o
+      <literal>subnamespace\foo::staticmethod();</literal>. Se il namespace corrente è
+      <literal>currentnamespace</literal>, viene risolto in
+      <literal>currentnamespace\subnamespace\foo</literal>. Se
+      il codice è globale, senza namespace, viene risolto in <literal>subnamespace\foo</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Nome completamente qualificato, o nome con prefisso con l'operatore di prefisso globale come
+      <literal>$a = new \currentnamespace\foo();</literal> o
+      <literal>\currentnamespace\foo::staticmethod();</literal>. Viene sempre risolto
+      nel nome letterale specificato nel codice, <literal>currentnamespace\foo</literal>.
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </para>
+  <para>
+   Ecco un esempio dei tre tipi di sintassi in codice reale:
+   <informalexample>
+    <simpara>file1.php</simpara>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace Foo\Bar\subnamespace;
+
+const FOO = 1;
+function foo() {}
+class foo
+{
+    static function staticmethod() {}
+}
+     ]]>
+    </programlisting>
+    <simpara>file2.php</simpara>
+    <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+namespace Foo\Bar;
+include 'file1.php';
+
+const FOO = 2;
+function foo() {}
+class foo
+{
+    static function staticmethod() {}
+}
+
+/* Nome non qualificato */
+foo(); // viene risolto nella funzione Foo\Bar\foo
+foo::staticmethod(); // viene risolto nella classe Foo\Bar\foo, metodo staticmethod
+echo FOO; // viene risolto nella costante Foo\Bar\FOO
+
+/* Nome qualificato */
+subnamespace\foo(); // viene risolto nella funzione Foo\Bar\subnamespace\foo
+subnamespace\foo::staticmethod(); // viene risolto nella classe Foo\Bar\subnamespace\foo,
+                                  // metodo staticmethod
+echo subnamespace\FOO; // viene risolto nella costante Foo\Bar\subnamespace\FOO
+
+/* Nome completamente qualificato */
+\Foo\Bar\foo(); // viene risolto nella funzione Foo\Bar\foo
+\Foo\Bar\foo::staticmethod(); // viene risolto nella classe Foo\Bar\foo, metodo staticmethod
+echo \Foo\Bar\FOO; // viene risolto nella costante Foo\Bar\FOO
+     ]]>
+    </programlisting>
+   </informalexample>
+  </para>
+  <para>
+   Si noti che per accedere a qualsiasi classe, funzione o costante
+   globale, si può usare un nome completamente qualificato, come
+   <function>\strlen</function> o <classname>\Exception</classname> o
+   \<constant>INI_ALL</constant>.
+   <example>
+    <title>Accedere a classi, funzioni e costanti globali dall'interno di un namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace Foo;
+
+function strlen() {}
+const INI_ALL = 3;
+class Exception {}
+
+print \strlen('hi') . "\n"; // chiama la funzione globale strlen
+print \INI_ALL . "\n"; // accede alla costante globale INI_ALL
+$c = new \Exception('error'); // istanzia la classe globale Exception
+print $c::class . "\n";
+     ]]>
+    </programlisting>
+   </example>
+  </para>
+ </sect1>
+ <sect1 xml:id="language.namespaces.dynamic">
+  <title>Namespace e funzionalità dinamiche del linguaggio</title>
+  <titleabbrev>Namespace e funzionalità dinamiche del linguaggio</titleabbrev>
+  <?phpdoc print-version-for="namespaces"?>
+  <para>
+   L'implementazione dei namespace in PHP è influenzata dalla sua natura dinamica come linguaggio di
+   programmazione. Quindi, per convertire codice come il seguente esempio in codice con namespace:
+   <example>
+    <title>Accedere dinamicamente agli elementi</title>
+    <simpara>example1.php:</simpara>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+class classname
+{
+    function __construct()
+    {
+        echo __METHOD__,"\n";
+    }
+}
+function funcname()
+{
+    echo __FUNCTION__,"\n";
+}
+const constname = "global";
+
+$a = 'classname';
+$obj = new $a; // stampa classname::__construct
+$b = 'funcname';
+$b(); // stampa funcname
+echo constant('constname'), "\n"; // stampa global
+    ]]>
+    </programlisting>
+   </example>
+   Si deve usare il nome completamente qualificato (nome della classe con prefisso del namespace).
+   Si noti che, poiché non c'è differenza tra un nome qualificato e un nome completamente qualificato
+   all'interno di un nome dinamico di classe, funzione o costante, il backslash iniziale
+   non è necessario.
+   <example>
+    <title>Accedere dinamicamente a elementi con namespace</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+namespace namespacename;
+class classname
+{
+    function __construct()
+    {
+        echo __METHOD__,"\n";
+    }
+}
+function funcname()
+{
+    echo __FUNCTION__,"\n";
+}
+const constname = "namespaced";
+
+/* si noti che se si usano gli apici doppi, deve essere usato "\\namespacename\\classname" */
+$a = '\namespacename\classname';
+$obj = new $a; // stampa namespacename\classname::__construct
+$a = 'namespacename\classname';
+$obj = new $a; // stampa anche namespacename\classname::__construct
+$b = 'namespacename\funcname';
+$b(); // stampa namespacename\funcname
+$b = '\namespacename\funcname';
+$b(); // stampa anche namespacename\funcname
+echo constant('\namespacename\constname'), "\n"; // stampa namespaced
+echo constant('namespacename\constname'), "\n"; // stampa anche namespaced
+    ]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Assicurarsi di leggere la <link linkend="language.namespaces.faq.quote">nota sull'
+   escape dei nomi di namespace nelle stringhe</link>.
+  </para>
+ </sect1>

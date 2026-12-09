@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 3b052562d228be18fa6dce221df7e375469fb7ad Maintainer: DavideFarina2010 Status: ready -->
+
+<refentry xml:id="yaconf.debug-info" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Yaconf::__debug_info</refname>
+  <refpurpose>Ispeziona come viene memorizzato il valore di una configurazione</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <modifier>public</modifier> <modifier>static</modifier> <type class="union"><type>array</type><type>null</type></type><methodname>Yaconf::__debug_info</methodname>
+   <methodparam><type>string</type><parameter>name</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Restituisce informazioni di debug sul valore memorizzato sotto
+   <parameter>name</parameter>: l'indirizzo di memoria del valore memorizzato
+   e se il valore risiede ancora nel blocco di memorizzazione compattato di
+   Yaconf.
+  </simpara>
+  <warning>
+   <simpara>
+    Questo metodo esiste esclusivamente per la test suite di Yaconf, che lo
+    utilizza per verificare che l'estensione funzioni correttamente.
+    Non utilizzarlo nel codice di produzione e non fare affidamento sul
+    formato del suo output: l'array restituito può cambiare in qualsiasi
+    momento.
+   </simpara>
+  </warning>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>name</parameter></term>
+    <listitem>
+     <simpara>
+      Il nome della configurazione da ispezionare, che utilizza la stessa
+      notazione con il punto di <methodname>Yaconf::get</methodname>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Un <type>array</type> con quattro elementi se la configurazione esiste,
+   &null; altrimenti:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     <literal>key</literal> — il nome che è stato cercato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>address</literal> — l'indirizzo di memoria del valore
+     memorizzato. I valori sono memorizzati come stringhe internate o array
+     immutabili, quindi questo indirizzo rimane costante fino al
+     ricaricamento della configurazione.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>val</literal> — il valore memorizzato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>changed</literal> — &false; finché i dati del valore risiedono ancora
+     nel blocco di memorizzazione compattato, il che significa che il sistema
+     operativo non ha dovuto copiare la pagina (il copy-on-write è ancora valido);
+     &true; quando il valore è stato riallocato al di fuori del blocco.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>Yaconf::__debug_info</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// supponendo che app.ini contenga name="shop"
+var_dump(Yaconf::__debug_info("app.name"));
+/*
+array(4) {
+  ["key"]=>
+  string(8) "app.name"
+  ["address"]=>
+  string(14) "0x7f8b1c0a3d20"
+  ["val"]=>
+  string(4) "shop"
+  ["changed"]=>
+  bool(false)
+}
+*/
+
+var_dump(Yaconf::__debug_info("app.missing")); // NULL
+?>
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>Yaconf::get</methodname></member>
+    <member><methodname>Yaconf::has</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

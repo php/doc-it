@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 43dd38b94fbf8a9e3efc9c5bfde27c14b9e2ce9c Maintainer: DavideFarina2010 Status: ready -->
+<refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.igbinary-serialize">
+ <refnamediv>
+  <refname>igbinary_serialize</refname>
+  <refpurpose>Genera una rappresentazione binaria compatta e memorizzabile di un valore</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>string</type><type>false</type></type><methodname>igbinary_serialize</methodname>
+   <methodparam><type>mixed</type><parameter>value</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Genera una rappresentazione memorizzabile di un valore.
+  </simpara>
+  <simpara>
+   È utile per memorizzare o trasferire valori PHP senza
+   perderne il tipo e la struttura.
+  </simpara>
+  <simpara>
+   Per riconvertire la stringa serializzata in un valore PHP,
+   è possibile utilizzare <function>igbinary_unserialize</function>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>value</parameter></term>
+    <listitem>
+      <simpara>
+       Il valore da serializzare. <function>igbinary_serialize</function>
+       gestisce tutti i tipi, eccetto il tipo <type>resource</type> e alcuni <type>object</type> (vedere la nota sotto).
+       Anche gli &array; che contengono riferimenti a sé stessi possono essere elaborati da <function>igbinary_serialize</function>.
+       Anche i riferimenti circolari all'interno dell'&array; o dell'&object; che viene serializzato saranno memorizzati.
+       Qualsiasi altro riferimento andrà perso.
+      </simpara>
+      <simpara>
+       Quando si serializzano oggetti, igbinary tenta di chiamare i metodi
+       <link linkend="object.serialize">__serialize()</link> o
+       <link linkend="object.sleep">__sleep()</link> prima della serializzazione.
+       Ciò consente all'oggetto di eseguire eventuali operazioni di pulizia dell'ultimo minuto, ecc. prima
+       di essere serializzato. Allo stesso modo, quando l'oggetto viene ripristinato con
+       <function>igbinary_unserialize</function>, viene chiamato il metodo <link linkend="object.unserialize">__unserialize()</link> o
+       <link linkend="object.wakeup">__wakeup()</link>.
+      </simpara>
+      <note>
+       <simpara>
+        I membri privati degli &object; hanno il nome della classe anteposto al nome
+        del membro; i membri protected hanno un <literal>'*'</literal> anteposto al nome del membro.
+        Questi valori anteposti hanno byte nulli su entrambi i lati.
+       </simpara>
+      </note>
+     </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Restituisce una stringa contenente una rappresentazione come flusso di byte di
+   <parameter>value</parameter> che può essere memorizzata ovunque.
+  </simpara>
+  <simpara>
+   Si noti che si tratta di una stringa binaria che può includere qualsiasi valore di byte e che deve
+   essere memorizzata e gestita come tale. Ad esempio,
+   l'output di <function>igbinary_serialize</function> dovrebbe generalmente essere memorizzato in un campo <literal>BLOB</literal>
+   di un database, piuttosto che in un campo <literal>CHAR</literal> o <literal>TEXT</literal>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <function>igbinary_serialize</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$ser = igbinary_serialize(['test', 'test']);
+echo urlencode($ser), "\n";
+var_export(igbinary_unserialize($ser));
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+%00%00%00%02%14%02%06%00%11%04test%06%01%0E%00
+array (
+  0 => 'test',
+  1 => 'test',
+)
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <simpara>
+    Si noti che molti oggetti interni di PHP non possono essere serializzati. Tuttavia, quelli che
+    hanno questa capacità implementano l'interfaccia <interfacename>Serializable</interfacename> oppure i
+    metodi magici <link linkend="object.serialize">__serialize()</link>/<link linkend="object.unserialize">__unserialize()</link>
+    o <link linkend="object.sleep">__sleep()</link>/<link linkend="object.wakeup">__wakeup()</link>. Se una
+    classe interna non soddisfa nessuno di questi requisiti, non può essere serializzata
+    in modo affidabile con nessun serializzatore.
+   </simpara>
+   <simpara>
+    Esistono alcune eccezioni storiche alla regola precedente, in cui alcuni oggetti interni
+    potevano essere serializzati senza implementare l'interfaccia o esporre i metodi.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>serialize</function></member>
+   <member><function>igbinary_unserialize</function></member>
+   <member><function>var_export</function></member>
+   <member><function>json_encode</function></member>
+   <member><link linkend="language.oop5.serialization">Serializzazione degli oggetti</link></member>
+   <member><link linkend="object.sleep">__sleep()</link></member>
+   <member><link linkend="object.wakeup">__wakeup()</link></member>
+   <member><link linkend="object.serialize">__serialize()</link></member>
+   <member><link linkend="object.unserialize">__unserialize()</link></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

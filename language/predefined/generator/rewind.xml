@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 5e6944e79f2b19783627d76bd7fd1411feb23c65 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="generator.rewind" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Generator::rewind</refname>
+  <refpurpose>Esegue il generatore fino al primo yield incluso</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Generator">
+   <modifier>public</modifier> <type>void</type><methodname>Generator::rewind</methodname>
+   <void/>
+  </methodsynopsis>
+  <para>
+   Esegue il generatore fino al <emphasis>primo</emphasis> &yield; incluso.
+   Se il generatore è già al <emphasis>primo</emphasis> &yield;,
+   non verrà eseguita alcuna azione.
+   Se il generatore è mai avanzato oltre un'espressione &yield;,
+   questo metodo lancerà una <classname>Exception</classname>.
+  </para>
+  <note>
+   <para>
+    Questo è il <emphasis>primo</emphasis> metodo chiamato all'avvio di un
+    ciclo &foreach;. <emphasis>Non</emphasis> verrà
+    eseguito <emphasis>dopo</emphasis> i cicli &foreach;.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  &no.function.parameters;
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.void;
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <methodname>Generator::rewind</methodname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+function generator(): Generator
+{
+    echo "I'm a generator!\n";
+
+    for ($i = 1; $i <= 3; $i++) {
+        yield $i;
+    }
+}
+
+// Inizializza il generatore
+$generator = generator();
+
+// Riporta il generatore all'inizio della prima espressione yield,
+// se non è già lì
+$generator->rewind(); // I'm a generator!
+
+// Qui non succede nulla; il generatore è già stato riavvolto
+$generator->rewind(); // Nessun output (NULL)
+
+// Questo riporta il generatore alla prima espressione yield,
+// se non è già lì, e itera sul generatore
+foreach ($generator as $value) {
+    // Dopo aver prodotto il primo valore, il generatore resta alla
+    // prima espressione yield finché non riprende l'esecuzione e avanza al successivo yield
+    echo $value, PHP_EOL; // 1
+
+    break;
+}
+
+// Riprende e riavvolge di nuovo. Non si verifica alcun errore perché il generatore non è avanzato oltre il primo yield
+$generator->rewind();
+
+echo $generator->current(), PHP_EOL; // 1
+
+// Non si verifica alcun errore, il generatore è ancora al primo yield
+$generator->rewind();
+
+// Questo fa avanzare il generatore alla seconda espressione yield
+$generator->next();
+
+try {
+    // Questo lancerà una Exception,
+    // perché il generatore è già avanzato al secondo yield
+    $generator->rewind(); // Fatal error: Uncaught Exception: Cannot rewind a generator that was already run
+} catch (Exception $e) {
+    echo $e->getMessage();
+}
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+I'm a generator!
+1
+1
+Cannot rewind a generator that was already run
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

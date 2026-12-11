@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 767338231c3e14c7be5399b8e2e0c3b60f7ae8dd Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.urlencode" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>urlencode</refname>
+  <refpurpose>Codifica una stringa come URL</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>string</type><methodname>urlencode</methodname>
+   <methodparam><type>string</type><parameter>string</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione è utile per codificare una stringa da utilizzare nella parte query
+   di un URL, come modo pratico per passare variabili alla pagina successiva.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>string</parameter></term>
+     <listitem>
+      <para>
+       La stringa da codificare.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce una stringa in cui tutti i caratteri non alfanumerici, ad eccezione di
+   <literal>-_.</literal>, sono stati sostituiti con il segno di percentuale
+   (<literal>%</literal>) seguito da due cifre esadecimali, e gli spazi codificati
+   come segni più (<literal>+</literal>). Viene codificata nello stesso modo in cui
+   sono codificati i dati inviati da un form WWW, ovvero nello stesso modo del
+   tipo di media <literal>application/x-www-form-urlencoded</literal>. Ciò
+   differisce dalla codifica della <link xlink:href="&url.rfc;3986">RFC 3986</link> (si veda
+   <function>rawurlencode</function>) perché, per ragioni storiche, gli spazi
+   sono codificati come segni più (+).
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples; 
+  <para>  
+   <example>
+    <title>Esempio di <function>urlencode</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$userinput = 'Data123!@-_ +';
+echo "UserInput: $userinput\n";
+echo '<a href="mycgi?foo=', urlencode($userinput), '">';
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen role="html">
+<![CDATA[
+UserInput: Data123!@-_ +
+<a href="mycgi?foo=Data123%21%40-_+%2B">
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Esempio di <function>urlencode</function> e <function>htmlentities</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$foo = 'Data123!@-_ +';
+$bar = "Not the same content as $foo";
+echo "foo: $foo\n";
+echo "bar: $bar\n";
+$query_string = 'foo=' . urlencode($foo) . '&bar=' . urlencode($bar);
+echo '<a href="mycgi?' . htmlentities($query_string) . '">';
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen role="html">
+<![CDATA[
+foo: Data123!@-_ +
+bar: Not the same content as Data123!@-_ +
+<a href="mycgi?foo=Data123%21%40-_+%2B&amp;bar=Not+the+same+content+as+Data123%21%40-_+%2B">
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Fare attenzione alle variabili che possono corrispondere a entità HTML.
+    Elementi come &amp;amp, &amp;copy e &amp;pound vengono interpretati dal
+    browser e viene utilizzata l'entità effettiva al posto del nome di variabile
+    desiderato. Si tratta di un ovvio inconveniente su cui il W3C avverte da
+    anni. Il riferimento è qui: <link xlink:href="&url.argsep;">&url.argsep;</link>.
+   </para>
+   <para>
+    PHP supporta la modifica del separatore degli argomenti nel punto e virgola suggerito
+    dal W3C tramite la direttiva .ini arg_separator. Purtroppo la maggior parte degli
+    user agent non invia i dati dei form in questo formato separato da punto e virgola.
+    Un modo più portabile per aggirare il problema è utilizzare &amp;amp; al posto di &amp; come
+    separatore. Per questo non occorre modificare arg_separator di PHP.
+    Lasciarlo come &amp;, ma codificare semplicemente gli URL utilizzando
+    <function>htmlentities</function> o
+    <function>htmlspecialchars</function>.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>urldecode</function></member>
+    <member><function>htmlentities</function></member>
+    <member><function>rawurlencode</function></member>
+    <member><function>rawurldecode</function></member>
+    <member><link xlink:href="&url.rfc;3986">RFC 3986</link></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

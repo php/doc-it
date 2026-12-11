@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a18c79a1de6746cc3065af3446b93e06105d3751 Maintainer: pastore Status: ready -->
+<refentry xml:id="com.construct" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>com::__construct</refname>
+  <refpurpose>Costruttore della classe com</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <constructorsynopsis role="com">
+   <modifier>public</modifier> <methodname>com::__construct</methodname>
+   <methodparam><type>string</type><parameter>module_name</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>array</type><type>string</type><type>null</type></type><parameter>server_name</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>codepage</parameter><initializer><constant>CP_ACP</constant></initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>typelib</parameter><initializer>""</initializer></methodparam>
+  </constructorsynopsis>
+  <para>
+   Crea un nuovo oggetto com.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>module_name</parameter></term>
+    <listitem>
+     <simpara>
+      Può essere un ProgID, un Class ID o un Moniker che identifica il componente da caricare.
+     </simpara>
+     <simpara>
+      Un ProgID è tipicamente il nome dell'applicazione o della DLL, seguito da un punto,
+      seguito dal nome dell'oggetto, ad es. <literal>Word.Application</literal>.
+     </simpara>
+     <simpara>
+      Un Class ID è l'UUID che identifica in modo univoco una data classe.
+     </simpara>
+     <simpara>
+      Un Moniker è una forma speciale di denominazione, concettualmente simile a uno schema
+      di URL, che identifica una risorsa e specifica come deve essere
+      caricata. Ad esempio, è possibile caricare Word e ottenere un oggetto
+      che rappresenta un documento Word specificando il percorso completo del documento
+      Word come nome del modulo, oppure usare <literal>LDAP:</literal> come
+      moniker per utilizzare l'interfaccia ADSI verso LDAP.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>server_name</parameter></term>
+    <listitem>
+     <simpara>
+      Il nome del server DCOM su cui il componente deve essere caricato ed
+      eseguito. Se &null;, l'oggetto viene eseguito usando l'impostazione predefinita
+      dell'applicazione. Tipicamente l'impostazione predefinita è eseguirlo sulla macchina locale,
+      anche se l'amministratore potrebbe aver configurato l'applicazione per essere
+      avviata su una macchina diversa.
+     </simpara>
+     <simpara>
+      Se per il server viene specificato un valore non &null;, PHP si rifiuterà di caricare
+      l'oggetto a meno che l'opzione <link linkend="ini.com.allow-dcom">com.allow_dcom</link> di &php.ini;
+      non sia impostata a &true;.
+     </simpara>
+     <para>
+      Se <parameter>server_name</parameter> è un array, deve contenere i
+      seguenti elementi (attenzione a maiuscole e minuscole!). Si noti che sono tutti facoltativi
+      (anche se Username e Password vanno specificati insieme); se
+      si omette l'impostazione Server, verrà usato il server predefinito (come
+      indicato sopra) e l'istanziazione dell'oggetto non sarà
+      influenzata dalla direttiva <link linkend="ini.com.allow-dcom">com.allow_dcom</link>
+      di &php.ini;.
+      <table>
+       <title>Nome del server DCOM</title>
+       <tgroup cols="3">
+        <thead>
+         <row>
+          <entry>chiave</entry>
+          <entry>tipo</entry>
+          <entry>descrizione</entry>
+         </row>
+        </thead>
+        <tbody>
+         <row>
+          <entry>Server</entry>
+          <entry>string</entry>
+          <entry>Il nome del server.</entry>
+         </row>
+         <row>
+          <entry>Username</entry>
+          <entry>string</entry>
+          <entry>Il nome utente con cui connettersi.</entry>
+         </row>
+         <row>
+          <entry>Password</entry>
+          <entry>string</entry>
+          <entry>La password per <literal>Username</literal>.</entry>
+         </row>
+         <row>
+          <entry>Domain</entry>
+          <entry>string</entry>
+          <entry>Il dominio di <literal>server</literal>.</entry>
+         </row>
+         <row>
+          <entry>Flags</entry>
+          <entry>integer</entry>
+          <entry>Una o più delle seguenti costanti, combinate con un OR logico:
+           <constant>CLSCTX_INPROC_SERVER</constant>,
+           <constant>CLSCTX_INPROC_HANDLER</constant>,
+           <constant>CLSCTX_LOCAL_SERVER</constant>,
+           <constant>CLSCTX_REMOTE_SERVER</constant>,
+           <constant>CLSCTX_SERVER</constant> e
+           <constant>CLSCTX_ALL</constant>. Il valore predefinito, se non
+           specificato qui, è <constant>CLSCTX_SERVER</constant> se si omette
+           anche <literal>Server</literal>, oppure
+           <constant>CLSCTX_REMOTE_SERVER</constant> se si specifica un
+           server. Si consulti la documentazione Microsoft di
+           CoCreateInstance per maggiori informazioni sul significato di queste
+           costanti; tipicamente non sarà mai necessario utilizzarle.
+          </entry>
+         </row>
+        </tbody>
+       </tgroup>
+      </table>
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>codepage</parameter></term>
+    <listitem>
+     <simpara>
+      Specifica la code page usata per convertire le stringhe in
+      stringhe unicode e viceversa. La conversione viene applicata ogni volta che una
+      stringa PHP viene passata come parametro o restituita da un metodo di questo
+      oggetto COM. La code page è persistente, il che significa che viene
+      propagata agli oggetti e ai variant restituiti dall'oggetto.
+     </simpara>
+     <simpara>
+      I valori possibili sono
+      <constant>CP_ACP</constant> (usa la code page ANSI predefinita del sistema; è il
+      valore predefinito se questo parametro viene omesso),
+      <constant>CP_MACCP</constant>,
+      <constant>CP_OEMCP</constant>, <constant>CP_SYMBOL</constant>,
+      <constant>CP_THREAD_ACP</constant> (usa la code page/il locale impostati per il
+      thread in esecuzione), <constant>CP_UTF7</constant>
+      e <constant>CP_UTF8</constant>. È anche possibile usare il numero di una
+      data code page; si consulti la documentazione Microsoft per maggiori dettagli sulle
+      code page e sui loro valori numerici.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a18c79a1de6746cc3065af3446b93e06105d3751 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.property-exists" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>property_exists</refname>
+  <refpurpose>
+   Verifica se l'oggetto o la classe ha una proprietà
+  </refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>bool</type><methodname>property_exists</methodname>
+   <methodparam><type class="union"><type>object</type><type>string</type></type><parameter>object_or_class</parameter></methodparam>
+   <methodparam><type>string</type><parameter>property</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione verifica se la proprietà <parameter>property</parameter> indicata esiste nella
+   classe specificata.
+  </para>
+  <note>
+   <simpara>
+    A differenza di <function>isset</function>,
+    <function>property_exists</function> restituisce &true; anche se la proprietà
+    ha il valore &null;.
+   </simpara>
+  </note>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>object_or_class</parameter></term>
+      <listitem>
+       <para>
+        Il nome della classe o un oggetto della classe da verificare
+       </para>
+      </listitem>
+     </varlistentry>
+    <varlistentry>
+     <term><parameter>property</parameter></term>
+      <listitem>
+       <para>
+        Il nome della proprietà
+       </para>
+      </listitem>
+     </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce &true; se la proprietà esiste, &false; se non esiste.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>property_exists</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class myClass {
+    public $mine;
+    private $xpto;
+    static protected $test;
+
+    static function test() {
+        var_dump(property_exists('myClass', 'xpto')); //true
+    }
+}
+
+var_dump(property_exists('myClass', 'mine'));   //true
+var_dump(property_exists(new myClass, 'mine')); //true
+var_dump(property_exists('myClass', 'xpto'));   //true
+var_dump(property_exists('myClass', 'bar'));    //false
+var_dump(property_exists('myClass', 'test'));   //true
+myClass::test();
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <simpara>
+   <function>property_exists</function> restituisce &true; indipendentemente dalla visibilità
+   della proprietà, rileva le proprietà dinamiche aggiunte alle istanze (quando la classe
+   utilizza <literal>#[AllowDynamicProperties]</literal>), e ignora i metodi magici
+   <link linkend="language.oop5.overloading.members"><literal>__isset</literal></link>
+   e <literal>__get</literal>.
+  </simpara>
+  <para>
+   <example>
+    <title>Visibilità, proprietà dinamiche e metodi magici</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+#[AllowDynamicProperties]
+class MyClass {
+    public $public;
+    private $private;
+    static protected $protectedStatic;
+
+    // ignored by property_exists
+    public function __isset(string $name): bool {
+        return true;
+    }
+
+    // ignored by property_exists
+    public function __get(string $name): string {
+        return '';
+    }
+}
+
+$instance = new MyClass();
+$instance->instanced = 'abc';
+
+var_dump(property_exists($instance, 'public'));          // true  (public)
+var_dump(property_exists($instance, 'private'));         // true  (visibility ignored)
+var_dump(property_exists($instance, 'protectedStatic')); // true  (visibility ignored)
+var_dump(property_exists($instance, 'instanced'));       // true  (dynamic property on instance)
+var_dump(property_exists($instance, 'undefined'));       // false (not declared, __isset ignored)
+
+var_dump(property_exists(MyClass::class, 'public'));    // true
+var_dump(property_exists(MyClass::class, 'instanced')); // false (dynamic props not on class)
+var_dump(property_exists(MyClass::class, 'undefined')); // false
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+bool(false)
+bool(true)
+bool(false)
+bool(false)
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  &note.uses-autoload;
+  <note>
+   <para>
+    La funzione <function>property_exists</function> non può rilevare le proprietà
+    accessibili in modo magico tramite il metodo magico
+    <link linkend="language.oop5.overloading.members"><literal>__get</literal></link>.
+   </para>
+  </note>
+ </refsect1>
+ 
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>method_exists</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

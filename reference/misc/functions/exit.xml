@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 2312f826e5fdedbef87c6288c2c20f9f904b4d0b Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.exit" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>exit</refname>
+  <refpurpose>Termina lo script corrente con un codice di stato o un messaggio</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>never</type><methodname>exit</methodname>
+   <methodparam choice="opt"><type class="union"><type>string</type><type>int</type></type><parameter>status</parameter><initializer>0</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Termina l'esecuzione dello script.
+   Le <link linkend="function.register-shutdown-function">funzioni di chiusura</link>
+   e i <link linkend="language.oop5.decon.destructor">distruttori degli oggetti</link>
+   vengono sempre eseguiti anche se viene chiamata <function>exit</function>.
+   Tuttavia, i blocchi &finally; non vengono mai eseguiti.
+  </simpara>
+  <simpara>
+   Un codice di uscita <literal>0</literal> viene utilizzato per indicare che il programma
+   ha portato a termine i suoi compiti con successo.
+   Qualsiasi altro valore indica che si è verificato un qualche tipo di errore durante l'esecuzione.
+  </simpara>
+  <simpara>
+   <function>exit</function> è una funzione speciale,
+   perché ha un token dedicato nel parser;
+   come tale può essere utilizzata come un'istruzione (ovvero senza parentesi) per
+   terminare lo script con il codice di stato predefinito.
+  </simpara>
+  <caution>
+   <simpara>
+    Non è possibile disabilitare, né creare una funzione con namespace che oscuri
+    la funzione globale <function>exit</function>.
+   </simpara>
+  </caution>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>status</parameter></term>
+    <listitem>
+     <simpara>
+      Se <parameter>status</parameter> è una stringa,
+      questa funzione stampa <parameter>status</parameter> subito prima di terminare.
+      Il codice di uscita restituito da PHP è <literal>0</literal>.
+     </simpara>
+     <para>
+      Se <parameter>status</parameter> è un <type>int</type>,
+      il codice di uscita restituito da PHP sarà <parameter>status</parameter>.
+      <note>
+       <simpara>
+        I codici di uscita dovrebbero essere compresi tra <literal>0</literal> e <literal>254</literal>;
+        il codice di uscita <literal>255</literal> è riservato da PHP e non dovrebbe essere utilizzato.
+       </simpara>
+      </note>
+     </para>
+     <warning>
+      <simpara>
+       Prima di PHP 8.4.0, <function>exit</function> non seguiva la
+       <link linkend="language.types.type-juggling.function">semantica standard del type juggling</link> di PHP,
+       né rispettava l'impostazione
+       <link linkend="language.types.declarations.strict"><literal>strict_types</literal></link>
+       di declare.
+      </simpara>
+      <simpara>
+       Qualsiasi valore non di tipo <type>int</type> veniva convertito in <type>string</type>,
+       compresi i valori <type>resource</type> e <type>array</type>.
+       A partire da PHP 8.4.0, segue la consueta semantica del type juggling e lancia un
+       <exceptionname>TypeError</exceptionname> in caso di valori non validi.
+      </simpara>
+     </warning>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Poiché termina lo script PHP, non viene restituito alcun valore.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       <function>exit</function> è ora una vera e propria funzione,
+       pertanto segue la consueta
+       <link linkend="language.types.type-juggling.function">semantica del type juggling</link>,
+       è influenzata dalla direttiva declare
+       <link linkend="language.types.declarations.strict"><literal>strict_types</literal></link>,
+       può essere chiamata con argomenti nominati e può essere una
+       <link linkend="functions.variable-functions">funzione variabile</link>.
+      </entry>
+     </row>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       Una chiamata a <function>exit</function> senza parametri all'interno di
+       <link linkend="function.register-shutdown-function">funzioni di chiusura</link>
+       o di <link linkend="language.oop5.decon.destructor">distruttori di oggetti</link>
+       ora reimposta il codice di uscita a <literal>0</literal>; in precedenza veniva mantenuto il codice di uscita
+       impostato da una precedente chiamata a <function>exit</function>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio base di <function>exit</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+// termina il programma normalmente
+exit();
+exit(0);
+
+// termina con un codice di errore
+exit(1);
+
+?>
+]]>
+   </programlisting>
+  </example>
+  <example>
+   <title>Esempio di <function>exit</function> con una <type>string</type></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$filename = '/path/to/data-file';
+$file = fopen($filename, 'r')
+    or exit("impossibile aprire il file ($filename)");
+
+?>
+]]>
+   </programlisting>
+  </example>
+  <example>
+   <title>Le funzioni di chiusura e i distruttori vengono eseguiti comunque</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class Foo
+{
+    public function __destruct()
+    {
+        echo 'Destruct: ' . __METHOD__ . '()' . PHP_EOL;
+    }
+}
+
+function shutdown()
+{
+    echo 'Shutdown: ' . __FUNCTION__ . '()' . PHP_EOL;
+}
+
+$foo = new Foo();
+register_shutdown_function('shutdown');
+
+exit();
+echo 'Questo non verrà stampato.';
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Shutdown: shutdown()
+Destruct: Foo::__destruct()
+]]>
+   </screen>
+  </example>
+  <example>
+   <title><function>exit</function> come istruzione</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+// termina il programma normalmente con codice di uscita 0
+exit;
+
+?>
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <warning>
+   <simpara>
+    Prima di PHP 8.4.0, <function>exit</function> era un costrutto del linguaggio
+    e non una funzione, quindi non era possibile chiamarlo tramite
+    <link linkend="functions.variable-functions">funzioni variabili</link>
+    o <link linkend="functions.named-arguments">argomenti nominati</link>.
+   </simpara>
+  </warning>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>register_shutdown_function</function></member>
+   <member><link linkend="function.register-shutdown-function">Funzioni di chiusura</link></member>
+   <member><link linkend="language.oop5.decon.destructor">distruttori degli oggetti</link></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

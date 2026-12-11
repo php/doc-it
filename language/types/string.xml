@@ -1,0 +1,1423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 69b605f1304ddb32971cde8f4ded8c2fdcf14316 Maintainer: DavideFarina2010 Status: ready -->
+<sect1 xml:id="language.types.string">
+ <title>Stringhe</title>
+
+ <para>
+  Una <type>string</type> è una serie di caratteri, dove un carattere equivale
+  a un byte. Questo significa che PHP supporta solo un insieme di 256 caratteri,
+  e quindi non offre un supporto nativo a Unicode. Vedere i
+  <link linkend="language.types.string.details">dettagli sul tipo
+  string</link>.
+ </para>
+
+ <note>
+  <simpara>
+   Nelle build a 32 bit, una <type>string</type> può arrivare fino a 2GB (2147483647 byte)
+   di lunghezza.
+  </simpara>
+ </note>
+
+ <sect2 xml:id="language.types.string.syntax">
+  <title>Sintassi</title>
+
+  <para>
+   Una <type>string</type> letterale può essere specificata in quattro modi diversi:
+  </para>
+
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     <link linkend="language.types.string.syntax.single">apici singoli</link>
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <link linkend="language.types.string.syntax.double">apici doppi</link>
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <link linkend="language.types.string.syntax.heredoc">sintassi heredoc</link>
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <link linkend="language.types.string.syntax.nowdoc">sintassi nowdoc</link>
+    </simpara>
+   </listitem>
+  </itemizedlist>
+
+  <sect3 xml:id="language.types.string.syntax.single">
+   <title>Apici singoli</title>
+
+   <para>
+    Il modo più semplice per specificare una <type>string</type> è racchiuderla tra apici
+    singoli (il carattere <literal>'</literal>).
+   </para>
+
+   <simpara>
+    Per specificare un apice singolo letterale, farlo precedere da un backslash
+    (<literal>\</literal>). Un backslash letterale può essere specificato raddoppiandolo
+    (<literal>\\</literal>), cosa necessaria prima di un apice singolo,
+    prima di un altro backslash o alla fine della stringa. Tutte le altre occorrenze
+    di backslash verranno trattate come un backslash letterale: ciò significa che le
+    altre sequenze di escape a cui si potrebbe essere abituati, come <literal>\r</literal>
+    o <literal>\n</literal>, verranno stampate letteralmente come specificato anziché
+    avere un significato speciale.
+   </simpara>
+
+   <note>
+    <simpara>
+     A differenza delle sintassi con <link linkend="language.types.string.syntax.double">apici doppi</link>
+     e <link linkend="language.types.string.syntax.heredoc">heredoc</link>,
+     le <link linkend="language.variables">variabili</link> e le sequenze di escape
+     per i caratteri speciali <emphasis>non</emphasis> vengono espanse quando
+     compaiono in <type>string</type> tra apici singoli.
+    </simpara>
+   </note>
+
+   <example>
+    <title>Varianti della Sintassi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo 'this is a simple string', PHP_EOL;
+
+echo 'You can also have embedded newlines in
+strings this way as it is
+okay to do', PHP_EOL;
+
+// Stampa: Arnold once said: "I'll be back"
+echo 'Arnold once said: "I\'ll be back"', PHP_EOL;
+
+// Stampa: You deleted C:\*.*?
+echo 'You deleted C:\\*.*?', PHP_EOL;
+
+// Stampa: You deleted C:\*.*?
+echo 'You deleted C:\*.*?', PHP_EOL;
+
+// Stampa: This will not expand: \n a newline
+echo 'This will not expand: \n a newline', PHP_EOL;
+
+// Stampa: Variables do not $expand $either
+echo 'Variables do not $expand $either', PHP_EOL;
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </sect3>
+
+  <sect3 xml:id="language.types.string.syntax.double">
+   <title>Apici doppi</title>
+
+   <para>
+    Se la <type>string</type> è racchiusa tra apici doppi (<literal>"</literal>), PHP
+    interpreterà le seguenti sequenze di escape per i caratteri speciali:
+   </para>
+
+   <table>
+    <title>Caratteri con escape</title>
+
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>Sequenza</entry>
+       <entry>Significato</entry>
+      </row>
+     </thead>
+
+     <tbody>
+      <row>
+       <entry><literal>\n</literal></entry>
+       <entry>avanzamento di riga (LF o 0x0A (10) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\r</literal></entry>
+       <entry>ritorno a capo (CR o 0x0D (13) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\t</literal></entry>
+       <entry>tabulazione orizzontale (HT o 0x09 (9) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\v</literal></entry>
+       <entry>tabulazione verticale (VT o 0x0B (11) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\e</literal></entry>
+       <entry>escape (ESC o 0x1B (27) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\f</literal></entry>
+       <entry>avanzamento pagina (FF o 0x0C (12) in ASCII)</entry>
+      </row>
+      <row>
+       <entry><literal>\\</literal></entry>
+       <entry>backslash</entry>
+      </row>
+      <row>
+       <entry><literal>\$</literal></entry>
+       <entry>simbolo del dollaro</entry>
+      </row>
+      <row>
+       <entry><literal>\"</literal></entry>
+       <entry>apice doppio</entry>
+      </row>
+      <row>
+       <entry><literal>\[0-7]{1,3}</literal></entry>
+       <entry>
+        Ottale: la sequenza di caratteri che corrisponde all'espressione regolare <literal>[0-7]{1,3}</literal>
+        è un carattere in notazione ottale (ad es. <literal>"\101" === "A"</literal>),
+        che va in overflow silenziosamente per rientrare in un byte (ad es. <literal>"\400" === "\000"</literal>)
+       </entry>
+      </row>
+      <row>
+       <entry><literal>\x[0-9A-Fa-f]{1,2}</literal></entry>
+       <entry>
+        Esadecimale: la sequenza di caratteri che corrisponde all'espressione regolare
+        <literal>[0-9A-Fa-f]{1,2}</literal> è un carattere in notazione esadecimale
+        (ad es. <literal>"\x41" === "A"</literal>)
+       </entry>
+      </row>
+      <row>
+       <entry><literal>\u{[0-9A-Fa-f]+}</literal></entry>
+       <entry>
+        Unicode: la sequenza di caratteri che corrisponde all'espressione regolare <literal>[0-9A-Fa-f]+</literal>
+        è un codepoint Unicode, che verrà emesso nella stringa come rappresentazione UTF-8 di quel codepoint.
+        Le parentesi graffe sono obbligatorie nella sequenza. Ad es. <literal>"\u{41}" === "A"</literal>
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </table>
+
+   <simpara>
+    Il carattere di escape applicato a qualsiasi altro carattere farà stampare anche
+    il backslash.
+   </simpara>
+
+   <para>
+    La caratteristica più importante delle <type>string</type> tra apici doppi è il fatto
+    che i nomi delle variabili vengono espansi. Vedere
+    l'<link linkend="language.types.string.parsing">interpolazione di stringhe</link> per
+    i dettagli.
+   </para>
+  </sect3>
+
+  <sect3 xml:id="language.types.string.syntax.heredoc">
+   <title>Heredoc</title>
+
+   <simpara>
+    Un terzo modo per delimitare le <type>string</type> è la sintassi heredoc:
+    <literal>&lt;&lt;&lt;</literal>. Dopo questo operatore viene
+    fornito un identificatore, poi un a capo. Segue la <type>string</type> vera e propria, e poi
+    di nuovo lo stesso identificatore per chiudere la citazione.
+   </simpara>
+
+   <simpara>
+    L'identificatore di chiusura può essere indentato con spazi o tabulazioni. Gli spazi
+    corrispondenti all'indentazione dell'identificatore di chiusura vengono quindi rimossi
+    dall'inizio di ogni riga della stringa heredoc.
+    Prima di PHP 7.3.0, l'identificatore di chiusura <emphasis>doveva</emphasis>
+    iniziare alla prima colonna della riga.
+   </simpara>
+
+   <simpara>
+    Inoltre, l'identificatore di chiusura deve rispettare le stesse regole di denominazione di qualsiasi
+    altra etichetta in PHP: deve contenere solo caratteri alfanumerici e
+    underscore e deve iniziare con un carattere non numerico o con un underscore.
+   </simpara>
+
+   <example>
+    <title>Esempio base di Heredoc a partire da PHP 7.3.0</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// identificatore di chiusura non indentato
+echo <<<END
+      a
+     b
+    c
+\n
+END;
+
+// identificatore di chiusura indentato con 3 spazi; 3 spazi rimossi da ogni riga
+echo <<<END
+      a
+     b
+    c
+   END;
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+      a
+     b
+    c
+
+   a
+  b
+ c
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    Se l'identificatore di chiusura è indentato più di una qualsiasi riga del corpo,
+    verrà lanciato un <exceptionname>ParseError</exceptionname>:
+   </simpara>
+
+   <example>
+    <title>L'identificatore di chiusura non deve essere indentato più di una qualsiasi riga del corpo</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<END
+  a
+ b
+c
+   END;
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: Invalid body indentation level (expecting an indentation level of at least 3) in example.php on line 4
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    Se l'identificatore di chiusura è indentato, si possono usare anche le tabulazioni. Tuttavia,
+    tabulazioni e spazi <emphasis>non devono</emphasis> essere mescolati.
+    L'indentazione del corpo e dell'identificatore di chiusura deve usare in modo coerente
+    l'uno o l'altro. Se tabulazioni e spazi vengono mescolati,
+    verrà lanciato un <exceptionname>ParseError</exceptionname>.
+
+    Questi vincoli sugli spazi bianchi sono stati inclusi perché mescolare tabulazioni e
+    spazi per l'indentazione danneggia la leggibilità.
+   </simpara>
+
+   <example>
+    <title>Indentazione diversa per il corpo e per l'identificatore di chiusura</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+// Nessuno dei seguenti codici funziona.
+
+// indentazione diversa per il corpo (spazi) e per il marcatore finale (tabulazioni)
+{
+	echo <<<END
+	 a
+		END;
+}
+
+// spazi e tabulazioni mescolati nel corpo
+{
+    echo <<<END
+    	a
+     END;
+}
+
+// spazi e tabulazioni mescolati nel marcatore finale
+{
+	echo <<<END
+		  a
+		 END;
+}
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: Invalid indentation - tabs and spaces cannot be mixed in example.php line 8
+]]>
+    </screen>
+   </example>
+
+   <simpara>
+    L'identificatore di chiusura per la stringa del corpo non deve necessariamente essere
+    seguito da un punto e virgola o da un a capo. Ad esempio, il codice seguente
+    è consentito a partire da PHP 7.3.0:
+   </simpara>
+
+   <example>
+    <title>Proseguire un'espressione dopo un identificatore di chiusura</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$values = [<<<END
+a
+  b
+    c
+END, 'd e f'];
+var_dump($values);
+]]>
+    </programlisting>
+    &example.outputs.73;
+    <screen>
+<![CDATA[
+array(2) {
+  [0] =>
+  string(11) "a
+  b
+    c"
+  [1] =>
+  string(5) "d e f"
+}
+]]>
+    </screen>
+   </example>
+
+   <warning>
+    <simpara>
+     Se l'identificatore di chiusura si trova all'inizio di una riga, allora,
+     indipendentemente dal fatto che sia parte di un'altra parola, viene considerato
+     come identificatore di chiusura e causa un <exceptionname>ParseError</exceptionname>.
+    </simpara>
+
+    <example>
+     <title>Un identificatore di chiusura nel corpo della stringa tende a causare un <exceptionname>ParseError</exceptionname></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$values = [<<<END
+a
+b
+END ING
+END, 'd e f'];
+]]>
+     </programlisting>
+     &example.outputs.73;
+    <screen>
+<![CDATA[
+Parse error: syntax error, unexpected identifier "ING", expecting "]" in example.php on line 5
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Per evitare questo problema, è sicuro seguire la semplice regola:
+     <emphasis>non scegliere una parola che compare nel corpo del testo
+     come identificatore di chiusura</emphasis>.
+    </simpara>
+
+   </warning>
+
+   <warning>
+    <simpara>
+     Prima di PHP 7.3.0, è molto importante notare che la riga con
+     l'identificatore di chiusura non deve contenere altri caratteri, tranne un punto e virgola
+     (<literal>;</literal>).
+     Ciò significa in particolare che l'identificatore
+     <emphasis>non può essere indentato</emphasis> e non possono esserci spazi
+     o tabulazioni prima o dopo il punto e virgola. È anche importante rendersi conto che
+     il primo carattere prima dell'identificatore di chiusura deve essere un a capo come
+     definito dal sistema operativo locale. Questo è <literal>\n</literal> nei
+     sistemi UNIX, incluso macOS. Anche il delimitatore di chiusura deve essere
+     seguito da un a capo.
+    </simpara>
+
+    <simpara>
+     Se questa regola viene violata e l'identificatore di chiusura non è "pulito", non
+     verrà considerato un identificatore di chiusura e PHP continuerà a cercarne
+     uno. Se un identificatore di chiusura corretto non viene trovato prima della fine del
+     file corrente, si otterrà un errore di parsing all'ultima riga.
+    </simpara>
+
+    <example>
+     <title>Esempio non valido, prima di PHP 7.3.0</title>
+     <programlisting role="php">
+      <!-- This is an INVALID example -->
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<EOT
+bar
+    EOT;
+}
+// L'identificatore non deve essere indentato
+?>
+]]>
+     </programlisting>
+    </example>
+    <example>
+     <title>Esempio valido, anche prima di PHP 7.3.0</title>
+     <programlisting role="php">
+      <!-- This is a VALID example -->
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<EOT
+bar
+EOT;
+}
+?>
+]]>
+     </programlisting>
+    </example>
+
+    <para>
+     Gli heredoc contenenti variabili non possono essere usati per inizializzare le proprietà di classe.
+    </para>
+
+   </warning>
+
+   <para>
+    Il testo heredoc si comporta esattamente come una <type>string</type> tra apici doppi, senza
+    gli apici doppi. Questo significa che le virgolette in un heredoc non devono essere
+    precedute da escape, ma i codici di escape elencati sopra possono comunque essere usati. Le variabili vengono
+    espanse, ma si deve prestare la stessa attenzione nell'esprimere variabili complesse
+    all'interno di un heredoc come con le <type>string</type>.
+   </para>
+
+   <example>
+    <title>Esempio di stringa heredoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$str = <<<EOD
+Example of string
+spanning multiple lines
+using heredoc syntax.
+EOD;
+
+/* Esempio più complesso, con variabili. */
+class foo
+{
+    var $foo;
+    var $bar;
+
+    function __construct()
+    {
+        $this->foo = 'Foo';
+        $this->bar = array('Bar1', 'Bar2', 'Bar3');
+    }
+}
+
+$foo = new foo();
+$name = 'MyName';
+
+echo <<<EOT
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should print a capital 'A': \x41
+EOT;
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+My name is "MyName". I am printing some Foo.
+Now, I am printing some Bar2.
+This should print a capital 'A': A]]>
+    </screen>
+   </example>
+
+   <para>
+    È anche possibile usare la sintassi Heredoc per passare dati agli argomenti
+    di una funzione:
+   </para>
+
+   <example>
+    <title>Esempio di Heredoc negli argomenti</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+var_dump(array(<<<EOD
+foobar!
+EOD
+));
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    È possibile inizializzare variabili statiche e proprietà/costanti
+    di classe usando la sintassi Heredoc:
+   </para>
+
+   <example>
+    <title>Usare Heredoc per inizializzare valori statici</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+// Variabili statiche
+function foo()
+{
+    static $bar = <<<LABEL
+Nothing in here...
+LABEL;
+}
+
+// Proprietà/costanti di classe
+class foo
+{
+    const BAR = <<<FOOBAR
+Constant example
+FOOBAR;
+
+    public $baz = <<<FOOBAR
+Property example
+FOOBAR;
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <para>
+    L'identificatore di apertura di Heredoc può opzionalmente essere
+    racchiuso tra apici doppi:
+   </para>
+
+   <example>
+    <title>Usare gli apici doppi in Heredoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<"FOOBAR"
+Hello World!
+FOOBAR;
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </sect3>
+
+  <sect3 xml:id="language.types.string.syntax.nowdoc">
+   <title>Nowdoc</title>
+
+   <simpara>
+    I nowdoc stanno alle stringhe tra apici singoli come gli heredoc stanno alle stringhe
+    tra apici doppi. Un nowdoc viene specificato in modo simile a un heredoc, ma <emphasis>all'interno di un nowdoc
+    non viene effettuata alcuna interpolazione di stringhe</emphasis>. Il costrutto è ideale per
+    incorporare codice PHP o altri grandi blocchi di testo senza la necessità di
+    usare escape. Condivide alcune caratteristiche con il costrutto SGML
+    <literal>&lt;![CDATA[ ]]&gt;</literal>, in quanto dichiara un
+    blocco di testo che non deve essere analizzato.
+   </simpara>
+
+   <para>
+    Un nowdoc è identificato dalla stessa sequenza <literal>&lt;&lt;&lt;</literal>
+    usata per gli heredoc, ma l'identificatore che segue è racchiuso tra
+    apici singoli, ad es. <literal>&lt;&lt;&lt;'EOT'</literal>. Tutte le regole per gli
+    identificatori heredoc si applicano anche agli identificatori nowdoc, in particolare quelle
+    relative alla comparsa dell'identificatore di chiusura.
+   </para>
+
+   <example>
+    <title>Esempio di stringa nowdoc</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+echo <<<'EOD'
+Example of string spanning multiple lines
+using nowdoc syntax. Backslashes are always treated literally,
+e.g. \\ and \'.
+EOD;
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Example of string spanning multiple lines
+using nowdoc syntax. Backslashes are always treated literally,
+e.g. \\ and \'.
+]]>
+    </screen>
+   </example>
+
+   <example>
+    <title>Esempio di stringa nowdoc con variabili</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+class foo
+{
+    public $foo;
+    public $bar;
+
+    function __construct()
+    {
+        $this->foo = 'Foo';
+        $this->bar = array('Bar1', 'Bar2', 'Bar3');
+    }
+}
+
+$foo = new foo();
+$name = 'MyName';
+
+echo <<<'EOT'
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should not print a capital 'A': \x41
+EOT;
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+My name is "$name". I am printing some $foo->foo.
+Now, I am printing some {$foo->bar[1]}.
+This should not print a capital 'A': \x41]]>
+    </screen>
+   </example>
+
+   <example>
+    <title>Esempio di dati statici</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+class foo {
+    public $bar = <<<'EOT'
+bar
+EOT;
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </sect3>
+
+  <sect3 xml:id="language.types.string.parsing">
+   <title>Interpolazione di stringhe</title>
+
+   <simpara>
+    Quando una <type>string</type> è specificata tra apici doppi o con heredoc,
+    al suo interno possono essere sostituite delle <link linkend="language.variables">variabili</link>.
+   </simpara>
+
+   <simpara>
+    Esistono due tipi di sintassi: una
+    <link linkend="language.types.string.parsing.basic">di base</link> e una
+    <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+    La sintassi di base è la più comune e comoda. Fornisce un modo per
+    incorporare una variabile, un valore di un <type>array</type> o una proprietà di un <type>object</type>
+    in una <type>string</type> con il minimo sforzo.
+   </simpara>
+
+   <sect4 xml:id="language.types.string.parsing.basic">
+    <title>Sintassi di base</title>
+    <simpara>
+     Se si incontra un simbolo del dollaro (<literal>$</literal>), i caratteri
+     che lo seguono e che possono essere usati in un nome di variabile verranno interpretati
+     come tali e sostituiti.
+    </simpara>
+    <example>
+     <title>Interpolazione di Stringhe</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$juice = "apple";
+
+echo "He drank some $juice juice." . PHP_EOL;
+
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+He drank some apple juice.
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Formalmente, la struttura della sintassi di base per la sostituzione delle variabili è
+     la seguente:
+    </simpara>
+    <informalexample>
+     <programlisting>
+<![CDATA[
+string-variable::
+     variable-name   (offset-or-property)?
+   | ${   expression   }
+
+offset-or-property::
+     offset-in-string
+   | property-in-string
+
+offset-in-string::
+     [   name   ]
+   | [   variable-name   ]
+   | [   integer-literal   ]
+
+property-in-string::
+     ->  name
+
+variable-name::
+     $   name
+
+name::
+     [a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*
+
+]]>
+     </programlisting>
+    </informalexample>
+
+    <warning>
+     <para>
+      La sintassi <literal>${ expression }</literal> è deprecata a partire da
+      PHP 8.2.0, poiché può essere interpretata come
+      <link linkend="language.variables.variable">variabili variabili</link>:
+      <informalexample>
+       <programlisting role="php">
+<![CDATA[
+<?php
+const foo = 'bar';
+$foo = 'foo';
+$bar = 'bar';
+var_dump("${foo}");
+var_dump("${(foo)}");
+?>
+]]>
+       </programlisting>
+       &example.outputs.82;
+       <screen>
+<![CDATA[
+Deprecated: Using ${var} in strings is deprecated, use {$var} instead in file on line 6
+
+Deprecated: Using ${expr} (variable variables) in strings is deprecated, use {${expr}} instead in file on line 9
+string(3) "foo"
+string(3) "bar"
+]]>
+       </screen>
+       &example.outputs;
+       <screen>
+<![CDATA[
+string(3) "foo"
+string(3) "bar"
+]]>
+       </screen>
+      </informalexample>
+      Si dovrebbe invece usare la sintassi di interpolazione di stringhe
+      <link linkend="language.types.string.parsing.advanced">avanzata</link>.
+     </para>
+    </warning>
+
+    <note>
+     <simpara>
+      Se non è possibile formare un nome valido, il simbolo del dollaro rimane
+      letterale nella stringa:
+     </simpara>
+     <informalexample>
+      <programlisting role="php">
+<![CDATA[
+<?php
+echo "No interpolation $  has happened\n";
+echo "No interpolation $\n has happened\n";
+echo "No interpolation $2 has happened\n";
+?>
+]]>
+      </programlisting>
+      &example.outputs;
+      <screen>
+<![CDATA[
+No interpolation $  has happened
+No interpolation $
+ has happened
+No interpolation $2 has happened
+]]>
+      </screen>
+     </informalexample>
+    </note>
+
+    <example>
+     <title>Interpolare il valore della prima dimensione di un array o di una proprietà</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$juices = array("apple", "orange", "string_key" => "purple");
+
+echo "He drank some $juices[0] juice.";
+echo PHP_EOL;
+echo "He drank some $juices[1] juice.";
+echo PHP_EOL;
+echo "He drank some $juices[string_key] juice.";
+echo PHP_EOL;
+
+class A {
+    public $s = "string";
+}
+
+$o = new A();
+
+echo "Object value: $o->s.";
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+He drank some apple juice.
+He drank some orange juice.
+He drank some purple juice.
+Object value: string.
+]]>
+     </screen>
+    </example>
+
+    <note>
+     <simpara>
+      La chiave dell'array non deve avere le virgolette e, di conseguenza, non è possibile
+      fare riferimento a una costante come chiave con la sintassi di base. Usare la sintassi
+      <link linkend="language.types.string.parsing.advanced">avanzata</link>
+      al suo posto.
+     </simpara>
+    </note>
+
+    <simpara>
+     A partire da PHP 7.1.0, sono supportati anche gli indici
+     numerici <emphasis>negativi</emphasis>.
+    </simpara>
+
+    <example><title>Indici numerici negativi</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$string = 'string';
+echo "The character at index -2 is $string[-2].", PHP_EOL;
+$string[-3] = 'o';
+echo "Changing the character at index -3 to o gives $string.", PHP_EOL;
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+The character at index -2 is n.
+Changing the character at index -3 to o gives strong.
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     Per qualsiasi cosa più complessa, la sintassi
+     <link linkend="language.types.string.parsing.advanced">avanzata</link>
+     è obbligatoria.
+    </simpara>
+   </sect4>
+
+   <sect4 xml:id="language.types.string.parsing.advanced">
+    <title>Sintassi avanzata (con parentesi graffe)</title>
+
+    <simpara>
+     La sintassi avanzata permette l'interpolazione di
+     <emphasis>variabili</emphasis> con accessori arbitrari.
+    </simpara>
+
+    <simpara>
+     Con questa sintassi può essere inclusa qualsiasi variabile scalare, elemento di array o proprietà di oggetto
+     (<modifier>static</modifier> o meno) che abbia una rappresentazione
+     <type>string</type>.
+     L'espressione viene scritta nello stesso modo in cui apparirebbe al di fuori della
+     <type>string</type>, e poi racchiusa tra <literal>{</literal> e
+     <literal>}</literal>. Poiché <literal>{</literal> non può essere preceduto da escape, questa
+     sintassi verrà riconosciuta solo quando il <literal>$</literal> segue immediatamente
+     il <literal>{</literal>. Usare <literal>{\$</literal> per ottenere un
+     <literal>{$</literal> letterale. Alcuni esempi per chiarire:
+    </simpara>
+
+    <example>
+     <title>Sintassi con Parentesi Graffe</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+const DATA_KEY = 'const-key';
+$great = 'fantastic';
+$arr = [
+    '1',
+    '2',
+    '3',
+    [41, 42, 43],
+    'key' => 'Indexed value',
+    'const-key' => 'Key with minus sign',
+    'foo' => ['foo1', 'foo2', 'foo3']
+];
+
+// Non funziona, stampa: This is { fantastic}
+echo "This is { $great}" . PHP_EOL;
+
+// Funziona, stampa: This is fantastic
+echo "This is {$great}" . PHP_EOL;
+
+// Per mostrare le parentesi graffe nell'output:
+echo "This is {{$great}}" . PHP_EOL;
+
+class Square {
+    public $width;
+
+    public function __construct(int $width) { $this->width = $width; }
+}
+
+$square = new Square(5);
+
+// Funziona
+echo "This square is {$square->width}00 centimeters wide." . PHP_EOL;
+
+
+// Funziona, le chiavi tra virgolette funzionano solo con la sintassi a parentesi graffe
+echo "This works: {$arr['key']}" . PHP_EOL;
+
+
+// Funziona
+echo "This works: {$arr[3][2]}" . PHP_EOL;
+
+echo "This works: {$arr[DATA_KEY]}" . PHP_EOL;
+
+// Quando si usano array multidimensionali, usare sempre le parentesi graffe attorno agli array
+// all'interno delle stringhe
+echo "This works: {$arr['foo'][2]}" . PHP_EOL;
+
+echo "This works: {$obj->values[3]->name}" . PHP_EOL;
+
+echo "This works: {$obj->$staticProp}" . PHP_EOL;
+
+// Non funziona, stampa: C:\directory\{fantastic}.txt
+echo "C:\directory\{$great}.txt" . PHP_EOL;
+
+// Funziona, stampa: C:\directory\fantastic.txt
+echo "C:\\directory\\{$great}.txt" . PHP_EOL;
+?>
+]]>
+     </programlisting>
+    </example>
+
+    <note>
+     <simpara>
+      Poiché questa sintassi consente espressioni arbitrarie, è possibile usare
+      le <link linkend="language.variables.variable">variabili variabili</link>
+      all'interno della sintassi avanzata.
+     </simpara>
+    </note>
+   </sect4>
+  </sect3>
+
+  <sect3 xml:id="language.types.string.substr">
+   <title>Accesso e modifica di una stringa per carattere</title>
+
+   <para>
+    È possibile accedere ai caratteri all'interno delle <type>string</type> e modificarli
+    specificando l'offset a base zero del carattere desiderato dopo la
+    <type>string</type> usando le parentesi quadre degli <type>array</type>, come in
+    <varname>$str[42]</varname>. A questo scopo, si pensi a una <type>string</type> come a un
+    <type>array</type> di caratteri. Le funzioni
+    <function>substr</function> e <function>substr_replace</function>
+    possono essere usate quando si desidera estrarre o sostituire più di 1 carattere.
+   </para>
+
+   <note>
+    <simpara>
+     A partire da PHP 7.1.0, sono supportati anche gli offset negativi nelle stringhe. Questi specificano
+     l'offset a partire dalla fine della stringa.
+     In precedenza, gli offset negativi emettevano <constant>E_NOTICE</constant> in lettura
+     (restituendo una stringa vuota) ed <constant>E_WARNING</constant> in scrittura
+     (lasciando la stringa invariata).
+    </simpara>
+   </note>
+
+   <note>
+    <simpara>
+     Prima di PHP 8.0.0, era possibile accedere alle <type>string</type> anche usando le parentesi graffe, come in
+     <varname>$str{42}</varname>, per lo stesso scopo.
+     Questa sintassi con le parentesi graffe è stata deprecata in PHP 7.4.0 e non è più supportata a partire da PHP 8.0.0.
+    </simpara>
+   </note>
+
+   <warning>
+    <simpara>
+     Scrivere in un offset fuori dall'intervallo riempie la stringa con spazi.
+     I tipi non interi vengono convertiti in un intero.
+     Un tipo di offset non valido emette <constant>E_WARNING</constant>.
+     Viene usato solo il primo carattere di una stringa assegnata.
+     A partire da PHP 7.1.0, l'assegnazione di una stringa vuota lancia un errore fatale. In precedenza,
+     veniva assegnato un byte NULL.
+    </simpara>
+   </warning>
+
+   <warning>
+    <simpara>
+     Internamente, le stringhe PHP sono array di byte. Di conseguenza, accedere a una stringa
+     o modificarla usando le parentesi degli array non è sicuro per i caratteri multibyte e
+     dovrebbe essere fatto solo con stringhe in una codifica a singolo byte
+     come ISO-8859-1.
+    </simpara>
+   </warning>
+
+   <note>
+    <simpara>
+     A partire da PHP 7.1.0, applicare l'operatore di indice vuoto a una stringa vuota lancia un errore
+     fatale. In precedenza, la stringa vuota veniva convertita silenziosamente in un array.
+    </simpara>
+   </note>
+
+   <example>
+    <title>Alcuni esempi con le stringhe</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Ottiene il primo carattere di una stringa
+$str = 'This is a test.';
+$first = $str[0];
+var_dump($first);
+
+// Ottiene il terzo carattere di una stringa
+$third = $str[2];
+var_dump($third);
+
+// Ottiene l'ultimo carattere di una stringa.
+$str = 'This is still a test.';
+$last = $str[strlen($str)-1];
+var_dump($last);
+
+// Modifica l'ultimo carattere di una stringa
+$str = 'Look at the sea';
+$str[strlen($str)-1] = 'e';
+var_dump($str);
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <simpara>
+    Gli offset delle stringhe devono essere interi o stringhe simili a interi.
+    A partire da PHP 8.0.0, qualsiasi altra stringa lancia un
+    <exceptionname>TypeError</exceptionname>, tranne una stringa che inizia
+    con un intero seguito da altri caratteri, che emette
+    <constant>E_WARNING</constant> e viene interpretata come quell'intero iniziale.
+    Prima di PHP 8.0.0, non veniva lanciato alcun <exceptionname>TypeError</exceptionname>:
+    un offset non valido emetteva invece <constant>E_WARNING</constant>.
+   </simpara>
+
+   <example>
+    <title>Esempio di Offset di Stringa Non Validi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$str = 'abc';
+
+$keys = [ '1', '1.0', 'x', '1x' ];
+
+foreach ($keys as $keyToTry) {
+    var_dump(isset($str[$keyToTry]));
+
+    try {
+        var_dump($str[$keyToTry]);
+    } catch (TypeError $e) {
+        echo $e->getMessage(), PHP_EOL;
+    }
+
+    echo PHP_EOL;
+}
+?>
+]]>
+    </programlisting>
+    &example.outputs.8;
+    <screen>
+<![CDATA[
+bool(true)
+string(1) "b"
+
+bool(false)
+Cannot access offset of type string on string
+
+bool(false)
+Cannot access offset of type string on string
+
+bool(false)
+
+Warning: Illegal string offset "1x" in example.php on line 10
+string(1) "b"
+]]>
+    </screen>
+    &example.outputs.7;
+    <screen>
+<![CDATA[
+bool(true)
+string(1) "b"
+
+bool(false)
+
+Warning: Illegal string offset '1.0' in example.php on line 10
+string(1) "b"
+
+bool(false)
+
+Warning: Illegal string offset 'x' in example.php on line 10
+string(1) "a"
+
+bool(false)
+
+Notice: A non well formed numeric value encountered in example.php on line 10
+string(1) "b"
+]]>
+    </screen>
+   </example>
+
+   <note>
+    <para>
+     Accedere a variabili di altri tipi (esclusi gli array o gli oggetti
+     che implementano le interfacce appropriate) usando <literal>[]</literal> o
+     <literal>{}</literal> restituisce silenziosamente &null;.
+    </para>
+   </note>
+
+   <note>
+    <para>
+     È possibile accedere ai caratteri all'interno di stringhe letterali
+     usando <literal>[]</literal> o <literal>{}</literal>.
+    </para>
+   </note>
+
+   <note>
+    <para>
+     L'accesso ai caratteri all'interno di stringhe letterali usando la sintassi
+     <literal>{}</literal> è stato deprecato in PHP 7.4.
+     È stato rimosso in PHP 8.0.
+    </para>
+   </note>
+  </sect3>
+ </sect2><!-- end syntax -->
+
+ <sect2 xml:id="language.types.string.useful-funcs">
+  <title>Funzioni e operatori utili</title>
+
+  <para>
+   Le <type>string</type> possono essere concatenate usando l'operatore '.' (punto). Si noti
+   che l'operatore '+' (addizione) <emphasis>non</emphasis> funziona a questo scopo.
+   Consultare gli <link linkend="language.operators.string">operatori di stringa</link> per
+   maggiori informazioni.
+  </para>
+
+  <para>
+   Esistono diverse funzioni utili per la manipolazione delle <type>string</type>.
+  </para>
+
+  <simpara>
+   Consultare la <link linkend="ref.strings">sezione sulle funzioni per le stringhe</link> per
+   le funzioni generali e le <link linkend="ref.pcre">funzioni per le espressioni regolari
+   compatibili con Perl</link> per le funzionalità avanzate di ricerca &amp; sostituzione.
+  </simpara>
+
+  <simpara>
+   Esistono anche <link linkend="ref.url">funzioni per le stringhe URL</link> e
+   funzioni per cifrare/decifrare le stringhe
+   (<link linkend="ref.sodium">Sodium</link> e
+   <link linkend="ref.hash">Hash</link>).
+  </simpara>
+
+  <simpara>
+   Infine, vedere anche le <link linkend="ref.ctype">funzioni sui tipi di
+   carattere</link>.
+  </simpara>
+ </sect2>
+
+ <sect2 xml:id="language.types.string.casting">
+  <title>Convertire in stringa</title>
+
+  <para>
+   Un valore può essere convertito in una <type>string</type> usando il cast
+   <literal>(string)</literal> o la funzione <function>strval</function>.
+   La conversione in <type>string</type> viene effettuata automaticamente nel contesto di
+   un'espressione in cui è richiesta una <type>string</type>. Questo accade quando si usano le
+   funzioni <function>echo</function> o <function>print</function>, o quando una
+   variabile viene confrontata con una <type>string</type>. Le sezioni sui
+   <link linkend="language.types">Tipi</link> e sul
+   <link linkend="language.types.type-juggling">Type Juggling</link> renderanno
+   più chiaro quanto segue. Vedere anche la funzione <function>settype</function>.
+  </para>
+
+  <para>
+   Un valore <type>bool</type> &true; viene convertito nella <type>string</type>
+   <literal>"1"</literal>. Il <type>bool</type> &false; viene convertito in
+   <literal>""</literal> (la stringa vuota). Questo permette la conversione in entrambi i
+   sensi tra valori <type>bool</type> e <type>string</type>.
+  </para>
+
+  <simpara>
+   Un <type>int</type> o un <type>float</type> viene convertito in una
+   <type>string</type> che rappresenta il numero in forma testuale (compresa la
+   parte esponente per i <type>float</type>). I numeri in virgola mobile possono essere
+   convertiti usando la notazione esponenziale (<literal>4.1E+6</literal>).
+  </simpara>
+
+  <note>
+   <para>
+    A partire da PHP 8.0.0, il carattere del separatore decimale è sempre
+    un punto ("<literal>.</literal>"). Prima di PHP 8.0.0,
+    il carattere del separatore decimale è definito nel locale dello script (categoria
+    LC_NUMERIC). Vedere la funzione <function>setlocale</function>.
+   </para>
+  </note>
+
+  <para>
+   Gli <type>array</type> vengono sempre convertiti nella <type>string</type>
+   <literal>"Array"</literal>; per questo motivo, <function>echo</function> e
+   <function>print</function> non possono da sole mostrare il contenuto di un
+   <type>array</type>. Per visualizzare un singolo elemento, usare un costrutto come
+   <literal>echo $arr['foo']</literal>. Vedere più avanti per suggerimenti su come visualizzare l'intero
+   contenuto.
+  </para>
+
+  <para>
+   Per convertire gli <type>object</type> in <type>string</type>, deve essere usato il metodo
+   magico <link linkend="language.oop5.magic">__toString</link>.
+  </para>
+
+  <para>
+   Le <type>resource</type> vengono sempre convertite in <type>string</type> con la
+   struttura <literal>"Resource id #1"</literal>, dove <literal>1</literal>
+   è il numero di risorsa assegnato alla <type>resource</type> da PHP durante
+   l'esecuzione. Anche se l'esatta struttura di questa stringa non dovrebbe essere considerata affidabile
+   ed è soggetta a modifiche, sarà sempre univoca per una data risorsa
+   durante il ciclo di vita di uno script in esecuzione (ad es. una richiesta Web o un processo
+   CLI) e non verrà riutilizzata. Per ottenere il tipo di una <type>resource</type>, usare
+   la funzione <function>get_resource_type</function>.
+  </para>
+
+  <para>
+   &null; viene sempre convertito in una stringa vuota.
+  </para>
+
+  <para>
+   Come indicato sopra, convertire direttamente un <type>array</type>,
+   un <type>object</type> o una <type>resource</type> in una <type>string</type> non
+   fornisce alcuna informazione utile sul valore oltre al suo tipo. Vedere le
+   funzioni <function>print_r</function> e <function>var_dump</function> per
+   strumenti più efficaci per ispezionare il contenuto di questi tipi.
+  </para>
+
+  <para>
+   La maggior parte dei valori PHP può anche essere convertita in <type>string</type> per la
+   memorizzazione permanente. Questo metodo è chiamato serializzazione ed è eseguito dalla
+   funzione <function>serialize</function>.
+  </para>
+
+ </sect2>
+
+ <sect2 xml:id="language.types.string.details">
+
+  <title>Dettagli sul Tipo String</title>
+
+  <simpara>
+   La <type>string</type> in PHP è implementata come un array di byte e un
+   intero che indica la lunghezza del buffer. Non ha alcuna informazione su come
+   quei byte si traducano in caratteri, lasciando questo compito al programmatore.
+   Non ci sono limitazioni sui valori di cui la stringa può essere composta; in
+   particolare, i byte con valore <literal>0</literal> (“byte NUL”) sono ammessi
+   in qualsiasi punto della stringa. Tuttavia, alcune funzioni, indicate in questo manuale come non
+   “binary safe”, possono passare le stringhe a librerie che ignorano i dati
+   dopo un byte NUL.
+  </simpara>
+  <para>
+   Questa natura del tipo string spiega perché in PHP non esiste un tipo “byte”
+   separato – le stringhe assumono questo ruolo. Le funzioni che non restituiscono dati testuali – ad
+   esempio, dati arbitrari letti da un socket di rete – restituiranno comunque
+   stringhe.
+  </para>
+  <simpara>
+   Dato che PHP non impone una codifica specifica per le stringhe, ci si potrebbe
+   chiedere come siano codificate le stringhe letterali. Ad esempio, la stringa
+   <literal>"á"</literal> è equivalente a <literal>"\xE1"</literal> (ISO-8859-1),
+   <literal>"\xC3\xA1"</literal> (UTF-8, forma C),
+   <literal>"\x61\xCC\x81"</literal> (UTF-8, forma D) o a qualsiasi altra possibile
+   rappresentazione? La risposta è che la stringa sarà codificata nel modo in cui
+   è codificato il file dello script. Quindi, se lo script è scritto in
+   ISO-8859-1, la stringa sarà codificata in ISO-8859-1 e così via. Tuttavia,
+   questo non vale se Zend Multibyte è abilitato; in tal caso, lo script
+   può essere scritto in una codifica arbitraria (dichiarata esplicitamente o
+   rilevata) e poi convertito in una certa codifica interna, che è quindi
+   la codifica che verrà usata per le stringhe letterali.
+   Si noti che esistono alcuni vincoli sulla codifica dello script (o sulla
+   codifica interna, se Zend Multibyte è abilitato) – questo quasi sempre
+   significa che tale codifica dovrebbe essere un sovrainsieme compatibile di ASCII, come
+   UTF-8 o ISO-8859-1. Si noti, tuttavia, che le codifiche dipendenti dallo stato in cui
+   gli stessi valori di byte possono essere usati negli stati di shift iniziali e non iniziali
+   possono essere problematiche.
+  </simpara>
+  <para>
+   Naturalmente, per essere utili, le funzioni che operano sul testo potrebbero dover
+   fare alcune ipotesi su come la stringa è codificata. Purtroppo, c'è
+   molta variazione su questo punto tra le funzioni di PHP:
+  </para>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Alcune funzioni assumono che la stringa sia codificata in una qualche (qualsiasi) codifica a singolo byte,
+     ma non hanno bisogno di interpretare quei byte come caratteri specifici.
+     È il caso, ad esempio, di <function>substr</function>,
+     <function>strpos</function>, <function>strlen</function> o
+     <function>strcmp</function>. Un altro modo di pensare a queste funzioni è
+     che operano su buffer di memoria, ovvero lavorano con byte e offset di
+     byte.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Altre funzioni ricevono la codifica della stringa come parametro oppure
+     assumono un valore predefinito quando non viene fornita. È il caso di
+     <function>htmlentities</function> e della maggior parte delle
+     funzioni dell'estensione <link linkend="book.mbstring">mbstring</link>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Altre ancora usano il locale corrente (vedere <function>setlocale</function>), ma
+     operano byte per byte.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Infine, possono semplicemente assumere che la stringa usi una codifica specifica,
+     di solito UTF-8. È il caso della maggior parte delle funzioni dell'estensione
+     <link linkend="book.intl">intl</link> e dell'estensione
+     <link linkend="book.pcre">PCRE</link>
+     (in quest'ultimo caso, solo quando viene usato il modificatore <literal>u</literal>).
+    </simpara>
+   </listitem>
+  </itemizedlist>
+
+  <para>
+   In definitiva, questo significa che scrivere programmi corretti che usano Unicode dipende dall'evitare
+   con attenzione le funzioni che non funzioneranno e che molto probabilmente
+   corromperanno i dati, usando invece le funzioni che si comportano correttamente,
+   generalmente quelle delle estensioni <link linkend="book.intl">intl</link> e
+   <link linkend="book.mbstring">mbstring</link>.
+   Tuttavia, usare funzioni in grado di gestire le codifiche Unicode è solo
+   l'inizio. A prescindere dalle funzioni fornite dal linguaggio, è essenziale
+   conoscere la specifica Unicode. Ad esempio, un programma che assume che esistano
+   solo maiuscole e minuscole fa un'ipotesi sbagliata.
+  </para>
+ </sect2>
+</sect1><!-- end string -->
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

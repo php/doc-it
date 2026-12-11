@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 7cff4d34f0324c9de72d15957e1b62e20f37dfaf Maintainer: DavideFarina2010 Status: ready -->
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="mysqlinfo.concepts">
+ <title>Concetti</title>
+ <simpara>
+  Questi concetti sono specifici dei driver MySQL per PHP.
+ </simpara>
+
+ <section xml:id="mysqlinfo.concepts.buffering">
+  <title>Query con buffer e senza buffer</title>
+
+  <simpara>
+   Le query usano per impostazione predefinita la modalità con buffer. Ciò significa che i risultati
+   della query vengono trasferiti immediatamente dal server MySQL a PHP e poi mantenuti nella memoria
+   del processo PHP. Questo consente operazioni aggiuntive come contare il
+   numero di righe e spostare (seek) il puntatore al risultato corrente. Consente inoltre
+   di eseguire ulteriori query sulla stessa connessione mentre si lavora sul result set.
+   Lo svantaggio della modalità con buffer è che i result set di grandi dimensioni possono richiedere
+   molta memoria. La memoria resta occupata finché tutti i riferimenti al
+   result set non vengono rimossi con unset o il result set non viene liberato esplicitamente, cosa che
+   avviene comunque automaticamente al termine della richiesta. Per la modalità con buffer si usa
+   anche il termine "store result", poiché l'intero result set viene memorizzato in una volta sola.
+  </simpara>
+
+  <note>
+   <simpara>
+    Quando si usa libmysqlclient come libreria, il limite di memoria di PHP non conteggia la memoria usata
+    per i result set, a meno che i dati non vengano recuperati in variabili PHP. Con mysqlnd
+    la memoria conteggiata include l'intero result set.
+   </simpara>
+  </note>
+
+  <simpara>
+   Le query MySQL senza buffer eseguono la query e poi attendono
+   che i dati dal server MySQL vengano recuperati. Ciò usa meno memoria
+   lato PHP, ma può aumentare il carico sul server. Finché l'intero result set non è stato
+   recuperato dal server, non è possibile inviare altre query sulla stessa connessione. Le query
+   senza buffer sono anche chiamate "use result". Una volta recuperate tutte le righe del result set,
+   il result set non esiste più e non può essere iterato di nuovo.
+  </simpara>
+
+  <simpara>
+   In base a queste caratteristiche, le query senza buffer dovrebbero essere usate solo
+   quando ci si aspetta un result set di grandi dimensioni che verrà elaborato in sequenza.
+   Le query senza buffer presentano una serie di insidie che ne rendono più
+   difficile l'uso, ad esempio il numero di righe del result set è sconosciuto
+   finché non viene recuperata l'ultima riga.
+   Le query con buffer sono il modo più semplice e flessibile di elaborare i result set.
+  </simpara>
+
+  <!-- @TODO
+    - Add list of issues people run into with unbuffered queries
+    - Add list of specific use cases for when unbuffered queries are useful
+    - Question: Unbuffered queries still require all rows to be returned or resource free before executing another? Applies to all extensions?
+    - Show "free_result" functions / unset usage with buffered queries 8double-check with Andrey on mysqlnd optimizations
+   -->
+
+  <simpara>
+   Poiché le query con buffer sono quelle predefinite, gli esempi seguenti mostrano come
+   eseguire query senza buffer con ciascuna API.
+  </simpara>
+
+  <example>
+   <title>Esempio di query senza buffer: mysqli</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$mysqli  = new mysqli("localhost", "my_user", "my_password", "world");
+$unbufferedResult = $mysqli->query("SELECT Name FROM City", MYSQLI_USE_RESULT);
+
+foreach ($unbufferedResult as $row) {
+    echo $row['Name'] . PHP_EOL;
+}
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Esempio di query senza buffer: pdo_mysql</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$pdo = new PDO("mysql:host=localhost;dbname=world", 'my_user', 'my_password');
+$pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+
+$unbufferedResult = $pdo->query("SELECT Name FROM City");
+foreach ($unbufferedResult as $row) {
+    echo $row['Name'] . PHP_EOL;
+}
+?>
+]]>
+   </programlisting>
+  </example>
+ </section>
+
+ <section xml:id="mysqlinfo.concepts.charset">
+  <title>Set di caratteri</title>
+
+  <simpara>
+   Idealmente un set di caratteri appropriato viene impostato a livello di server, come descritto
+   nella sezione <link xlink:href="&url.mysql.charsets.config;">Character Set Configuration</link>
+   del manuale di MySQL Server. In alternativa, ogni API MySQL offre un metodo per impostare
+   il set di caratteri a runtime.
+  </simpara>
+
+  <caution>
+   <title>Il set di caratteri e l'escape dei caratteri</title>
+   <simpara>
+    Il set di caratteri dovrebbe essere compreso e definito, poiché ha effetto su ogni
+    azione e comporta implicazioni di sicurezza. Ad esempio, il meccanismo di escape
+    (ad es. <function>mysqli_real_escape_string</function> per mysqli e <methodname>PDO::quote</methodname> per PDO_MySQL) si attiene a
+    questa impostazione. È importante rendersi conto che queste funzioni non useranno il set di
+    caratteri definito con una query, quindi ad esempio quanto segue non avrà alcun effetto
+    su di esse:
+   </simpara>
+  </caution>
+
+  <example>
+   <title>Problemi nell'impostare il set di caratteri tramite SQL</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+// NON influisce su $mysqli->real_escape_string();
+$mysqli->query("SET NAMES utf8mb4");
+
+// NON influisce su $mysqli->real_escape_string();
+$mysqli->query("SET CHARACTER SET utf8mb4");
+
+// Invece, questo influisce su $mysqli->real_escape_string();
+$mysqli->set_charset('utf8mb4');
+
+// Ma questo NON influisce (UTF-8 vs utf8mb4) -- non usare i trattini qui
+$mysqli->set_charset('UTF-8');
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <simpara>
+   Di seguito sono riportati esempi che mostrano come modificare correttamente il set di caratteri a runtime
+   con ciascuna API.
+  </simpara>
+
+  <note>
+   <title>Possibile confusione su UTF-8</title>
+   <simpara>
+    Poiché i nomi dei set di caratteri in MySQL non contengono trattini, la stringa
+    "utf8" è valida in MySQL per impostare il set di caratteri su UTF-8 (codifica Unicode UTF-8 fino a 3 byte). La stringa
+    "UTF-8" non è valida: usando "UTF-8" la modifica del set di caratteri fallirà e verrà generato un errore.
+   </simpara>
+  </note>
+
+  <example>
+   <title>Esempio di impostazione del set di caratteri: mysqli</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+echo 'Initial character set: ' . $mysqli->character_set_name() . "\n";
+
+if (!$mysqli->set_charset('utf8mb4')) {
+    printf("Error loading character set utf8mb4: %s\n", $mysqli->error);
+    exit;
+}
+
+echo 'Your current character set is: ' . $mysqli->character_set_name() . "\n";
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Esempio di impostazione del set di caratteri: <link linkend="ref.pdo-mysql.connection">pdo_mysql</link></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$pdo = new PDO("mysql:host=localhost;dbname=world;charset=utf8mb4", 'my_user', 'my_pass');
+?>
+]]>
+   </programlisting>
+  </example>
+
+ </section>
+
+</chapter>

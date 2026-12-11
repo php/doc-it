@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 0af738075e16a7ea2f263a60fa43429910a01d16 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="io-poll-context.wait" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Io\Poll\Context::wait</refname>
+  <refpurpose>Attende eventi sugli handle osservati</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Io\\Poll\\Context">
+   <modifier>public</modifier> <type>array</type><methodname>Io\Poll\Context::wait</methodname>
+   <methodparam choice="opt"><type class="union"><type>Time\Duration</type><type>null</type></type><parameter>timeout</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>int</type><type>null</type></type><parameter>maxEvents</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Si blocca finché almeno un handle osservato è pronto oppure scade il
+   <parameter>timeout</parameter>, e restituisce i watcher i cui eventi sono
+   stati attivati.
+  </simpara>
+  <simpara>
+   A meno che non venga utilizzato <constant>Io\Poll\Event::EdgeTriggered</constant> o
+   <constant>Io\Poll\Event::OneShot</constant>, un watcher viene restituito da
+   ogni chiamata finché la sua condizione persiste, ad esempio finché i dati in attesa
+   non sono stati letti.
+   Un watcher di questo tipo per <constant>Io\Poll\Event::Read</constant> su uno stream viene
+   restituito anche finché nel buffer di lettura dello stream rimangono dati non letti.
+  </simpara>
+  <simpara>
+   Se il contesto non ha alcun watcher attivo, la chiamata restituisce un
+   &array; vuoto allo scadere del <parameter>timeout</parameter>. Senza
+   <parameter>timeout</parameter> il comportamento dipende dal backend: la
+   chiamata ritorna immediatamente oppure si blocca indefinitamente, quindi
+   non è opportuno fare affidamento su di esso.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>timeout</parameter></term>
+    <listitem>
+     <simpara>
+      Il tempo massimo di attesa.
+      Una durata pari a zero fa ritornare immediatamente il metodo, mentre
+      &null; attende senza limite di tempo.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>maxEvents</parameter></term>
+    <listitem>
+     <simpara>
+      Il numero massimo di watcher da restituire in una singola chiamata.
+      Con &null;, il backend sceglie un valore in base al numero di handle
+      osservati.
+      Gli altri watcher pronti non vengono restituiti da questa chiamata.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Restituisce un elenco degli oggetti <classname>Io\Poll\Watcher</classname>
+   che sono stati attivati, oppure un &array; vuoto se non ne è stato attivato alcuno.
+   Gli eventi di ciascun watcher sono disponibili da
+   <methodname>Io\Poll\Watcher::getTriggeredEvents</methodname> e
+   <methodname>Io\Poll\Watcher::hasTriggered</methodname>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Viene lanciato un <exceptionname>ValueError</exceptionname> se
+   <parameter>timeout</parameter> è negativo.
+  </simpara>
+  <simpara>
+   Viene lanciato un <exceptionname>ValueError</exceptionname> se
+   <parameter>maxEvents</parameter> è minore di <literal>1</literal> o
+   maggiore di <literal>2147483647</literal>.
+  </simpara>
+  <simpara>
+   Viene lanciata una <exceptionname>Io\Poll\FailedPollWaitException</exceptionname> se
+   il backend non riesce ad attendere gli eventi.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="io-poll-context.wait.example.basic">
+   <title>Esempio di <methodname>Io\Poll\Context::wait</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+use Io\Poll\Context;
+use Io\Poll\Event;
+use Time\Duration;
+
+[$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+$context = new Context();
+$context->add(new StreamPollHandle($reader), [Event::Read], 'reader');
+$context->add(new StreamPollHandle($writer), [Event::Write], 'writer');
+
+// Solo l'estremità di scrittura è pronta.
+foreach ($context->wait(Duration::fromMilliseconds(100)) as $watcher) {
+    echo $watcher->getData(), PHP_EOL;
+}
+
+fwrite($writer, 'ping');
+
+// Entrambe le estremità sono pronte, ma viene restituito al massimo un watcher.
+var_dump(count($context->wait(Duration::fromMilliseconds(100), 1)));
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+writer
+int(1)
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>Io\Poll\Context::add</methodname></member>
+   <member><methodname>Io\Poll\Watcher::getTriggeredEvents</methodname></member>
+   <member><classname>Time\Duration</classname></member>
+   <member><function>stream_select</function></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

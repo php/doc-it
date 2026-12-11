@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: b5fce74a6c0760daccc79063279e102873be6d77 Maintainer: DavideFarina2010 Status: ready -->
+<refentry xmlns="http://docbook.org/ns/docbook" xml:id="function.dba-open">
+ <refnamediv>
+  <refname>dba_open</refname>
+  <refpurpose>Apre un database</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>Dba\Connection</type><type>false</type></type><methodname>dba_open</methodname>
+   <methodparam><type>string</type><parameter>path</parameter></methodparam>
+   <methodparam><type>string</type><parameter>mode</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>string</type><type>null</type></type><parameter>handler</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>permission</parameter><initializer>0644</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>map_size</parameter><initializer>0</initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>int</type><type>null</type></type><parameter>flags</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   <function>dba_open</function> stabilisce un'istanza di database per
+   <parameter>path</parameter> con <parameter>mode</parameter> utilizzando
+   <parameter>handler</parameter>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>path</parameter></term>
+    <listitem>
+     <simpara>
+      Comunemente un normale percorso nel filesystem.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>mode</parameter></term>
+    <listitem>
+     <simpara>
+      È <literal>r</literal> per l'accesso in lettura, <literal>w</literal> per
+      l'accesso in lettura/scrittura a un database già esistente, <literal>c</literal>
+      per l'accesso in lettura/scrittura e la creazione del database se non esiste ancora,
+      e <literal>n</literal> per la creazione, il troncamento e l'accesso in lettura/scrittura.
+      Il database viene creato in modalità BTree; le altre modalità (come Hash o Queue)
+      non sono supportate.
+     </simpara>
+     <simpara>
+      Inoltre è possibile impostare il metodo di blocco del database con il carattere successivo.
+      Utilizzare <literal>l</literal> per bloccare il database con un file <filename>.lck</filename>
+      oppure <literal>d</literal> per bloccare il file del database stesso. È
+      importante che tutte le applicazioni lo facciano in modo coerente.
+     </simpara>
+     <simpara>
+      Se si desidera verificare l'accesso senza attendere il blocco,
+      è possibile aggiungere <literal>t</literal> come terzo carattere. Quando si è
+      assolutamente certi di non aver bisogno del blocco del database, è possibile
+      evitarlo utilizzando <literal>-</literal> al posto di <literal>l</literal> o
+      <literal>d</literal>. Quando non viene utilizzato nessuno tra <literal>d</literal>,
+      <literal>l</literal> e <literal>-</literal>, dba bloccherà
+      il file del database come farebbe con <literal>d</literal>.
+     </simpara>
+     <note>
+      <para>
+       Può esserci un solo scrittore per ogni file di database. Quando si utilizza dba su
+       un web server e più di una richiesta richiede operazioni di scrittura, queste possono
+       essere eseguite solo una dopo l'altra. Inoltre non è consentita la lettura durante la scrittura.
+       L'estensione dba utilizza dei lock per evitarlo. Si veda la tabella seguente:
+       <table>
+        <title>Blocco in DBA</title>
+        <tgroup cols="9">
+         <thead>
+          <row>
+           <entry>già aperto</entry>
+           <entry><parameter>mode</parameter> = "rl"</entry>
+           <entry><parameter>mode</parameter> = "rlt"</entry>
+           <entry><parameter>mode</parameter> = "wl"</entry>
+           <entry><parameter>mode</parameter> = "wlt"</entry>
+           <entry><parameter>mode</parameter> = "rd"</entry>
+           <entry><parameter>mode</parameter> = "rdt"</entry>
+           <entry><parameter>mode</parameter> = "wd"</entry>
+           <entry><parameter>mode</parameter> = "wdt"</entry>
+          </row>
+         </thead>
+         <tbody>
+          <row>
+           <entry>non aperto</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+          </row>
+          <row>
+           <entry><parameter>mode</parameter> = "rl"</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+          </row>
+          <row>
+           <entry><parameter>mode</parameter> = "wl"</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+          </row>
+          <row>
+           <entry><parameter>mode</parameter> = "rd"</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>ok</entry>
+           <entry>ok</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+          </row>
+          <row>
+           <entry><parameter>mode</parameter> = "wd"</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>non consentito</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+           <entry>attesa</entry>
+           <entry>false</entry>
+          </row>
+         </tbody>
+        </tgroup>
+       </table>
+       <simplelist>
+        <member>ok: la seconda chiamata avrà successo.</member>
+        <member>attesa: la seconda chiamata attende finché non viene chiamata <function>dba_close</function> per la prima.</member>
+        <member>false: la seconda chiamata restituisce false.</member>
+        <member>non consentito: non si devono mescolare i modificatori <literal>"l"</literal> e <literal>"d"</literal> nel parametro <parameter>mode</parameter>.</member>
+       </simplelist>
+      </para>
+     </note>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>handler</parameter></term>
+    <listitem>
+     <simpara>
+      Il nome dell'<link linkend="dba.requirements">handler</link> che
+      deve essere utilizzato per accedere a <parameter>path</parameter>. Gli vengono passati
+      tutti i parametri facoltativi forniti a <function>dba_open</function> e
+      può agire per loro conto. Se <parameter>handler</parameter> è &null;,
+      viene invocato l'handler predefinito.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>permission</parameter></term>
+    <listitem>
+     <simpara>
+      Parametro &integer; facoltativo che viene passato al driver. Ha lo stesso significato del
+      parametro <parameter>permissions</parameter> di <function>chmod</function>
+      e il suo valore predefinito è <literal>0644</literal>.
+     </simpara>
+     <simpara>
+      I driver <literal>db1</literal>, <literal>db2</literal>, <literal>db3</literal>,
+      <literal>db4</literal>, <literal>dbm</literal>, <literal>gdbm</literal>,
+      <literal>ndbm</literal> e <literal>lmdb</literal> supportano il
+      parametro <parameter>permission</parameter>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>map_size</parameter></term>
+    <listitem>
+     <simpara>
+      Parametro &integer; facoltativo che viene passato al driver. Il suo valore dovrebbe essere un multiplo della
+      dimensione di pagina del sistema operativo, oppure zero, per utilizzare la dimensione della mappa predefinita.
+     </simpara>
+     <simpara>
+      Solo il driver <literal>lmdb</literal> accetta il parametro <parameter>map_size</parameter>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>flags</parameter></term>
+    <listitem>
+     <simpara>
+      Flag da passare ai driver del database. Se &null; verranno forniti i flag predefiniti.
+      Attualmente solo il driver LMDB supporta i seguenti flag
+      <constant>DBA_LMDB_USE_SUB_DIR</constant> e
+      <constant>DBA_LMDB_NO_SUB_DIR</constant>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Restituisce un'istanza di <classname>Dba\Connection</classname> in caso di successo&return.falseforfailure;.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Viene restituito &false; e viene emesso un errore di livello <constant>E_WARNING</constant> quando
+   <parameter>handler</parameter> è &null; ma non esiste alcun handler predefinito.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       Ora restituisce un'istanza di <classname>Dba\Connection</classname>;
+       in precedenza veniva restituita una &resource;.
+      </entry>
+     </row>
+     <row>
+      <entry>8.2.0</entry>
+      <entry>
+       È stato aggiunto <parameter>flags</parameter>.
+      </entry>
+     </row>
+     <row>
+      <entry>8.2.0</entry>
+      <entry>
+       <parameter>handler</parameter> ora è nullable.
+      </entry>
+     </row>
+     <row>
+      <entry>7.3.14, 7.4.2</entry>
+      <entry>
+       Il driver <literal>lmdb</literal> ora supporta un parametro aggiuntivo
+       <parameter>map_size</parameter>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>dba_popen</function></member>
+   <member><function>dba_close</function></member>
+  </simplelist>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

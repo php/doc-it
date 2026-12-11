@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8c42bb41c9ecc3b278c4be82e4280f7bc9c36283 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 775c16fd7824ec73154928c1b5d5a129293e8004 Maintainer: pastore Status: ready -->
 <!-- CREDITS: cucinato -->
 
  <section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -15,7 +15,7 @@
    <para>
     I valori di default elencati qui sono usati quando &php.ini; non è caricato; i valori di &php.ini; per la produzione e lo sviluppo possono variare.
    </para>
-  </note>  
+  </note>
   <section xml:id="ini.sect.language-options">
    <title>Parametri del linguaggio</title>
    <para>
@@ -143,13 +143,13 @@
         dei tag di apertura del PHP. Se si desidera utilizzare il PHP
         in combinazione con l'XML, è possibile disabilitare questa opzione per poter
         utilizzare <userinput>&lt;?xml ?&gt;</userinput>. In alternativa si può
-        stampare il testo con il PHP, ad esempio: <userinput>&lt;?php echo '&lt;?xml 
+        stampare il testo con il PHP, ad esempio: <userinput>&lt;?php echo '&lt;?xml
         version="1.0"?&gt;'; ?&gt;</userinput>.  Inoltre, se disabilitato, occorre utilizzare
         la versione lunga dei tag di apertura del PHP (<userinput>&lt;?php ?&gt;</userinput>).
        </para>
        <note>
         <para>
-         Questa direttiva non influisce sulla scorciatoia
+         Questa direttiva non influisce sulla scorciatoia 
          <userinput>&lt;?=</userinput>, che è sempre disponibile.
         </para>
        </note>
@@ -164,7 +164,7 @@
       <listitem>
        <simpara>
         Il numero di cifre significative usato nella visualizzazione dei numeri in virgola mobile.
-        <literal>-1</literal> indica che verrà utilizzato un algoritmo migliorato
+        <literal>-1</literal> indica che verrà utilizzato un algoritmo migliorato 
         per arrotondare tali numeri.
        </simpara>
       </listitem>
@@ -178,7 +178,7 @@
       <listitem>
        <simpara>
         Il numero di cifre significative salvato nella serializzazione dei numeri in virgola mobile.
-        <literal>-1</literal> indica che verrà utilizzato un algoritmo migliorato
+        <literal>-1</literal> indica che verrà utilizzato un algoritmo migliorato 
         per arrotondare tali numeri.
        </simpara>
       </listitem>
@@ -196,7 +196,7 @@
        </para>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.disable-functions">
       <term>
        <parameter>disable_functions</parameter>
@@ -229,7 +229,7 @@
        </warning>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.disable-classes">
       <term>
        <parameter>disable_classes</parameter>
@@ -270,7 +270,7 @@
         eseguito (modalità di sviluppo). Quando impostato a <literal>0</literal>,
         il codice di asserzione sarà generato ma sarà saltato (non eseguito)
         in fase di esecuzione. Quando impostato a <literal>-1</literal>, il codice di asserzione non
-        sarà generato, rendendo le asserzioni a costo zero (modalità di produzione).
+        sarà generato, rendendo le asserzioni a costo zero (modalità di produzione). 
        </simpara>
        <note>
         <para>
@@ -292,7 +292,7 @@
       </term>
       <listitem>
        <simpara>
-        La lunghezza massima degli argomenti delle funzioni stringa nelle stack trace in formato stringa.  
+        La lunghezza massima degli argomenti delle funzioni stringa nelle stack trace in formato stringa.
         Deve essere compresa tra <literal>"0"</literal> e <literal>"1000000"</literal>.
        </simpara>
       </listitem>
@@ -333,7 +333,7 @@ Fatal error: Maximum execution time of 30+2 seconds exceeded (terminated) in Unk
        </para>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.zend.multibyte">
       <term>
        <parameter>zend.multibyte</parameter>
@@ -371,7 +371,7 @@ Fatal error: Maximum execution time of 30+2 seconds exceeded (terminated) in Unk
        </para>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.zend.detect-unicode">
       <term>
        <parameter>zend.detect_unicode</parameter>
@@ -611,6 +611,38 @@ Hard memory limit of 201326592 bytes exhausted
   
   <section xml:id="ini.sect.performance">
    <title>Regolazione della Performance</title>
+   <simpara>
+    Quando PHP risolve un percorso del filesystem locale in un percorso assoluto,
+    seguendo i collegamenti simbolici e rimuovendo i componenti <literal>.</literal> e
+    <literal>..</literal>, memorizza il risultato nella cache di realpath. La
+    cache è usata da <link linkend="function.include">include</link>
+    e <link linkend="function.require">require</link>, dalle funzioni del
+    filesystem come <function>fopen</function> che operano su file locali,
+    e da <function>realpath</function>.
+   </simpara>
+   <simpara>
+    La cache appartiene al processo PHP, o al thread in una build
+    thread-safe, e non viene svuotata al termine di una richiesta. Una voce non viene più
+    usata una volta che è più vecchia di
+    <link linkend="ini.realpath-cache-ttl">realpath_cache_ttl</link> secondi.
+    L'intera cache viene svuotata dopo un'esecuzione riuscita di <function>unlink</function>
+    o di <function>rmdir</function> su un file locale, dopo un'esecuzione riuscita di
+    <function>rename</function> all'interno dello stesso filesystem, e quando
+    <function>clearstatcache</function> viene chiamata con
+    <parameter>clear_realpath_cache</parameter> impostato a &true; e senza
+    <parameter>filename</parameter>.
+   </simpara>
+   <warning>
+    <simpara>
+     Quando un collegamento simbolico viene modificato o un file viene eliminato al di fuori del
+     processo PHP corrente,
+     ad esempio durante un deployment che fa puntare un collegamento simbolico a una nuova
+     directory di release, la modifica non viene vista finché le voci della cache non
+     scadono o la cache non viene svuotata. Fino ad allora, PHP continua a risolvere i percorsi
+     verso la vecchia destinazione, e <function>realpath</function> può restituire un percorso
+     che non esiste.
+    </simpara>
+   </warning>
    <para>
     <table>
      <title>Regolazione della Performance</title>
@@ -678,11 +710,12 @@ Hard memory limit of 201326592 bytes exhausted
        <type>int</type>
       </term>
       <listitem>
-       <para>
+       <simpara>
         Durata temporale (in secondi) della validità della cache realpath
         per un dato file o cartella. Per sistemi con file che cambiano raramente
-        valutare la possibilità di aumentare il valore.
-       </para>
+        valutare la possibilità di aumentare il valore. Se impostato a <literal>0</literal>,
+        le voci non scadono mai.
+       </simpara>
       </listitem>
      </varlistentry>
     </variablelist>
@@ -861,7 +894,7 @@ Hard memory limit of 201326592 bytes exhausted
        </warning>
        <note>
         <para>
-         Anche il contenuto ed ordine di 
+         Anche il contenuto ed ordine di
          <varname>$_REQUEST</varname> è
          modificato da questa direttiva.
         </para>
@@ -940,7 +973,7 @@ Hard memory limit of 201326592 bytes exhausted
        </note>
       </listitem>
      </varlistentry>
-
+     
      <varlistentry xml:id="ini.enable-post-data-reading">
       <term>
        <parameter>enable_post_data_reading</parameter>
@@ -980,9 +1013,9 @@ Hard memory limit of 201326592 bytes exhausted
        
        <simpara>
         Se la dimensione dei dati post è maggiore di post_max_size, le variabili
-        <link linkend="language.variables.superglobals">superglobale</link> 
-        <varname>$_POST</varname> e <varname>$_FILES</varname> 
-        sono vuote. Questo può essere rilevato in diversi modi, ad esempio passando 
+        <link linkend="language.variables.superglobals">superglobale</link>
+        <varname>$_POST</varname> e <varname>$_FILES</varname>
+        sono vuote. Questo può essere rilevato in diversi modi, ad esempio passando
         una variabile <varname>$_GET</varname> allo script che processa i dati,
         tipo <literal>&lt;form action="edit.php?processed=1"&gt;</literal>,
         e verificare se <varname>$_GET['processed']</varname> è impostata.
@@ -991,9 +1024,9 @@ Hard memory limit of 201326592 bytes exhausted
         <note>
          <para>
           PHP permette di usare le abbreviazioni per i valori byte, tra cui K (kilo), M (mega) 
-          e G (giga). PHP fa una conversione automatica quando si usano queste
-          abbreviazioni. Si presti attenzione a non eccedere il limite dell'intero signed 32 bit
-          (se si sta usando una versione a 32 bit) poiché questo farà fallire lo
+          e G (giga). PHP fa una conversione automatica quando si usano queste 
+          abbreviazioni. Si presti attenzione a non eccedere il limite dell'intero signed 32 bit 
+          (se si sta usando una versione a 32 bit) poiché questo farà fallire lo 
           script.
          </para>
         </note>
@@ -1054,7 +1087,7 @@ Hard memory limit of 201326592 bytes exhausted
       </term>
       <listitem>
        <para>
-        Specifica il file che deve essere analizzato in automatico 
+        Specifica il file che deve essere analizzato in automatico
         dopo il file principale. Il file è incluso come se fosse
         chiamato dalla funzione <function>include</function> pertanto si utilizza
         il parametro <link linkend="ini.include-path">include_path</link>.</para>
@@ -1163,7 +1196,7 @@ Hard memory limit of 201326592 bytes exhausted
        </para>
       </listitem>
      </varlistentry>
-     
+      
     </variablelist>
    </para>
   </section>
@@ -1310,15 +1343,15 @@ Hard memory limit of 201326592 bytes exhausted
         Elenco di directory in cui le funzioni
         <function>require</function>, <function>include</function>,
         <function>fopen</function>, <function>file</function>,
-        <function>readfile</function> e <function>file_get_contents</function> 
-        cercheranno i file. Il formato è tipo la variabile d'ambiente 
-        <envar>PATH</envar>: una lista di directory 
+        <function>readfile</function> e <function>file_get_contents</function>
+        cercheranno i file. Il formato è tipo la variabile d'ambiente
+        <envar>PATH</envar>: una lista di directory
         separate da due punti in Unix, punto e virgola in Windows.
        </para>
        <para>
         PHP considera separatamente ogni voce nel percorso d'inclusione, quanto cerca il
         file da includere. Cerca nel primo percorso, e se non lo trova,
-        cerca nel successivo, finché non trova il file da includere o 
+        cerca nel successivo, finché non trova il file da includere o
         restituisce un
         <constant>E_WARNING</constant>
         oppure un <constant>E_ERROR</constant>. 
@@ -1387,10 +1420,10 @@ include_path = ".:${USER}/pear/php"
         albero di cartelle, contenenti il file stesso.
        </para>
        <para>
-        Quando uno script tenta di accedere al filesystem, per esempio,
-        <function>include</function>, or <function>fopen</function>, la posizione del file
+        Quando uno script tenta di accedere al filesystem, per esempio, 
+        <function>include</function>, or <function>fopen</function>, la posizione del file 
         viene controllata.
-        Se il file è fuori dall'albero specificato, PHP si rifiuterà di accederci.
+        Se il file è fuori dall'albero specificato, PHP si rifiuterà di accederci. 
         Tutti i link simbolici sono risolti, quindi non è possibile eludere questa restrizione
         con un symlink. Se il file non esiste il symlink non può essere
         risolto e il nome del file è confrontato con (uno risolto) <option>open_basedir</option>.
@@ -1484,7 +1517,7 @@ include_path = ".:${USER}/pear/php"
        </para>
       </listitem>
      </varlistentry>
-
+     
      <varlistentry xml:id="ini.user-ini.cache-ttl">
       <term>
        <parameter>user_ini.cache_ttl</parameter>
@@ -1528,7 +1561,7 @@ include_path = ".:${USER}/pear/php"
       </term>
       <listitem>
        <para>
-        Directory in cui PHP cerca i moduli caricabili 
+        Directory in cui PHP cerca i moduli caricabili
         dinamicamente. Si consiglia di specificare un percorso assoluto. Vedere anche: <link linkend="ini.enable-dl">enable_dl</link>,
         e <function>dl</function>.
        </para>
@@ -1567,9 +1600,9 @@ include_path = ".:${USER}/pear/php"
       </term>
       <listitem>
        <para>
-        Controlla se il PHP <acronym>CGI</acronym> ricerca i 
-        caratteri <literal>#!</literal> (shebang) all'inizio della prima riga dello script. 
-        Questa riga potrebbe essere necessaria se lo script deve essere eseguito sia come 
+        Controlla se il PHP <acronym>CGI</acronym> ricerca i
+        caratteri <literal>#!</literal> (shebang) all'inizio della prima riga dello script.
+        Questa riga potrebbe essere necessaria se lo script deve essere eseguito sia come
         stand-alone che attraverso il PHP <acronym>CGI</acronym>. PHP in
         <acronym>CGI</acronym> salta questa linea e ignora il suo contenuto se questo
         parametro è attivo.
@@ -1667,7 +1700,7 @@ include_path = ".:${USER}/pear/php"
        </note>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.cgi.rfc2616-headers">
       <term>
        <parameter>cgi.rfc2616_headers</parameter>
@@ -1692,7 +1725,7 @@ include_path = ".:${USER}/pear/php"
        </para>
       </listitem>
      </varlistentry>
-     
+
      <varlistentry xml:id="ini.fastcgi.impersonate">
       <term>
        <parameter>fastcgi.impersonate</parameter>
@@ -1814,10 +1847,10 @@ include_path = ".:${USER}/pear/php"
         per girare. Se non indicata il PHP utilizzerà il default di sistema.
        </para>
        <para>
-        Se la directory specificata non ha i permessi di scrittura, PHP ripiega sulla
+        Se la directory specificata non ha i permessi di scrittura, PHP ripiega sulla 
         directory temporanea di sistema. Se 
         <link linkend="ini.open-basedir">open_basedir</link> è attivo, 
-        la directory demporanea di sistema deve avere i diritti di scrittura, per permettere
+        la directory demporanea di sistema deve avere i diritti di scrittura, per permettere 
         un upload.
        </para>
       </listitem>

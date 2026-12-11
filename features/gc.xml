@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5e6ca803fc284739a7b1e7fba58b6b8466d5006f Maintainer: pastore Status: ready -->
+<!-- EN-Revision: e47f1ba769f318c3b0247105e113f4eb6b79821f Maintainer: pastore Status: ready -->
  <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Garbage Collection</title>
 
@@ -401,17 +401,44 @@ a: (refcount=2, is_ref=1)=array (
     che consente di modificare questo comportamento:
     <link linkend="ini.zend.enable-gc">zend.enable_gc</link>.
    </para>
-   <para>
+   <simpara>
     Quando il garbage collector è attivo, l'algoritmo di ricerca dei cicli
-    descritto sopra viene eseguito ogni volta che il buffer delle radici si riempie. Il buffer
-    delle radici ha una dimensione fissa di 10.000 possibili radici (anche se è possibile modificarla
-    cambiando la costante <constant>GC_THRESHOLD_DEFAULT</constant> in
-    <literal>Zend/zend_gc.c</literal> nel codice sorgente di PHP, e ricompilando
-    PHP). Quando il garbage collector è disattivato, l'algoritmo di ricerca dei cicli
+    descritto sopra viene eseguito ogni volta che il numero di radici nel buffer raggiunge
+    la soglia di raccolta. Per impostazione predefinita, questa soglia parte da 10.000
+    possibili radici (controllata dalla costante <constant>GC_THRESHOLD_DEFAULT</constant>
+    in <literal>Zend/zend_gc.c</literal>), supportata da un buffer delle radici
+    ridimensionato dinamicamente (inizialmente di 16.384 posizioni).
+   </simpara>
+   <simpara>
+    Dopo ogni esecuzione automatica della raccolta, PHP regola dinamicamente la soglia
+    in base all'efficacia dell'esecuzione. Se sono stati raccolti meno di 100 valori,
+    o se il numero di radici rimanenti è ancora pari o superiore alla
+    soglia corrente, la soglia viene aumentata di 10.000 (fino a
+    1.000.000.000), ingrandendo il buffer delle radici secondo necessità. Altrimenti, se la
+    soglia è superiore a quella predefinita, viene ridotta di 10.000 fino al
+    valore predefinito. La soglia corrente e la capacità del buffer possono essere esaminate con
+    <function>gc_status</function>.
+   </simpara>
+   <note>
+    <simpara>
+     Nelle SAPI che gestiscono più richieste nello stesso processo worker o
+     thread (come PHP-FPM, <literal>mod_php</literal>, o il web server
+     integrato), la soglia di raccolta regolata e l'allocazione del buffer delle radici non
+     vengono reimpostate tra una richiesta e l'altra. Mentre le radici nel buffer e i contatori
+     per richiesta (come <literal>runs</literal> e
+     <literal>collected</literal>) vengono reimpostati a ogni richiesta, la soglia e
+     la dimensione del buffer persistono per tutta la durata del worker. Una richiesta che mantiene
+     molti oggetti attivi può alzare la soglia del worker, in modo che le richieste
+     successive su quel worker non attivino la garbage collection automatica
+     finché non raggiungono la soglia più alta.
+    </simpara>
+   </note>
+   <simpara>
+    Quando il garbage collector è disattivato, l'algoritmo di ricerca dei cicli
     non verrà mai eseguito. Tuttavia, le possibili radici verranno sempre registrate
     nel buffer delle radici, indipendentemente dal fatto che il meccanismo di garbage collection sia
     stato attivato con questa impostazione di configurazione.
-   </para>
+   </simpara>
    <para>
     Se il buffer delle radici si riempie di possibili radici mentre il meccanismo di garbage
     collection è disattivato, le ulteriori possibili radici semplicemente non verranno

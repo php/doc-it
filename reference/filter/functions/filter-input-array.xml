@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: d5e14b9107cacb7d7257ebcf4beec48e0ea741bc Maintainer: DavideFarina2010 Status: ready -->
+<refentry xml:id="function.filter-input-array" xmlns="http://docbook.org/ns/docbook" xmlns:xi="http://www.w3.org/2001/XInclude">
+ <refnamediv>
+  <refname>filter_input_array</refname>
+  <refpurpose>Ottiene le variabili esterne e, opzionalmente, le filtra</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>array</type><type>false</type><type>null</type></type><methodname>filter_input_array</methodname>
+   <methodparam><type>int</type><parameter>type</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>array</type><type>int</type></type><parameter>options</parameter><initializer><constant>FILTER_DEFAULT</constant></initializer></methodparam>
+   <methodparam choice="opt"><type>bool</type><parameter>add_empty</parameter><initializer>&true;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione è utile per recuperare molti valori senza chiamare
+   ripetutamente <function>filter_input</function>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>type</parameter></term>
+    <listitem>
+     <simpara>
+      Una delle costanti <constant>INPUT_<replaceable>*</replaceable></constant>.
+     </simpara>
+     <warning>
+      <simpara>
+       Il contenuto della superglobale che viene filtrata è il contenuto
+       "grezzo" originale fornito dalla <acronym>SAPI</acronym>,
+       precedente a qualsiasi modifica della superglobale da parte dell'utente.
+       Per filtrare una superglobale modificata utilizzare invece
+       <function>filter_var_array</function>.
+      </simpara>
+     </warning>
+    </listitem>
+   </varlistentry>
+   <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('function.filter-var-array')/db:refsect1[@role='parameters']//db:varlistentry[db:term[db:parameter[text()='options']]]/.)"/>
+   <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('function.filter-var-array')/db:refsect1[@role='parameters']//db:varlistentry[db:term[db:parameter[text()='add_empty']]]/.)"/>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   In caso di successo, un &array; contenente i valori delle variabili richieste.
+  </simpara>
+  <simpara>
+   In caso di fallimento, viene restituito &false;.
+   Se l'array di input indicato da <parameter>type</parameter> non è
+   popolato, viene invece restituito &null;.
+  </simpara>
+  <simpara>
+   Le voci mancanti dall'array di input vengono aggiunte all'&array; restituito come
+   &null; se <parameter>add_empty</parameter> è &true;,
+   e vengono omesse del tutto se è &false;.
+   A differenza di <function>filter_input</function>,
+   il flag <constant>FILTER_NULL_ON_FAILURE</constant> non modifica questo comportamento:
+   una voce mancante è sempre &null;.
+  </simpara>
+  <simpara>
+   Una voce dell'&array; restituito sarà &false; se il filtro fallisce,
+   a meno che non venga utilizzato il flag <constant>FILTER_NULL_ON_FAILURE</constant>,
+   nel qual caso sarà &null;.
+   Con il flag <constant>FILTER_FORCE_ARRAY</constant>,
+   tale valore di fallimento viene racchiuso in un &array; di un solo elemento
+   come qualsiasi altro risultato.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Viene lanciato un <exceptionname>ValueError</exceptionname> se
+   <parameter>type</parameter> non è una delle costanti
+   <constant>INPUT_<replaceable>*</replaceable></constant>.
+  </simpara>
+  <simpara>
+   Se l'array di input indicato da <parameter>type</parameter> è popolato,
+   viene lanciato un <exceptionname>TypeError</exceptionname> se
+   <parameter>options</parameter> è un &array; con una chiave che non è una
+   &string;, e un <exceptionname>ValueError</exceptionname> se ha una chiave
+   vuota.
+  </simpara>
+  <simpara>
+   A partire da PHP 8.5.0, viene lanciata una
+   <exceptionname>Filter\FilterFailedException</exceptionname> se il
+   flag <constant>FILTER_THROW_ON_FAILURE</constant> viene utilizzato per una voce
+   presente nell'array di input e il suo filtro fallisce,
+   e un <exceptionname>ValueError</exceptionname> se tale flag viene utilizzato insieme
+   a <constant>FILTER_NULL_ON_FAILURE</constant> per una simile voce.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Ora viene lanciato un <exceptionname>ValueError</exceptionname> se
+       <parameter>type</parameter> non è una delle costanti
+       <constant>INPUT_<replaceable>*</replaceable></constant>;
+       in precedenza l'array di input veniva trattato come non popolato.
+      </entry>
+     </row>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Se l'array di input indicato da <parameter>type</parameter> è
+       popolato, ora viene lanciato un <exceptionname>TypeError</exceptionname> se
+       <parameter>options</parameter> ha una chiave che non è una &string;,
+       e un <exceptionname>ValueError</exceptionname> se ha una chiave vuota;
+       in precedenza veniva emesso un <constant>E_WARNING</constant> e veniva
+       restituito &false;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <function>filter_input_array</function></title>
+   <simpara>
+    Questo esempio presuppone una richiesta GET a
+    <literal>?email=user@example.com&amp;age=twenty&amp;url=https://example.com</literal>.
+    La voce <literal>age</literal> fallisce perché <literal>twenty</literal> non
+    è un intero; un valore al di fuori dell'intervallo da
+    <literal>1</literal> a <literal>120</literal> fallirebbe allo stesso modo.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$filters = [
+    'email' => FILTER_VALIDATE_EMAIL,
+    'age'   => [
+        'filter'  => FILTER_VALIDATE_INT,
+        'options' => ['min_range' => 1, 'max_range' => 120],
+    ],
+    'url'   => FILTER_VALIDATE_URL,
+];
+
+$result = filter_input_array(INPUT_GET, $filters);
+
+var_dump($result);
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+array(3) {
+  ["email"]=>
+  string(16) "user@example.com"
+  ["age"]=>
+  bool(false)
+  ["url"]=>
+  string(19) "https://example.com"
+}
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Filtraggio dei dati POST con <function>filter_input_array</function></title>
+   <simpara>
+    Questo esempio presuppone una richiesta POST con i campi
+    <literal>username=&lt;script&gt;alert&lt;/script&gt;</literal> e
+    <literal>comment=Hello World</literal>.
+    Non viene inviato alcun campo <literal>missing</literal>: poiché
+    <parameter>add_empty</parameter> ha come valore predefinito &true;, esso è comunque presente nel
+    risultato, impostato a &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$filters = [
+    'username' => FILTER_SANITIZE_SPECIAL_CHARS,
+    'comment'  => FILTER_SANITIZE_SPECIAL_CHARS,
+    'missing'  => FILTER_VALIDATE_INT,
+];
+
+$result = filter_input_array(INPUT_POST, $filters);
+
+var_dump($result);
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+array(3) {
+  ["username"]=>
+  string(38) "&#60;script&#62;alert&#60;/script&#62;"
+  ["comment"]=>
+  string(11) "Hello World"
+  ["missing"]=>
+  NULL
+}
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Richiesta di un tipo di input non popolato</title>
+   <simpara>
+    Questo esempio presuppone una richiesta GET.
+    Poiché la richiesta non conteneva campi POST,
+    l'array di input indicato da <constant>INPUT_POST</constant> non è
+    popolato e viene restituito &null; anziché un &array;.
+    Ciò vale per ogni tipo di input:
+    una richiesta senza query string restituisce &null; anche per
+    <constant>INPUT_GET</constant>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+var_dump(filter_input_array(INPUT_POST, ['a' => FILTER_VALIDATE_INT]));
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+NULL
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Non esiste una chiave <literal>REQUEST_TIME</literal> nell'array
+    <constant>INPUT_SERVER</constant> perché viene inserita in
+    <varname>$_SERVER</varname> in un secondo momento.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>filter_input</function></member>
+   <member><function>filter_var</function></member>
+   <member><function>filter_var_array</function></member>
+   <member>
+    Filtri di validazione
+    <constant>FILTER_VALIDATE_<replaceable>*</replaceable></constant>
+   </member>
+   <member>
+    Filtri di sanificazione
+    <constant>FILTER_SANITIZE_<replaceable>*</replaceable></constant>
+   </member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: ee1ce6a0e1875b6851274f8c373ca2bd48630fa0 Maintainer: pastore Status: ready -->
+<refentry xml:id="datetimeimmutable.createfromformat" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>DateTimeImmutable::createFromFormat</refname>
+  <refname>date_create_immutable_from_format</refname>
+  <refpurpose>Analizza una stringa di data/ora secondo un formato specificato</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <methodsynopsis role="DateTimeImmutable">
+   <modifier>public</modifier> <modifier>static</modifier> <type class="union"><type>DateTimeImmutable</type><type>false</type></type><methodname>DateTimeImmutable::createFromFormat</methodname>
+   <methodparam><type>string</type><parameter>format</parameter></methodparam>
+   <methodparam><type>string</type><parameter>datetime</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>DateTimeZone</type><type>null</type></type><parameter>timezone</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <type class="union"><type>DateTimeImmutable</type><type>false</type></type><methodname>date_create_immutable_from_format</methodname>
+   <methodparam><type>string</type><parameter>format</parameter></methodparam>
+   <methodparam><type>string</type><parameter>datetime</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>DateTimeZone</type><type>null</type></type><parameter>timezone</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce un nuovo oggetto DateTimeImmutable che rappresenta la data e l'ora specificate dalla
+   stringa <parameter>datetime</parameter>, che è stata formattata nel formato
+   <parameter>format</parameter> indicato.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters" xml:id="datetimeimmutable.createfromformat.parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>format</parameter></term>
+    <listitem>
+     <para>
+      Il formato in cui dovrebbe essere la <type>string</type> passata. Si vedano le
+      opzioni di formattazione riportate di seguito. Nella maggior parte dei casi, è possibile utilizzare le stesse lettere
+      di <function>date</function>.
+     </para>
+     <para>
+      Tutti i campi vengono inizializzati con la data/ora corrente. Nella maggior parte dei casi
+      si vorrà reimpostarli a "zero" (l'epoch Unix, <literal>1970-01-01
+      00:00:00 UTC</literal>). Ciò si ottiene includendo il
+      carattere <literal>!</literal> come primo carattere del
+      <parameter>format</parameter>, oppure <literal>|</literal> come ultimo.
+      Si veda la documentazione di ciascun carattere riportata di seguito per maggiori
+      informazioni.
+     </para>
+     <para>
+      Il formato viene analizzato da sinistra a destra, il che significa che in alcune
+      situazioni l'ordine in cui sono presenti i caratteri di formato influisce sul
+      risultato. Nel caso di <literal>z</literal> (il giorno dell'anno),
+      è necessario che un anno sia già stato analizzato,
+      ad esempio tramite i caratteri <literal>Y</literal> o <literal>y</literal>
+      del formato.
+     </para>
+     <para>
+      Le lettere utilizzate per analizzare i numeri consentono un'ampia gamma di valori,
+      al di fuori di quello che sarebbe l'intervallo logico. Ad esempio,
+      <literal>d</literal> (giorno del mese) accetta valori nell'intervallo da
+      <literal>00</literal> a <literal>99</literal>. L'unico vincolo riguarda
+      il numero di cifre. Il meccanismo di overflow del parser di data/ora viene
+      utilizzato quando vengono forniti valori fuori intervallo. Gli esempi seguenti mostrano parte di
+      questo comportamento.
+     </para>
+     <para>
+      Ciò significa anche che l'analisi dei dati per una lettera di formato è avida (greedy), e
+      legge fino al numero di cifre consentito dal suo formato. Ciò può
+      quindi anche significare che non ci sono più
+      caratteri sufficienti nella stringa <parameter>datetime</parameter>
+      per i caratteri di formato successivi. Anche un esempio in questa pagina
+      illustra questo problema.
+     </para>
+     <para>
+      <table>
+       <title>I seguenti caratteri sono riconosciuti nella stringa del parametro
+       <parameter>format</parameter></title>
+       <tgroup cols="3">
+        <thead>
+         <row>
+          <entry>Carattere di <parameter>format</parameter></entry>
+          <entry>Descrizione</entry>
+          <entry>Esempi di valori analizzabili</entry>
+         </row>
+        </thead>
+        <tbody>
+         <row>
+          <entry align="center"><emphasis>Giorno</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal>d</literal> e <literal>j</literal></entry>
+          <entry>Giorno del mese, 2 cifre con o senza zeri iniziali</entry>
+          <entry>
+           da <literal>01</literal> a <literal>31</literal> oppure
+           da <literal>1</literal> a <literal>31</literal>. (Sono accettati i numeri a 2 cifre
+           superiori al numero di giorni del mese, e in tal
+           caso faranno andare in overflow il mese. Ad esempio, utilizzando 33 con
+           gennaio, si intende il 2 febbraio)
+          </entry>
+         </row>
+         <row>
+          <entry><literal>D</literal> e <literal>l</literal></entry>
+          <entry>Una rappresentazione testuale di un giorno</entry>
+          <entry>
+           da <literal>Mon</literal> a <literal>Sun</literal> oppure
+           da <literal>Sunday</literal> a <literal>Saturday</literal>. Se
+           il nome del giorno fornito è diverso dal nome del giorno appartenente a una
+           data analizzata (o predefinita), si verifica un overflow verso
+           la data <emphasis>successiva</emphasis> con il nome del giorno fornito. Si vedano gli
+           esempi più sotto per una spiegazione.
+          </entry>
+         </row>
+         <row>
+          <entry><literal>S</literal></entry>
+          <entry>Suffisso ordinale inglese per il giorno del mese, 2
+          caratteri. Viene ignorato durante l'elaborazione.</entry>
+          <entry>
+           <literal>st</literal>, <literal>nd</literal>, <literal>rd</literal> o
+           <literal>th</literal>.
+          </entry>
+         </row>
+         <row>
+          <entry><literal>z</literal></entry>
+          <entry>
+           Il giorno dell'anno (a partire da 0);
+           deve essere preceduto da <literal>Y</literal> o <literal>y</literal>.
+          </entry>
+          <entry>
+           da <literal>0</literal> a <literal>365</literal>. (Sono accettati i numeri a 3
+           cifre superiori al numero di giorni in un anno, e in tal
+           caso faranno andare in overflow l'anno. Ad esempio, utilizzando 366 con
+           il 2022, si intende il 2 gennaio 2023)
+          </entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Mese</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal>F</literal> e <literal>M</literal></entry>
+          <entry>Una rappresentazione testuale di un mese, come January o Sept</entry>
+          <entry>
+           da <literal>January</literal> a <literal>December</literal> oppure
+           da <literal>Jan</literal> a <literal>Dec</literal>
+          </entry>
+         </row>
+         <row>
+          <entry><literal>m</literal> e <literal>n</literal></entry>
+          <entry>Rappresentazione numerica di un mese, con o senza zeri iniziali</entry>
+          <entry>
+           da <literal>01</literal> a <literal>12</literal> oppure
+           da <literal>1</literal> a <literal>12</literal>.
+           (Sono accettati i numeri a 2 cifre superiori a 12, e in tal caso
+           faranno andare in overflow l'anno. Ad esempio, utilizzando 13 si intende gennaio
+           dell'anno successivo)
+          </entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Anno</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal>X</literal> e <literal>x</literal></entry>
+          <entry>Una rappresentazione numerica completa di un anno, <emphasis>fino a</emphasis> 19 cifre,
+           facoltativamente preceduta da <literal>+</literal> o
+           <literal>-</literal></entry>
+          <entry>Esempi: <literal>0055</literal>, <literal>787</literal>,
+           <literal>1999</literal>, <literal>-2003</literal>,
+           <literal>+10191</literal></entry>
+         </row>
+         <row>
+          <entry><literal>Y</literal></entry>
+          <entry>Una rappresentazione numerica completa di un anno, <emphasis>fino a</emphasis> 4 cifre</entry>
+          <entry>Esempi: <literal>25</literal> (equivale a <literal>0025</literal>),
+           <literal>787</literal>, <literal>1999</literal>, <literal>2003</literal></entry>
+         </row>
+         <row>
+          <entry><literal>y</literal></entry>
+          <entry>
+           Una rappresentazione a due cifre di un anno (che si presume sia
+           compreso nell'intervallo 1970-2069, estremi inclusi)
+          </entry>
+          <entry>
+           Esempi:
+           <literal>99</literal> o <literal>03</literal>
+           (che verranno interpretati rispettivamente come <literal>1999</literal> e
+           <literal>2003</literal>, respectively)
+          </entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Ora</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal>a</literal> e <literal>A</literal></entry>
+          <entry>Ante meridiem e Post meridiem</entry>
+          <entry><literal>am</literal> o <literal>pm</literal></entry>
+         </row>
+         <row>
+          <entry><literal>g</literal> e <literal>h</literal></entry>
+          <entry>Ora nel formato a 12 ore con o senza zero iniziale</entry>
+          <entry>
+           da <literal>1</literal> a <literal>12</literal> oppure
+           da <literal>01</literal> a <literal>12</literal> (sono accettati i numeri a 2
+           cifre superiori a 12, e in tal caso faranno andare
+           in overflow il giorno. Ad esempio, utilizzando <literal>14</literal> si intende
+           <literal>02</literal> nel successivo periodo AM/PM)
+          </entry>
+         </row>
+         <row>
+          <entry><literal>G</literal> e <literal>H</literal></entry>
+          <entry>Ora nel formato a 24 ore con o senza zeri iniziali</entry>
+          <entry>
+           da <literal>0</literal> a <literal>23</literal> oppure
+           da <literal>00</literal> a <literal>23</literal> (sono accettati i numeri a 2
+           cifre superiori a 24, e in tal caso faranno andare
+           in overflow il giorno. Ad esempio, utilizzando <literal>26</literal> si intende
+           <literal>02:00</literal> del giorno successivo)
+          </entry>
+         </row>
+         <row>
+          <entry><literal>i</literal></entry>
+          <entry>Minuti con zeri iniziali</entry>
+          <entry>
+           da <literal>00</literal> a <literal>59</literal>. (Sono accettati i numeri a 2
+           cifre superiori a 59, e in tal caso faranno andare
+           in overflow l'ora. Ad esempio, utilizzando <literal>66</literal> si intende
+           <literal>:06</literal> dell'ora successiva)
+          </entry>
+         </row>
+         <row>
+          <entry><literal>s</literal></entry>
+          <entry>Secondi, con zeri iniziali</entry>
+          <entry>
+           da <literal>00</literal> a <literal>59</literal> (sono accettati i numeri a 2
+           cifre superiori a 59, e in tal caso faranno andare
+           in overflow il minuto. Ad esempio, utilizzando <literal>90</literal> si intende
+           <literal>:30</literal> del minuto successivo)
+          </entry>
+         </row>
+         <row>
+          <entry><literal>v</literal></entry>
+          <entry>Frazione in millisecondi (fino a tre cifre)</entry>
+          <entry>Esempio: <literal>12</literal> (<literal>0.12</literal>
+          secondi), <literal>345</literal> (<literal>0.345</literal> secondi)</entry>
+         </row>
+         <row>
+          <entry><literal>u</literal></entry>
+          <entry>Frazione in microsecondi (fino a sei cifre)</entry>
+          <entry>Esempio: <literal>45</literal> (<literal>0.45</literal>
+          secondi), <literal>654321</literal> (<literal>0.654321</literal>
+          secondi)</entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Fuso orario</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry>
+           <literal>e</literal>, <literal>O</literal>, <literal>p</literal>,
+           <literal>P</literal> e <literal>T</literal>
+          </entry>
+          <entry>Identificatore del fuso orario, oppure differenza da UTC in ore, oppure
+          differenza da UTC con i due punti tra ore e minuti, oppure abbreviazione del
+          fuso orario</entry>
+          <entry>Esempi: <literal>UTC</literal>, <literal>GMT</literal>,
+           <literal>Atlantic/Azores</literal> oppure
+           <literal>+0200</literal> oppure <literal>+02:00</literal> oppure
+           <literal>EST</literal>, <literal>MDT</literal>
+          </entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Data/Ora completa</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal>U</literal></entry>
+          <entry>Secondi trascorsi dall'Epoch Unix (1 gennaio 1970 00:00:00 GMT)</entry>
+          <entry>Esempio: <literal>1292177455</literal></entry>
+         </row>
+         <row>
+          <entry align="center"><emphasis>Spazi e Separatori</emphasis></entry>
+          <entry>---</entry>
+          <entry>---</entry>
+         </row>
+         <row>
+          <entry><literal> </literal> (spazio)</entry>
+          <entry>Zero o più caratteri di spazio, tabulazione, NBSP (U+A0) o NNBSP
+          (U+202F)</entry>
+          <entry>Esempio: <literal>"\t"</literal>, <literal>"  "</literal></entry>
+         </row>
+         <row>
+          <entry><literal>#</literal></entry>
+          <entry>
+           Uno dei seguenti simboli di separazione: <literal>;</literal>,
+           <literal>:</literal>, <literal>/</literal>, <literal>.</literal>,
+           <literal>,</literal>, <literal>-</literal>, <literal>(</literal> o
+           <literal>)</literal>
+          </entry>
+          <entry>Esempio: <literal>/</literal></entry>
+         </row>
+         <row>
+          <entry>
+           <literal>;</literal>,
+           <literal>:</literal>, <literal>/</literal>, <literal>.</literal>,
+           <literal>,</literal>, <literal>-</literal>, <literal>(</literal> o
+           <literal>)</literal>
+          </entry>
+          <entry>Il carattere specificato.</entry>
+          <entry>Esempio: <literal>-</literal></entry>
+         </row>
+         <row>
+          <entry><literal>?</literal></entry>
+          <entry>Un byte casuale</entry>
+          <entry>Esempio: <literal>^</literal> (Si tenga presente che per i caratteri UTF-8
+          potrebbe essere necessario più di un <literal>?</literal>.
+          In questo caso, è probabilmente preferibile utilizzare <literal>*</literal>
+          al suo posto)</entry>
+         </row>
+         <row>
+          <entry><literal>*</literal></entry>
+          <entry>Byte casuali fino al separatore o alla cifra successivi</entry>
+          <entry>Esempio: <literal>*</literal> in <literal>Y-*-d</literal> con
+          la stringa <literal>2009-aWord-08</literal> corrisponderà a
+          <literal>aWord</literal></entry>
+         </row>
+         <row>
+          <entry><literal>!</literal></entry>
+          <entry>Reimposta tutti i campi (anno, mese, giorno, ora, minuto, secondo,
+          frazione e informazioni sul fuso orario) a valori equivalenti a zero (
+           <literal>0</literal> per ora, minuto, secondo e frazione,
+           <literal>1</literal> per mese e giorno, <literal>1970</literal>
+           per l'anno e il fuso orario predefinito)</entry>
+          <entry>Senza <literal>!,</literal> tutti i campi verranno impostati alla
+          data e ora correnti.</entry>
+         </row>
+         <row>
+          <entry><literal>|</literal></entry>
+          <entry>Reimposta tutti i campi (anno, mese, giorno, ora, minuto, secondo,
+          frazione e informazioni sul fuso orario) a valori equivalenti a zero se non sono
+          ancora stati analizzati</entry>
+          <entry><literal>Y-m-d|</literal> imposterà anno, mese e giorno
+          con le informazioni trovate nella stringa da analizzare, e imposta ora,
+          minuto e secondo a 0.</entry>
+         </row>
+         <row>
+          <entry><literal>+</literal></entry>
+          <entry>Se questo specificatore di formato è presente, eventuali dati finali nella
+          stringa non causeranno un errore, ma un avviso</entry>
+          <entry>Utilizzare <methodname>DateTimeImmutable::getLastErrors</methodname> per scoprire
+          se erano presenti dati finali.</entry>
+         </row>
+        </tbody>
+       </tgroup>
+      </table>
+     </para>
+     <para>
+      I caratteri non riconosciuti nella stringa di formato causeranno il
+      fallimento dell'analisi e un messaggio di errore viene aggiunto alla struttura
+      restituita. È possibile consultare i messaggi di errore con
+      <methodname>DateTimeImmutable::getLastErrors</methodname>.
+     </para>
+     <para>
+      Per includere caratteri letterali in <parameter>format</parameter>, è necessario
+      effettuarne l'escape con un backslash (<literal>\</literal>).
+     </para>
+     <para>
+      Se <parameter>format</parameter> non contiene il carattere
+      <literal>!</literal>, le parti della data/ora generata che non sono
+      specificate in <parameter>format</parameter> verranno impostate all'ora
+      corrente del sistema.
+     </para>
+     <para>
+      Se <parameter>format</parameter> contiene il
+      carattere <literal>!</literal>, le parti della
+      data/ora generata non fornite in <parameter>format</parameter>, così come i
+      valori a sinistra del <literal>!</literal>, verranno
+      impostate ai valori corrispondenti dell'epoch Unix.
+     </para>
+     <para>
+      Se viene analizzato un qualsiasi carattere dell'ora, tutti gli altri campi relativi all'ora vengono
+      impostati a "0", a meno che non vengano anch'essi analizzati.
+     </para>
+     <para>
+      L'epoch Unix è 1970-01-01 00:00:00 UTC.
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>datetime</parameter></term>
+    <listitem>
+     <para>
+      Stringa che rappresenta l'ora.
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>timezone</parameter></term>
+    <listitem>
+     <para>
+      Un oggetto <classname>DateTimeZone</classname> che rappresenta il
+      fuso orario desiderato.
+     </para>
+     <para>
+      Se <parameter>timezone</parameter> viene omesso o è &null; e
+      <parameter>datetime</parameter> non contiene alcun fuso orario,
+      verrà utilizzato il fuso orario corrente.
+     </para>
+     <note>
+      <para>
+       Il parametro <parameter>timezone</parameter>
+       e il fuso orario corrente vengono ignorati quando il
+       parametro <parameter>datetime</parameter>
+       contiene un timestamp UNIX (ad es. <literal>946684800</literal>)
+       oppure specifica un fuso orario
+       (ad es. <literal>2010-01-28T15:00:00+02:00</literal>).
+      </para>
+     </note>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce una nuova istanza di DateTimeImmutable&return.falseforfailure;.
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   Questo metodo lancia un <exceptionname>ValueError</exceptionname> quando
+   <parameter>datetime</parameter> contiene byte NULL.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <para>
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.2.9</entry>
+       <entry>
+        Lo specificatore <literal> </literal> (spazio) ora supporta anche i caratteri NBSP
+        (U+A0) e NNBSP (U+202F).
+       </entry>
+      </row>
+      <row>
+       <entry>8.2.0</entry>
+       <entry>
+        Gli specificatori <literal>X</literal> e <literal>x</literal>
+        di <parameter>format</parameter> sono stati aggiunti.
+       </entry>
+      </row>
+      <row>
+       <entry>8.0.21, 8.1.8, 8.2.0</entry>
+       <entry>
+        Ora lancia un <exceptionname>ValueError</exceptionname> quando vengono passati byte NULL
+        in <parameter>datetime</parameter>, che in precedenza venivano ignorati
+        silenziosamente.
+       </entry>
+      </row>
+      <row>
+       <entry>7.3.0</entry>
+       <entry>
+        Lo specificatore <literal>v</literal> di <parameter>format</parameter> è
+        stato aggiunto.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <function>DateTimeImmutable::createFromFormat</function></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$date = DateTimeImmutable::createFromFormat('j-M-Y', '15-Feb-2009');
+echo $date->format('Y-m-d');
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Utilizzo delle costanti di formato predefinite con <function>DateTimeImmutable::createFromFormat</function></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$date = DateTimeImmutable::createFromFormat(
+    DateTimeInterface::ISO8601,
+    '2004-02-12T15:19:21+00:00'
+);
+echo $date->format('c e') . "\n";
+
+$date = DateTimeImmutable::createFromFormat(
+    DateTimeInterface::RFC3339_EXTENDED,
+    '2013-10-14T09:00:00.000+02:00'
+);
+echo $date->format('c e') . "\n";
+]]>
+   </programlisting>
+   <para>
+    Le <link linkend="datetimeinterface.constants.types">costanti di formattazione</link>
+    utilizzate in questo esempio sono costituite da
+    una stringa di caratteri per la <link linkend="datetime.format">formattazione</link> di un
+    oggetto <classname>DateTimeImmutable</classname>. Nella maggior parte dei casi, queste
+    lettere corrispondono agli stessi elementi di informazione di data/ora definiti nella sezione <link
+    linkend="datetimeimmutable.createfromformat.parameters">parametri</link>
+    più sopra, ma tendono a essere più permissive.
+   </para>
+  </example>
+
+  <example>
+   <title>Sottigliezze di <function>DateTimeImmutable::createFromFormat</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo 'Current time: ' . date('Y-m-d H:i:s') . "\n";
+
+$format = 'Y-m-d';
+$date = DateTimeImmutable::createFromFormat($format, '2009-02-15');
+echo "Format: $format; " . $date->format('Y-m-d H:i:s') . "\n";
+
+$format = 'Y-m-d H:i:s';
+$date = DateTimeImmutable::createFromFormat($format, '2009-02-15 15:16:17');
+echo "Format: $format; " . $date->format('Y-m-d H:i:s') . "\n";
+
+$format = 'Y-m-!d H:i:s';
+$date = DateTimeImmutable::createFromFormat($format, '2009-02-15 15:16:17');
+echo "Format: $format; " . $date->format('Y-m-d H:i:s') . "\n";
+
+$format = '!d';
+$date = DateTimeImmutable::createFromFormat($format, '15');
+echo "Format: $format; " . $date->format('Y-m-d H:i:s') . "\n";
+
+$format = 'i';
+$date = DateTimeImmutable::createFromFormat($format, '15');
+echo "Format: $format; " . $date->format('Y-m-d H:i:s') . "\n";
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Current time: 2022-06-02 15:50:46
+Format: Y-m-d; 2009-02-15 15:50:46
+Format: Y-m-d H:i:s; 2009-02-15 15:16:17
+Format: Y-m-!d H:i:s; 1970-01-15 15:16:17
+Format: !d; 1970-01-15 00:00:00
+Format: i; 2022-06-02 00:15:00
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Stringa di formato con caratteri letterali</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo DateTimeImmutable::createFromFormat('H\h i\m s\s','23h 15m 03s')->format('H:i:s');
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+23:15:03
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Comportamento dell'overflow</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo DateTimeImmutable::createFromFormat('Y-m-d H:i:s', '2021-17-35 16:60:97')->format(DateTimeImmutable::RFC2822);
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Sat, 04 Jun 2022 17:01:37 +0000
+]]>
+   </screen>
+   <para>
+    Sebbene il risultato sembri strano, è corretto, poiché si verificano i seguenti
+    overflow:
+   </para>
+   <orderedlist>
+    <listitem>
+     <simpara>
+      <literal>97</literal> secondi vanno in overflow in <literal>1</literal> minuto,
+      lasciando <literal>37</literal> secondi.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <literal>61</literal> minuti vanno in overflow in <literal>1</literal> ora,
+      lasciando <literal>1</literal> minuto.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <literal>35</literal> giorni vanno in overflow in <literal>1</literal> mese,
+      lasciando <literal>4</literal> giorni. Il numero di giorni rimanenti
+      dipende dal mese, poiché non tutti i mesi hanno lo stesso numero di giorni.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      <literal>18</literal> mesi vanno in overflow in <literal>1</literal> anno,
+      lasciando <literal>6</literal> mesi.
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </example>
+
+  <example>
+   <title>Comportamento dell'overflow del nome del giorno</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$d = DateTime::createFromFormat(DateTimeInterface::RFC1123, 'Mon, 3 Aug 2020 25:00:00 +0000');
+echo $d->format(DateTime::RFC1123), "\n";
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Mon, 10 Aug 2020 01:00:00 +0000
+]]>
+   </screen>
+   <para>
+    Sebbene il risultato sembri strano, è corretto, poiché si verificano i seguenti
+    overflow:
+   </para>
+   <orderedlist>
+    <listitem>
+     <simpara>
+      <literal>3 Aug 2020 25:00:00</literal> va in overflow in <literal>(Tue) 4 Aug
+      2020 01:00</literal>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Viene applicato <literal>Mon</literal>, che fa avanzare la data a
+      <literal>Mon, 10 Aug 2020 01:00:00</literal>. La spiegazione delle
+      parole chiave relative come <literal>Mon</literal> si trova nella
+      sezione sui <link linkend="datetime.formats.relative">formati
+      relativi</link>.
+     </simpara>
+    </listitem>
+   </orderedlist>
+  </example>
+
+  <para>
+   Per rilevare gli overflow nelle date, è possibile utilizzare
+   <methodname>DateTimeImmutable::getLastErrors</methodname>, che
+   includerà un avviso se si è verificato un overflow.
+  </para>
+  <example>
+   <title>Rilevamento delle date andate in overflow</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$d = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', '2021-17-35 16:60:97');
+echo $d->format(DateTimeImmutable::RFC2822), "\n\n";
+
+var_dump(DateTimeImmutable::getLastErrors());
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Sat, 04 Jun 2022 17:01:37 +0000
+
+array(4) {
+  'warning_count' =>
+  int(2)
+  'warnings' =>
+  array(1) {
+    [19] =>
+    string(27) "The parsed date was invalid"
+  }
+  'error_count' =>
+  int(0)
+  'errors' =>
+  array(0) {
+  }
+}
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Comportamento dell'analisi avida (greedy)</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+print_r(date_parse_from_format('Gis', '60101'));
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Array
+(
+    [year] =>
+    [month] =>
+    [day] =>
+    [hour] => 60
+    [minute] => 10
+    [second] => 0
+    [fraction] => 0
+    [warning_count] => 1
+    [warnings] => Array
+        (
+            [5] => The parsed time was invalid
+        )
+
+    [error_count] => 1
+    [errors] => Array
+        (
+            [4] => A two digit second could not be found
+        )
+
+    [is_localtime] =>
+)
+]]>
+   </screen>
+   <para>
+    Il formato <literal>G</literal> serve ad analizzare le ore nel formato a 24 ore, con o
+    senza zero iniziale. Ciò richiede l'analisi di 1 o 2 cifre. Poiché ci sono
+    due cifre successive, le legge avidamente come <literal>60</literal>.
+   </para>
+   <para>
+    I caratteri di formato <literal>i</literal> e <literal>s</literal> successivi
+    richiedono entrambi due cifre. Ciò significa che <literal>10</literal>
+    viene passato come minuto (<literal>i</literal>), e che non rimangono quindi
+    cifre sufficienti da analizzare come secondo (<literal>s</literal>).
+   </para>
+   <para>
+    L'array <literal>errors</literal> indica questo problema.
+   </para>
+   <para>
+    Inoltre, un'ora pari a <literal>60</literal> è al di fuori dell'intervallo
+    <literal>0</literal>-<literal>24</literal>, il che fa sì che l'array
+    <literal>warnings</literal> includa un avviso indicante che l'ora non è
+    valida.
+   </para>
+  </example>
+
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>DateTimeImmutable::__construct</function></member>
+   <member><function>DateTimeImmutable::getLastErrors</function></member>
+   <member><function>checkdate</function></member>
+   <member><function>strptime</function></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

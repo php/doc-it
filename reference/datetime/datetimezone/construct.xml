@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 3a8c3e77df070a046c9d5b56b68926ca2d7e5ee3 Maintainer: pastore Status: ready -->
+<refentry xml:id="datetimezone.construct" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>DateTimeZone::__construct</refname>
+  <refname>timezone_open</refname>
+  <refpurpose>Crea un nuovo oggetto DateTimeZone</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <constructorsynopsis role="DateTimeZone">
+   <modifier>public</modifier> <methodname>DateTimeZone::__construct</methodname>
+   <methodparam><type>string</type><parameter>timezone</parameter></methodparam>
+  </constructorsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <type class="union"><type>DateTimeZone</type><type>false</type></type><methodname>timezone_open</methodname>
+   <methodparam><type>string</type><parameter>timezone</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Crea un nuovo oggetto DateTimeZone.
+  </para>
+  <para>
+   Un oggetto DateTimeZone fornisce accesso a tre diversi tipi di regole di fuso
+   orario: scostamento UTC (tipo <literal>1</literal>), abbreviazione del fuso orario (tipo
+   <literal>2</literal>) e <link linkend="timezones">identificatori di fuso
+   orario</link> come pubblicati nel database dei fusi orari IANA
+   (tipo <literal>3</literal>).
+  </para>
+  <para>
+   L'oggetto DateTimeZone può essere associato agli oggetti <classname>DateTime</classname> e
+   <classname>DateTimeImmutable</classname> per poter visualizzare il
+   fuso orario incapsulato da questi oggetti in un fuso orario locale.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>timezone</parameter></term>
+     <listitem>
+      <para>
+       Uno dei <link linkend="timezones">nomi di fuso orario</link> supportati,
+       un valore di scostamento (+0200) oppure un'abbreviazione di fuso orario (BST).
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce <classname>DateTimeZone</classname> in caso di successo.
+   &return.falseforfailure.style.procedural;
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   Questo metodo lancia
+   <exceptionname>DateInvalidTimeZoneException</exceptionname> se il fuso orario fornito non è
+   riconosciuto come fuso orario valido. Prima di PHP 8.3, veniva invece lanciata una
+   <exceptionname>Exception</exceptionname>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <para>
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.3.0</entry>
+       <entry>
+        I valori non validi ora lanciano una
+        <exceptionname>DateInvalidTimeZoneException</exceptionname> invece di
+        una <exceptionname>Exception</exceptionname> generica.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Creazione e associazione di DateTimeZone a un DateTimeImmutable</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$d = new DateTimeImmutable("2022-06-02 15:44:48 UTC");
+
+$timezones = [ 'Europe/London', 'GMT+04:45', '-06:00', 'CEST' ];
+
+foreach ($timezones as $tz) {
+    $tzo = new DateTimeZone($tz);
+
+    $local = $d->setTimezone($tzo);
+    echo $local->format(DateTimeInterface::RFC2822 . ' — e') . "\n";
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Thu, 02 Jun 2022 16:44:48 +0100 — Europe/London
+Thu, 02 Jun 2022 20:29:48 +0445 — +04:45
+Thu, 02 Jun 2022 09:44:48 -0600 — -06:00
+Thu, 02 Jun 2022 17:44:48 +0200 — CEST
+]]>
+    </screen>
+   </example>
+  </para>
+
+  <para>
+   <example>
+    <title>Intercettazione degli errori durante la creazione di un'istanza di <classname>DateTimeZone</classname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Gestione degli errori intercettando le eccezioni
+$timezones = array('Europe/London', 'Mars/Phobos', 'Jupiter/Europa');
+
+foreach ($timezones as $tz) {
+    try {
+        $mars = new DateTimeZone($tz);
+        echo $mars->getName() . "\n";
+    } catch(Exception $e) {
+        echo $e->getMessage() . "\n";
+    }
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Europe/London
+DateTimeZone::__construct() [datetimezone.--construct]: Unknown or bad timezone (Mars/Phobos)
+DateTimeZone::__construct() [datetimezone.--construct]: Unknown or bad timezone (Jupiter/Europa)
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

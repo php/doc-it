@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5acb71cfab3b71a44b752afaabdfa785f1776c20 Maintainer: cucinato Status: ready -->
+<!-- EN-Revision: 45042fef652f1b4e904e809fcbfcf31f6c60670b Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
 <refentry xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://docbook.org/ns/docbook" xml:id="function.print">
  <refnamediv>
   <refname>print</refname>
@@ -10,19 +11,20 @@
   &reftitle.description;
   <methodsynopsis>
    <type>int</type><methodname>print</methodname>
-   <methodparam><type>string</type><parameter>arg</parameter></methodparam>
+   <methodparam><type>string</type><parameter>expression</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Visualizza <parameter>arg</parameter>. 
+   Visualizza <parameter>expression</parameter>.
   </para>
   <para>
-   In realtà <literal>print</literal> non è una funzione (è un
-   costrutto del linguaggio) pertanto non sono richieste le parentesi
-   per la lista degli argomenti.
+   <literal>print</literal> non è una funzione ma un costrutto del linguaggio.
+   Il suo argomento è l'espressione che segue la parola chiave <literal>print</literal>
+   e non è delimitato da parentesi.
   </para>
   <para>
-   La sola differenza rispetto a <literal>echo</literal> è il fatto che
-   <literal>print</literal> accetta un elemento singolo.
+   Le differenze principali rispetto a <function>echo</function> sono che
+   <literal>print</literal> accetta un solo argomento e restituisce sempre
+   <literal>1</literal>.
   </para>
  </refsect1>
 
@@ -31,10 +33,12 @@
   <para>
    <variablelist>
     <varlistentry>
-     <term><parameter>arg</parameter></term>
+     <term><parameter>expression</parameter></term>
      <listitem>
       <para>
-       I dati in ingresso.
+       L'espressione da visualizzare. I valori che non sono stringhe verranno convertiti in stringhe,
+       anche quando <link linkend="language.types.declarations.strict">la
+       direttiva <literal>strict_types</literal></link> è abilitata.
       </para>
      </listitem>
     </varlistentry>
@@ -53,45 +57,49 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Esempio di uso di <function>print</function></title>
+    <title>Esempi di <literal>print</literal></title>
     <programlisting role="php">
 <![CDATA[
 <?php
-print("Ciao Mondo");
+print "print does not require parentheses.";
+print PHP_EOL;
 
-print "print() funziona anche senza parentesi.";
+// Non viene aggiunto alcun ritorno a capo o spazio; il codice seguente visualizza "helloworld" su un'unica riga
+print "hello";
+print "world";
+print PHP_EOL;
 
-print "Questo print() si
-ripartisce su più linee. Anche i ritorni a capo
-sono visualizzati";
+print "This string spans
+multiple lines. The newlines will be
+output as well";
+print PHP_EOL;
 
-print "Questo print() si\nripartisce su più linee. Anche i ritorni a capo\nsono visualizzati.";
+print "This string spans\nmultiple lines. The newlines will be\noutput as well.";
+print PHP_EOL;
 
-print "l'escape dei caratteri si fa \"in questo modo\".";
+// L'argomento può essere qualsiasi espressione che produca una stringa
+$foo = "example";
+print "foo is $foo"; // foo is example
+print PHP_EOL;
 
-// Si possono usare variabili all'interno di istruzioni print
-$foo = "foobar";
-$bar = "barbaz";
+$fruits = ["lemon", "orange", "banana"];
+print implode(" and ", $fruits); // lemon and orange and banana
+print PHP_EOL;
 
-print "foo è $foo"; // foo è foobar
+// Le espressioni non stringa vengono convertite in stringa, anche se si utilizza declare(strict_types=1)
+print 6 * 7; // 42
+print PHP_EOL;
 
-// Si possono usare le matrici
-$bar = array("chiave" => "foo");
+// Poiché print ha un valore di ritorno, può essere utilizzato nelle espressioni
+// Il codice seguente visualizza "hello world"
+if ( print "hello" ) {
+    echo " world";
+}
+print PHP_EOL;
 
-print "questo è {$bar['chiave']} !"; // questo è foo !
-
-// Utilizzando l'apice singolo sarà visualizzato il nome della variabile e non il contenuto
-print 'foo è $foo'; // foo è $foo
-
-// Se non si usa altri caratteri, si può semplicemente visualizzare il contenuto della variabile
-print $foo;          // foobar
-
-print <<<END
-Questo esempio usa la sintassi "here document" per visualizzare
-linee multiple con interpolazione delle $variabili. Si noti
-che il terminatore deve apparire su una
-riga con solo un punto e virgola e senza spazi!
-END;
+// Il codice seguente visualizza "true"
+( 1 === 1 ) ? print 'true' : print 'false';
+print PHP_EOL;
 ?>
 ]]>
     </programlisting>
@@ -101,6 +109,80 @@ END;
 
  <refsect1 role="notes">
   &reftitle.notes;
+
+  <note>
+   <title>Utilizzo con le parentesi</title>
+   <para>
+    Racchiudere tra parentesi l'argomento di <literal>print</literal> non
+    genererà un errore di sintassi e produce una sintassi simile a una normale
+    chiamata di funzione. Tuttavia, questo può essere fuorviante, perché le parentesi fanno in realtà
+    parte dell'espressione da visualizzare, non della sintassi di <literal>print</literal>
+    vera e propria.
+
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+print "hello";
+// visualizza "hello"
+
+print("hello");
+// visualizza anch'esso "hello", perché ("hello") è un'espressione valida
+
+print(1 + 2) * 3;
+// visualizza "9"; le parentesi fanno sì che 1+2 venga valutato per primo, poi 3*3
+// l'istruzione print vede l'intera espressione come un unico argomento
+
+if ( print("hello") && false ) {
+    print " - inside if";
+}
+else {
+    print " - inside else";
+}
+// visualizza " - inside if"
+// viene prima valutata l'espressione ("hello") && false, che dà false
+// questo viene convertito nella stringa vuota "" e visualizzato
+// il costrutto print restituisce quindi 1, perciò viene eseguito il codice nel blocco if
+?>
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+
+   <para>
+    Quando si utilizza <literal>print</literal> in un'espressione più ampia, potrebbe essere necessario racchiudere
+    tra parentesi sia la parola chiave sia il suo argomento per ottenere il risultato
+    previsto:
+
+    <informalexample>
+     <programlisting role="php">
+<![CDATA[
+<?php
+if ( (print "hello") && false ) {
+    print " - inside if";
+}
+else {
+    print " - inside else";
+}
+// visualizza "hello - inside else"
+// a differenza dell'esempio precedente, viene valutata per prima l'espressione (print "hello")
+// dopo aver visualizzato "hello", print restituisce 1
+// poiché 1 && false è false, viene eseguito il codice nel blocco else
+
+print "hello " && print "world";
+// visualizza "world1"; print "world" viene valutato per primo,
+// poi l'espressione "hello " && 1 viene passata al print di sinistra
+
+(print "hello ") && (print "world");
+// visualizza "hello world"; le parentesi forzano la valutazione delle espressioni print
+// prima di &&
+?>
+]]>
+     </programlisting>
+    </informalexample>
+   </para>
+  </note>
+
   &note.language-construct;
  </refsect1>
 
@@ -111,7 +193,7 @@ END;
     <member><function>echo</function></member>
     <member><function>printf</function></member>
     <member><function>flush</function></member>
-    <member><link linkend="language.types.string.syntax.heredoc">sintassi Heredoc</link></member>
+    <member><link linkend="language.types.string">Modi per specificare stringhe letterali</link></member>
    </simplelist>
   </para>
  </refsect1>

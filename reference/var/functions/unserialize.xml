@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: cucinato Status: ready -->
+<!-- EN-Revision: b2acdf5697fa3c189f24c3b0147bef57cb8a6c32 Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
 <refentry xml:id="function.unserialize" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>unserialize</refname>
@@ -7,17 +8,34 @@
    Crea un valore PHP a partire da una rappresentazione archiviata
   </refpurpose>
  </refnamediv>
- 
+
  <refsect1 role="description">
   &reftitle.description;
   <methodsynopsis>
    <type>mixed</type><methodname>unserialize</methodname>
-   <methodparam><type>string</type><parameter>str</parameter></methodparam>
+   <methodparam><type>string</type><parameter>data</parameter></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter>options</parameter><initializer>[]</initializer></methodparam>
   </methodsynopsis>
   <simpara>
-   La funzione <function>unserialize</function> prende il formato serializzato di
-   una variabile (vedere <function>serialize</function>) e la riporta al valore PHP.
+   <function>unserialize</function> prende una singola variabile serializzata e
+   la riconverte in un valore PHP.
   </simpara>
+  <warning>
+   <para>
+    Non passare input utente non attendibile a <function>unserialize</function> indipendentemente
+    dal valore che <parameter>options</parameter> assegna a <literal>allowed_classes</literal>.
+    La deserializzazione può causare il caricamento e l'esecuzione di codice a causa
+    dell'istanziazione degli oggetti e del caricamento automatico delle classi, e un utente malintenzionato potrebbe sfruttare
+    questo comportamento. Utilizzare un formato di interscambio dati sicuro e standard come JSON (tramite
+    <function>json_decode</function> e <function>json_encode</function>) se
+    si ha bisogno di passare dati serializzati all'utente.
+   </para>
+   <para>
+    Se si ha bisogno di deserializzare dati serializzati memorizzati esternamente, considerare l'uso di
+    <function>hash_hmac</function> per la validazione dei dati. Assicurarsi che i dati
+    non siano stati modificati da nessun altro.
+   </para>
+  </warning>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -25,30 +43,87 @@
   <para>
    <variablelist>
     <varlistentry>
-     <term><parameter>str</parameter></term>
+     <term><parameter>data</parameter></term>
      <listitem>
       <para>
        La stringa serializzata.
       </para>
       <para>
        Se la variabile da ripristinare è un oggetto, dopo avere ricostruito
-       l'oggetto, il PHP cercherà di eseguire la funzione membro 
-       <function>__wakeup</function> (se esiste).
+       correttamente l'oggetto PHP tenterà automaticamente di chiamare i metodi
+       <link linkend="object.unserialize">__unserialize()</link> o <link linkend="object.wakeup">__wakeup()</link> (se ne esiste uno).
       </para>
       <para>
        <note>
-        <title>Direttiva unserialize_callback_func</title>
+        <title>
+         Direttiva <link linkend="ini.unserialize-callback-func">unserialize_callback_func</link>
+          
+        </title>
         <para>
-         E' possibile impostare una funzione di callback che possa essere richiamata
-         se, durante la fase di deserializzazione, occorre istanziare una classe indefinita.
-         (per evitare di ottenere un tipo <type>object</type> incompleto "__PHP_Incomplete_Class".)
-         Per definire il parametro 'unserialize_callback_func' si può agire sul
-         &php.ini;, o usare <function>ini_set</function> oppure con &htaccess;.
-         Verrà utilizzata questa funzione ogni volta che occorre istanziare una classe indefinita.
-         Per disabilitare questa opzione, lasciare vuota questa impostazione.
+         La callback specificata nella direttiva
+         <link linkend="ini.unserialize-callback-func">unserialize_callback_func</link>
+         viene chiamata quando viene deserializzata una classe non definita.
+         Se non è specificata alcuna callback, l'oggetto verrà istanziato come
+         <classname>__PHP_Incomplete_Class</classname>.
         </para>
        </note>
       </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>options</parameter></term>
+     <listitem>
+      <para>
+       Eventuali opzioni da fornire a <function>unserialize</function>, come
+       array associativo.
+      </para>
+      <table>
+       <title>Opzioni valide</title>
+       <tgroup cols="3">
+        <thead>
+         <row>
+          <entry>Nome</entry>
+          <entry>Tipo</entry>
+          <entry>Descrizione</entry>
+         </row>
+        </thead>
+        <tbody>
+         <row>
+          <entry><literal>allowed_classes</literal></entry>
+          <entry><type class="union"><type>array</type><type>bool</type></type></entry>
+          <entry>
+           <simpara>
+            Un <type>array</type> di nomi di classi che dovrebbero essere
+            accettate, &false; per non accettare alcuna classe, oppure &true; per accettare tutte
+            le classi. Se questa opzione è definita e
+            <function>unserialize</function> incontra un oggetto di una classe
+            che non deve essere accettata, l'oggetto verrà invece istanziato come
+            <classname>__PHP_Incomplete_Class</classname>.
+           </simpara>
+           <simpara>
+            Omettere questa opzione equivale a definirla come &true;: PHP
+            tenterà di istanziare oggetti di qualsiasi classe.
+           </simpara>
+           <simpara>
+            Questa opzione non ha effetto sulle <link linkend="language.enumerations">Enumerazioni</link>.
+           </simpara>
+          </entry>
+         </row>
+         <row>
+          <entry><literal>max_depth</literal></entry>
+          <entry><type>int</type></entry>
+          <entry>
+           <simpara>
+            La profondità massima delle strutture consentita durante la deserializzazione,
+            pensata per prevenire l'overflow dello stack. Il limite di profondità predefinito
+            è <literal>4096</literal> e può essere disabilitato impostando
+            <literal>max_depth</literal> a <literal>0</literal>.
+           </simpara>
+          </entry>
+         </row>
+        </tbody>
+       </tgroup>
+      </table>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -58,14 +133,27 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Il valore convertito è restituito, e può essere un <type>boolean</type>,
-   <type>integer</type>, <type>float</type>, <type>string</type>,
+   Il valore convertito è restituito, e può essere un <type>bool</type>,
+   <type>int</type>, <type>float</type>, <type>string</type>,
    <type>array</type> oppure <type>object</type>.
   </para>
   <para>
-   Nel caso in cui la stringa passata non sia deserializzabile la funzione restituisce &false; e genera
-   un <constant>E_NOTICE</constant>.
+   Nel caso in cui la stringa passata non sia deserializzabile, viene restituito &false; e
+   viene emesso un <constant>E_WARNING</constant>.
   </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Gli oggetti possono lanciare <classname>Throwable</classname> nei propri gestori di deserializzazione.
+  </simpara>
+  <simpara>
+   A partire da PHP 8.4.0, se l'elemento <literal>allowed_classes</literal> di
+   <parameter>options</parameter> non è né un <type>array</type> di nomi di classi
+   né un <type>bool</type>, <function>unserialize</function> lancia
+   <exceptionname>TypeError</exceptionname> e <exceptionname>ValueError</exceptionname>.
+  </simpara>
  </refsect1>
 
  <refsect1 role="changelog">
@@ -81,9 +169,49 @@
      </thead>
      <tbody>
       <row>
-       <entry>4.2.0</entry>
+       <entry>8.4.0</entry>
        <entry>
-        La direttiva unserialize_callback_func è disponibile.
+        Ora lancia <exceptionname>TypeError</exceptionname> e
+        <exceptionname>ValueError</exceptionname> se l'elemento <literal>allowed_classes</literal>
+        di <parameter>options</parameter> non è né un <type>array</type> di nomi di classi
+        né un <type>bool</type>.
+       </entry>
+      </row>
+      <row>
+       <entry>8.4.0</entry>
+       <entry>
+        La deserializzazione di stringhe che utilizzano il tag maiuscolo <literal>"S"</literal>
+        è ora deprecata; utilizzare invece il tag minuscolo <literal>"s"</literal>.
+       </entry>
+      </row>
+      <row>
+       <entry>8.3.0</entry>
+       <entry>
+        Ora emette un <constant>E_WARNING</constant> quando la stringa in input contiene dati non consumati.
+       </entry>
+      </row>
+      <row>
+       <entry>8.3.0</entry>
+       <entry>
+        Ora emette un <constant>E_WARNING</constant> quando la stringa passata non è deserializzabile;
+        in precedenza veniva emesso un <constant>E_NOTICE</constant>.
+       </entry>
+      </row>
+      <row>
+       <entry>7.4.0</entry>
+       <entry>
+        Aggiunto l'elemento <literal>max_depth</literal> di
+        <parameter>options</parameter> per impostare la profondità massima delle strutture consentita durante la deserializzazione.
+       </entry>
+      </row>
+      <row>
+       <entry>7.1.0</entry>
+       <entry>
+        L'elemento <literal>allowed_classes</literal> di
+        <parameter>options</parameter> è ora strettamente tipizzato, ovvero se viene fornito
+        qualcosa di diverso da un <type>array</type> o da un <type>bool</type>,
+        <function>unserialize</function> restituisce &false; ed emette un
+        <constant>E_WARNING</constant>.
        </entry>
       </row>
      </tbody>
@@ -97,7 +225,7 @@
   <para>
    <example>
     <title>Esempio di uso di <function>unserialize</function></title>
-    <programlisting role="php">
+    <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 // In questo esempio si usa unserialize() per caricare i dati nell'array
@@ -111,11 +239,11 @@ if (!odbc_execute($stmt, $sqldata) || !odbc_fetch_into($stmt, $tmp)) {
     // se odbc_execute o odbc_fetch_into generano un errore, si predispone un array vuoto
     $session_data = array();
 } else {
-    // ora abbiamo i dati serializzati in $tmp[0].
+    // ora i dati serializzati dovrebbero trovarsi in $tmp[0].
     $session_data = unserialize($tmp[0]);
     if (!is_array($session_data)) {
-       // qualcosa non ha funzionato, si predispone un array vuoto
-       $session_data = array();
+        // qualcosa non ha funzionato, si predispone un array vuoto
+        $session_data = array();
     }
 }
 ?>
@@ -131,14 +259,16 @@ if (!odbc_execute($stmt, $sqldata) || !odbc_fetch_into($stmt, $tmp)) {
 <?php
 $serialized_object='O:1:"a":1:{s:5:"value";s:3:"100";}';
 
-// direttiva unserialize_callback_func disponibile da PHP 4.2.0
 ini_set('unserialize_callback_func', 'mycallback'); // imposta la callback_function
 
-function mycallback($classname) 
+function mycallback($classname)
 {
-    // includere un file contenente la definizione di classe
-    // $classname indica la classe da usare
+    // includere semplicemente un file contenente la definizione della classe
+    // si ottiene $classname per capire quale definizione di classe è richiesta
+    var_dump($classname);
 }
+
+unserialize($serialized_object);
 ?>
 ]]>
     </programlisting>
@@ -150,11 +280,11 @@ function mycallback($classname)
   &reftitle.notes;
   <warning>
    <para>
-    &false; è restituito sia in caso di errore e sia in caso di de-serializzazione 
-    del valore &false;. Questo caso particolare può essere intercettato
-    confrontando <parameter>str</parameter> con
-    <literal>serialize(false)</literal> o rilevando il 
-    <constant>E_NOTICE</constant> generato.
+    &false; è restituito sia in caso di errore sia in caso di deserializzazione
+    del valore &false; serializzato. Questo caso particolare può essere intercettato
+    confrontando <parameter>data</parameter> con
+    <literal>serialize(false)</literal> o intercettando il
+    <constant>E_WARNING</constant> emesso.
    </para>
   </warning>
  </refsect1>
@@ -163,15 +293,21 @@ function mycallback($classname)
   &reftitle.seealso;
   <para>
    <simplelist>
+    <member><function>json_encode</function></member>
+    <member><function>json_decode</function></member>
+    <member><function>hash_hmac</function></member>
     <member><function>serialize</function></member>
-    <member><link linkend="language.oop5.autoload">Autoloading Objects</link></member>
-    <member><link linkend="unserialize-callback-func">unserialize_callback_func</link></member>
+    <member><link linkend="language.oop5.autoload">Caricamento automatico delle Classi</link></member>
+    <member><link linkend="ini.unserialize-callback-func">unserialize_callback_func</link></member>
+    <member><link linkend="ini.unserialize-max-depth">unserialize_max_depth</link></member>
+    <member><link linkend="object.wakeup">__wakeup()</link></member>
+    <member><link linkend="object.serialize">__serialize()</link></member>
+    <member><link linkend="object.unserialize">__unserialize()</link></member>
    </simplelist>
   </para>
  </refsect1>
 
 </refentry>
-
 <!-- Keep this comment at the end of the file
 Local variables:
 mode: sgml

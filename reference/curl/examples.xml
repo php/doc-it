@@ -1,21 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 217fa0d006cf292e837bab6458b81341718eb35e Maintainer: XX Status: ready -->
-<!-- Reviewed: no Maintainer: cucinato -->
+<!-- EN-Revision: a18c79a1de6746cc3065af3446b93e06105d3751 Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
 
 <chapter xml:id="curl.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  &reftitle.examples;
  <section xml:id="curl.examples-basic">
-  <title>Basic curl example</title>
+  <title>Esempi di base di curl</title>
+  <simpara>
+   Una volta compilato PHP con il supporto cURL, è possibile iniziare a utilizzare
+   le funzioni cURL. L'idea di base dietro le funzioni cURL è
+   quella di inizializzare una sessione cURL utilizzando
+   <function>curl_init</function>, quindi impostare tutte le
+   opzioni per il trasferimento tramite <function>curl_setopt</function>,
+   e infine eseguire la sessione con
+   <function>curl_exec</function>.
+  </simpara>
   <para>
-   Una volta che hai compilato PHP con il supporto cURL, puoi iniziare
-   ad usare le funzioni cURL. L'idea di base dietro le funzioni cURL è
-   inizializzare una funzione curl utilizzando
-   <function>curl_init</function>, settarne le opzioni per il
-   trasferimento usando <function>curl_setopt</function>,
-   successivamente eseguirla con
-   <function>curl_exec</function> e terminare la session tramite
-   <function>curl_close</function>. 
-   Ecco un esempio che usa le funzioni cURL per scaricare l'homepage di
+   Ecco un semplice esempio che utilizza le funzioni cURL per inviare
+   una richiesta POST:
+   <example>
+    <title>Utilizzo del modulo cURL di PHP per inviare una richiesta POST</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$data = ['foo' => 'bar', 'baz' => 48];
+$url = "http://www.example.com/handler.php";
+
+$ch = curl_init($url);
+
+// indica a CURL di restituire la risposta invece di inviarla a stdout
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+// imposta i dati POST, il metodo e le intestazioni corrispondenti
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+
+// invia la richiesta e ottiene la risposta
+$response = curl_exec($ch);
+
+if(curl_error($ch)) {
+    // gestisce l'errore
+    throw new RuntimeException(curl_error($ch));
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Un altro esempio che utilizza le funzioni cURL per inviare un JSON grezzo
+   in una richiesta POST:
+   <example>
+    <title>Utilizzo del modulo cURL di PHP per inviare una richiesta POST JSON</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$post_data = ['foo' => 'bar', 'baz' => 48];
+$url = "http://www.example.com/api/endpoint";
+
+$ch = curl_init($url);
+
+// indica a CURL di restituire la risposta invece di inviarla a stdout
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+// imposta i dati POST e il metodo corrispondente
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($post_data));
+
+// imposta l'intestazione richiesta
+curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+
+// invia la richiesta e ottiene la risposta
+$response = curl_exec($ch);
+
+if(curl_error($ch)) {
+    // gestisce l'errore, o semplicemente
+    throw new RuntimeException(curl_error($ch));
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Ecco un altro esempio che utilizza le funzioni cURL per scaricare l'homepage di
    example.com e memorizzarla in un file:
    <example>
     <title>Utilizzo del modulo cURL di PHP per scaricare l'homepage di example.com</title>
@@ -33,9 +97,7 @@ curl_exec($ch);
 if(curl_error($ch)) {
     fwrite($fp, curl_error($ch));
 }
-curl_close($ch);
 fclose($fp);
-?>
 ]]>
     </programlisting>
    </example>
@@ -64,4 +126,3 @@ vim600: syn=xml fen fdm=syntax fdl=2 si
 vim: et tw=78 syn=sgml
 vi: ts=1 sw=1
 -->
-

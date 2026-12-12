@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: a2a141160a466ff8eb34be4c75e7701b75d689ad Maintainer: cucinato  Status: ready -->
- <chapter xml:id="language.references" xmlns="http://docbook.org/ns/docbook">
+<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
+ <chapter xml:id="language.references" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>Spiegazioni sui riferimenti</title>
 
   <sect1 xml:id="language.references.whatare">
@@ -11,8 +12,9 @@
     non si può effettuare aritmetica dei puntatori, perché non sono
     reali indirizzi di memoria, e così via. Vedere
     <xref linkend="language.references.arent" /> per ulteriori
-    informazioni. Al contrario, sono alias nella tabella dei simboli. Si noti che in
-    PHP, il nome delle variabili e il loro contenuto sono cose diverse, uno stesso
+    informazioni. Al contrario, sono alias nella
+    <link linkend="features.gc.refcounting-basics">tabella dei simboli</link>.
+    Si noti che in PHP, il nome delle variabili e il loro contenuto sono cose diverse, uno stesso
     contenuto infatti può avere nomi diversi. L'analogia più prossima è quella con
     i nomi dei file e i file stessi in Unix - i nomi delle variabili sono come directory,
     mentre il contenuto delle variabili è il file stesso. I riferimenti possono essere
@@ -37,11 +39,10 @@
      Attraverso questa prima operazione, i riferimenti PHP permettono di
      far sì che due variabili facciano riferimento allo stesso contenuto. Questo significa, che scrivendo:
      <informalexample>
-      <programlisting role="php">
+      <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 $a =& $b;
-?>
 ]]>
       </programlisting>
      </informalexample>
@@ -66,7 +67,8 @@ $a =& $b;
        <programlisting role="php">
 <![CDATA[
 <?php
-function foo(&$var) { }
+
+function foo(&$var) {}
 
 foo($a); // $a is "created" and assigned to null
 
@@ -74,10 +76,9 @@ $b = array();
 foo($b['b']);
 var_dump(array_key_exists('b', $b)); // bool(true)
 
-$c = new StdClass;
+$c = new stdClass();
 foo($c->d);
 var_dump(property_exists($c, 'd')); // bool(true)
-?>
 ]]>
        </programlisting>
       </example>
@@ -85,27 +86,22 @@ var_dump(property_exists($c, 'd')); // bool(true)
     </note>
     <para>
      La stessa sintassi può essere usata con funzioni che restituiscono
-     riferimenti, e con l'operatore <literal>new</literal> (a partire da PHP
-     4.0.4 e prima di PHP 5.0.0):
+     riferimenti:
      <informalexample>
-      <programlisting role="php">
+      <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 $foo =& find_var($bar);
-?>
 ]]>
       </programlisting>
      </informalexample>
-     Da PHP 5, <link linkend="language.oop5.basic.new">new</link>
-     restituisce automaticamente un riferimento, quindi
-     usare <literal>=&amp;</literal> in questo contesto è deprecato e
-     produce un messaggio <constant>E_DEPRECATED</constant> in PHP 5.3 e
-     successivi, e un messaggio <constant>E_STRICT</constant> nelle versioni precedenti.
-     (Tecnicamente, la differenza consiste nel fatto che, in PHP 5, le variabili object, come pure le
-     risorse, sono semplici puntatori ai veri dati dell'oggetto, quindi questi
-     riferimenti a oggetto non sono "riferimenti" nel senso usato in precedenza (alias).
-     Per maggiori informazioni, vedere <link linkend="language.oop5.references">Oggetti
-     e riferimenti</link>.
+    </para>
+    <para>
+     Utilizzare la stessa sintassi con una funzione che <emphasis>non</emphasis>
+     restituisce per riferimento genera un errore, così come utilizzarla con il risultato
+     dell'operatore <link linkend="language.oop5.basic.new">new</link>.
+     Sebbene gli oggetti vengano passati come puntatori, questi non sono la stessa cosa dei riferimenti,
+     come spiegato in <link linkend="language.oop5.references">Oggetti e riferimenti</link>.
     </para>
     <warning>
      <para>
@@ -123,6 +119,7 @@ $var2 = "";
 function global_references($use_globals)
 {
     global $var1, $var2;
+
     if (!$use_globals) {
         $var2 =& $var1; // visible only inside the function
     } else {
@@ -132,9 +129,9 @@ function global_references($use_globals)
 
 global_references(false);
 echo "var2 is set to '$var2'\n"; // var2 is set to ''
+
 global_references(true);
 echo "var2 is set to '$var2'\n"; // var2 is set to 'Example variable'
-?>
 ]]>
        </programlisting>
       </example>
@@ -154,11 +151,12 @@ echo "var2 is set to '$var2'\n"; // var2 is set to 'Example variable'
 <?php
 $ref = 0;
 $row =& $ref;
+
 foreach (array(1, 2, 3) as $row) {
-    // esegue qualcosa
+    // Esegue qualcosa
 }
-echo $ref; // 3 - ultimo elemento dell'array
-<?
+
+echo $ref; // 3 - ultimo elemento dell'array iterato
 ]]>
        </programlisting>
       </example>
@@ -176,10 +174,14 @@ echo $ref; // 3 - ultimo elemento dell'array
 <?php
 $a = 1;
 $b = array(2, 3);
+
 $arr = array(&$a, &$b[0], &$b[1]);
-$arr[0]++; $arr[1]++; $arr[2]++;
+$arr[0]++;
+$arr[1]++;
+$arr[2]++;
 /* $a == 2, $b == array(3, 4); */
-?>
+var_dump($a);
+var_dump($b);
 ]]>
       </programlisting>
      </informalexample>
@@ -194,20 +196,24 @@ $arr[0]++; $arr[1]++; $arr[2]++;
       <programlisting role="php">
 <![CDATA[
 <?php
+
 /* Assegnazione di variabili scalari */
 $a = 1;
 $b =& $a;
 $c = $b;
-$c = 7; //$c non è un riferimento; nessun cambiamento in $a o $b
+$c = 7; // $c non è un riferimento; nessuna modifica a $a o $b
+print "a = {$a}; b = {$b}; c = {$c}\n\n";
 
 /* Assegnazione di variabili array */
 $arr = array(1);
-$a =& $arr[0]; //$a e $arr[0] sono nello stesso insieme di riferimento
-$arr2 = $arr; //non è un'assegnazione per riferimento!
+$a =& $arr[0]; // $a e $arr[0] sono nello stesso insieme di riferimento
+$arr2 = $arr; // Non è un'assegnazione per riferimento!
 $arr2[0]++;
 /* $a == 2, $arr == array(2) */
 /* Il contenuto di $arr è modificato anche se non è un riferimento! */
-?>
+print "a = {$a}\n";
+var_dump($arr);
+var_dump($arr2);
 ]]>
       </programlisting>
      </informalexample>
@@ -232,18 +238,18 @@ function foo(&$var)
     $var++;
 }
 
-$a=5;
+$a = 5;
 foo($a);
-?>
+print $a;
 ]]>
       </programlisting>
      </informalexample>
      <varname>$a</varname> assume il valore 6. Questo accade perché
      nella funzione <varname>foo</varname>, la variabile
      <varname>$var</varname> si riferisce allo stesso contenuto di
-     <varname>$a</varname>. Si vedano le spiegazioni più dettagliate per <link
-     linkend="language.references.pass">passaggio per
-     riferimento</link>.
+     <varname>$a</varname>. Per maggiori informazioni, si veda
+     la sezione <link linkend="language.references.pass">passaggio per
+       riferimento</link>.
     </para>
    </sect2>
    <sect2 xml:id="language.references.whatdo.return">
@@ -261,15 +267,15 @@ foo($a);
     Come detto prima, i riferimenti non sono puntatori. Questo significa, che
     il seguente costrutto non fà quello che ci si aspetterebbe:
     <informalexample>
-     <programlisting role="php">
+     <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 function foo(&$var)
 {
     $var =& $GLOBALS["baz"];
 }
-foo($bar); 
-?>
+
+foo($bar);
 ]]>
      </programlisting>
     </informalexample>
@@ -283,8 +289,8 @@ foo($bar);
     usando il meccanismo di riferimento, poiché <varname>$bar</varname> non è
     disponibile nella funzione <varname>foo</varname> (è rappresentato da
     <varname>$var</varname>, ma <varname>$var</varname> possiede soltanto
-    il contenuto della variabile e non il nome del valore collegato nella tabella
-    dei simboli).
+    il contenuto della variabile e non il collegamento nome-valore nella
+    <link linkend="features.gc.refcounting-basics">tabella dei simboli</link> del chiamante).
     Si può utilizzare <link linkend="language.references.return">restiture i
     riferimenti</link> per fare riferimenti a variabili selezionate dalla funzione.
    </simpara>
@@ -304,22 +310,17 @@ function foo(&$var)
     $var++;
 }
 
-$a=5;
+$a = 5;
 foo($a);
-// $a adesso è 6
-?>
+print $a; // Qui $a vale 6
 ]]>
      </programlisting>
     </informalexample>
     <note>
      <simpara>
-      Il simbolo del riferimento non si scrive nella chiamata della funzione, ma solo
-      nella sua definizione. La definizione della funzione basta da sola
-      per passare correttamente un argomento per riferimento. Dal PHP 5.3.0,
-      si avrà un warning indicante che "call-time pass-by-reference" (il passaggio per riferimento al momento della chiamata) è
-      deprecato quando si usa &amp; <literal>foo(&amp;$a);</literal>. 
-      Da PHP 5.4.0, il passaggio per riferimento al momento della chiamata è stato rimosso, quindi
-      usarlo provoca un errore fatale.
+      Non c'è nessun simbolo di riferimento nella chiamata della funzione, ma solo
+      nella sua definizione. La definizione della funzione basta da sola per
+      passare correttamente l'argomento per riferimento.
      </simpara>
     </note>
   </para>
@@ -332,28 +333,26 @@ foo($a);
      </simpara>
     </listitem>
     <listitem>
-     <simpara>
-      Operatore New, es. <literal>foo(new foobar())</literal>
-     </simpara>
-    </listitem>
-    <listitem>
      <para>
       Riferimento restituito da una funzione, es.
     <informalexample>
      <programlisting role="php">
 <![CDATA[
 <?php
+
 function foo(&$var)
 {
     $var++;
+    print $var;
 }
+
 function &bar()
 {
     $a = 5;
     return $a;
 }
+
 foo(bar());
-?>
 ]]>
      </programlisting>
     </informalexample>
@@ -368,27 +367,33 @@ foo(bar());
   il risultato sarebbe indefinito. Per esempio, i seguenti esempi di passaggio
   per riferimento non sono validi:
     <informalexample>
-     <programlisting role="php">
+     <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
+
 function foo(&$var)
 {
     $var++;
 }
+
 function bar() // Notare l'assenza di &
 {
     $a = 5;
     return $a;
 }
-foo(bar()); // Produce un errore fatale da PHP 5.0.5
 
-foo($a = 5); // Expressione: non una variabile
+foo(bar()); // Genera un notice
+
+foo($a = 5); // Espressione, non una variabile
 foo(5); // Genera un errore fatale
-?>
+
+class Foobar {}
+
+foo(new Foobar()); // Genera un notice a partire da PHP 7.0.7
+                   // Notice: Only variables should be passed by reference
 ]]>
      </programlisting>
     </informalexample>
-    Questi requisiti sono validi per PHP 4.0.4 e seguenti.
    </para>
   </sect1>
 
@@ -400,24 +405,26 @@ foo(5); // Genera un errore fatale
     <emphasis>Non</emphasis> utilizzare il ritorno per riferimento per incrementare le prestazioni,
     l'engine è capace di ottimizzare il codice per proprio conto. Restituire valori per riferimento
     solo se si hanno validi motivi tecnici. Per
-    restituire per riferimento, si usa questa sintassi:
+    restituire per riferimento, si utilizza questa sintassi:
     <informalexample>
      <programlisting role="php">
 <![CDATA[
 <?php
-class foo {
+
+class Foo
+{
     public $value = 42;
 
-    public function &getValue() {
+    public function &getValue()
+    {
         return $this->value;
     }
 }
 
-$obj = new foo;
-$myValue = &$obj->getValue(); // $myValue è un riferimento a $obj->value, che vale 42.
+$obj = new Foo();
+$myValue = &$obj->getValue(); // $myValue è un riferimento a $obj->value, che vale 42
 $obj->value = 2;
-echo $myValue;                // stampa il nuovo valore di $obj->value, es. 2.
-?> 
+echo $myValue;                // Stampa il nuovo valore di $obj->value, cioè 2
 ]]>
      </programlisting>
     </informalexample>
@@ -438,42 +445,62 @@ echo $myValue;                // stampa il nuovo valore di $obj->value, es. 2.
     <simpara>
      Se si tenta di restituire un valore per riferimento da una funzione con la sintassi:
      <literal>return ($this->value);</literal> questo <emphasis>non</emphasis>
-     funzionerà poiché si sta tentando di restituire per riferimento il risultato di un'
-     <emphasis>espressione</emphasis>, e non una variabile. Da una funzione, si possono restituire
+     funzionerà poiché si sta tentando di restituire per riferimento il risultato di
+     un'<emphasis>espressione</emphasis>, e non una variabile. Da una funzione, si possono restituire
      per riferimento solo le variabili.
-     A partire da PHP 4.4.0 e PHP 5.1.0, un
-     errore <constant>E_NOTICE</constant> è lanciato se il codice cerca di restituire
-     un'espressione dinamica o un risultato dell'operatore <literal>new</literal>.
     </simpara>
    </note>
    <para>
-   Per utilizzare il riferimento restituito, occorre usare l'assegnazione per riferimento:
+   Per utilizzare il riferimento restituito, si deve usare l'assegnazione per riferimento:
     <informalexample>
      <programlisting role="php">
 <![CDATA[
 <?php
-function &collector() {
-  static $collection = array();
-  return $collection;
+
+function &collector()
+{
+    static $collection = array();
+    return $collection;
 }
+
 $collection = &collector();
+// Ora $collection è una variabile riferimento che fa riferimento all'array statico all'interno della funzione
+
 $collection[] = 'foo';
-?> 
+
+print_r(collector());
 ]]>
      </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+Array
+(
+    [0] => foo
+)
+]]>
+     </screen>
     </informalexample>
+   <note>
+    <simpara>
+     Se l'assegnazione viene effettuata senza il simbolo <literal>&amp;</literal>, ad es. <code>$collection = collector();</code>,
+     la variabile <varname>$collection</varname> riceverà una copia del valore, non il riferimento restituito dalla funzione.
+    </simpara>
+   </note>
    Al fine di passare il riferimento a un'altra funzione che richiede un riferimento
    si può usare questa sintassi:
     <informalexample>
-     <programlisting role="php">
+     <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
-function &collector() {
-  static $collection = array();
-  return $collection;
+
+function &collector()
+{
+    static $collection = array();
+    return $collection;
 }
+
 array_push(collector(), 'foo');
-?> 
 ]]>
      </programlisting>
     </informalexample>
@@ -496,10 +523,12 @@ array_push(collector(), 'foo');
      <programlisting role="php">
 <![CDATA[
 <?php
+
 $a = 1;
 $b =& $a;
 unset($a); 
-?>
+var_dump($a);
+var_dump($b);
 ]]>
      </programlisting>
     </informalexample>
@@ -512,7 +541,7 @@ unset($a);
   </sect1>
 
   <sect1 xml:id="language.references.spot">
-   <title>Spotting References</title>
+   <title>Individuare i Riferimenti</title>
    <simpara>
     Diversi costrutti in PHP sono implementati attraverso il meccanismo dei
     riferimenti, dove ogni cosa detta precedentemente, si applica anche a
@@ -522,17 +551,16 @@ unset($a);
    </simpara>
 
    <sect2 xml:id="references.global">
-    <title>Il riferimento <literal>global</literal></title>
+    <title>Riferimenti global</title>
     <para>
      Quando si dichiara una variabile come <command>global $var</command> di fatto
      si crea un riferimento ad una variabile globale. Questo ha lo stesso significato,
      dell'espressione:
      <informalexample>
-      <programlisting role="php">
+      <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 $var =& $GLOBALS["var"];
-?>
 ]]>
       </programlisting>
      </informalexample>
@@ -540,14 +568,6 @@ $var =& $GLOBALS["var"];
     <simpara>
      Questo significa, per esempio, che cancellando <varname>$var</varname>
      non si cancella la variabile globale.
-    </simpara>
-   </sect2>
-
-   <sect2 xml:id="references.this">
-    <title><literal>$this</literal></title>
-    <simpara>
-     In un metodo di un oggetto, <varname>$this</varname> è sempre un riferimento
-     all'oggetto chiamante.
     </simpara>
    </sect2>
   </sect1>

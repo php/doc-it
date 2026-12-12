@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: cucinato Status: ready -->
+<!-- EN-Revision: 45042fef652f1b4e904e809fcbfcf31f6c60670b Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
 <refentry xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://docbook.org/ns/docbook" xml:id="function.echo">
  <refnamediv>
   <refname>echo</refname>
@@ -10,34 +11,34 @@
   &reftitle.description;
   <methodsynopsis>
    <type>void</type><methodname>echo</methodname>
-   <methodparam><type>string</type><parameter>arg1</parameter></methodparam>
-   <methodparam choice="opt"><type>string</type><parameter>...</parameter></methodparam>
+   <methodparam rep="repeat"><type>string</type><parameter>expressions</parameter></methodparam>
   </methodsynopsis>
   <simpara>
-   Visualizza tutti i parametri.
+   Visualizza una o più espressioni, senza aggiungere ritorni a capo o spazi.
   </simpara>
   <para>
-   <function>echo</function> in realtà non è una funzione (è un 
-   costrutto del linguaggio) pertanto non richiede l'uso di
-   parentesi. <function>echo</function> (diversamente da altri costrutti
-   del linguaggio)) non si comporta come una funzion, quindi non può
-   essere sempre usata nel constesto di una funzione. Inoltre,se si vuole 
-   passare più di un parametro a <function>echo</function>, i parametri
-   non devono essere racchiusi tra parentesi.
+   <literal>echo</literal> non è una funzione ma un costrutto del linguaggio.
+   I suoi argomenti sono un elenco di espressioni che seguono la parola chiave <literal>echo</literal>,
+   separate da virgole e non delimitate da parentesi.
+   A differenza di altri costrutti del linguaggio, <literal>echo</literal> non ha
+   alcun valore di ritorno, quindi non può essere utilizzato nel contesto di un'espressione.
   </para>
   <para>
-   <function>echo</function> ha anche una sintassi abbreviata, nella quale si può
-   immediatamente seguire il simbolo di apertura del tag con un simbolo di uguale. questa sintassi abbreviata
-   funziona solo se la configurazione <link
-   linkend="ini.short-open-tag">short_open_tag</link> è
-  abilitata.
-  <informalexample>
+   <literal>echo</literal> ha anche una sintassi abbreviata, nella quale è possibile
+   far seguire immediatamente il tag di apertura da un segno di uguale. Questa sintassi è disponibile
+   anche quando l'impostazione di configurazione <link linkend="ini.short-open-tag">short_open_tag</link>
+   è disabilitata.
+   <informalexample>
     <programlisting role="php">
 <![CDATA[
-Numero di foo: <?=$foo?>.
+Ho <?=$foo?> foo.
 ]]>
     </programlisting>
    </informalexample>
+  </para>
+  <para>
+   Le differenze principali rispetto a <function>print</function> sono che
+   <literal>echo</literal> accetta più argomenti e non ha un valore di ritorno.
   </para>
  </refsect1>
 
@@ -46,17 +47,13 @@ Numero di foo: <?=$foo?>.
   <para>
    <variablelist>
     <varlistentry>
-     <term><parameter>arg1</parameter></term>
+     <term><parameter>expressions</parameter></term>
      <listitem>
       <para>
-       Il parametro da visualizzare.
-      </para>
-     </listitem>
-    </varlistentry>
-    <varlistentry>
-     <term><parameter>...</parameter></term>
-     <listitem>
-      <para>
+       Una o più espressioni stringa da visualizzare, separate da virgole.
+       I valori che non sono stringhe verranno convertiti in stringhe, anche quando
+       <link linkend="language.types.declarations.strict">la
+       direttiva <literal>strict_types</literal></link> è abilitata.
       </para>
      </listitem>
     </varlistentry>
@@ -75,57 +72,59 @@ Numero di foo: <?=$foo?>.
   &reftitle.examples;
   <para>
    <example>
-    <title>Esempi della funzione <function>echo</function></title>
+    <title>Esempi di <literal>echo</literal></title>
     <programlisting role="php">
 <![CDATA[
 <?php
-echo "Hello World";
+echo "echo does not require parentheses.";
 
-echo "This spans
+// Le stringhe possono essere passate singolarmente come più argomenti oppure
+// concatenate insieme e passate come un singolo argomento
+echo 'This ', 'string ', 'was ', 'made ', 'with multiple parameters.', "\n";
+echo 'This ' . 'string ' . 'was ' . 'made ' . 'with concatenation.' . "\n";
+
+// Non viene aggiunto alcun ritorno a capo o spazio; il codice seguente visualizza "helloworld" su un'unica riga
+echo "hello";
+echo "world";
+
+// Come sopra
+echo "hello", "world";
+
+echo "This string spans
 multiple lines. The newlines will be
 output as well";
 
-echo "This spans\nmultiple lines. The newlines will be\noutput as well.";
+echo "This string spans\nmultiple lines. The newlines will be\noutput as well.";
 
-echo "Escaping characters is done \"Like this\".";
+// L'argomento può essere qualsiasi espressione che produca una stringa
+$foo = "example";
+echo "foo is $foo"; // foo is example
 
-// Si possono utilizzare variabili all'interno dei parametri di echo
-$foo = "foobar";
-$bar = "barbaz";
+$fruits = ["lemon", "orange", "banana"];
+echo implode(" and ", $fruits); // lemon and orange and banana
 
-echo "foo is $foo"; // foo is foobar
+// Le espressioni non stringa vengono convertite in stringa, anche se si utilizza declare(strict_types=1)
+echo 6 * 7; // 42
 
-// Si possono utilizzare anche delle matrici
-$baz = array("value" => "foo");
+// Tuttavia, i seguenti esempi funzionano:
+($some_var) ? print 'true' : print 'false'; // anche print è un costrutto, ma
+                                            // è un'espressione valida, che restituisce 1,
+                                            // quindi può essere utilizzata in questo contesto.
 
-echo "this is {$baz['value']} !"; // this is foo !
-
-// Utilizzando gli apici singoli viene visualizzato il nome della variabile, non il valore
-echo 'foo is $foo'; // foo is $foo
-
-// Se non vi sono altri caratteri, si può visualizzare soltanto il contenuto delle variabili
-echo $foo;          // foobar
-echo $foo,$bar;     // foobarbarbaz
-
-// Alcuni programmatori preferiscono passare i parametri come sequenza di stringhe concatenate.
-echo 'This ', 'string ', 'was ', 'made ', 'with multiple parameters.', chr(10);
-echo 'This ' . 'string ' . 'was ' . 'made ' . 'with concatenation.' . "\n";
-
-echo <<<END
-Questo esempio utilizza la sintassi "here document"
-per visualizzare più linee oltre al contenuto di $variable
-Notare che il terminatore del testo richiede
-anche il punto e virgola, senza alcun spazio aggiuntivo!
-END;
-
-// Poiché echo non è una funzione la seguente riga non è valida.
+echo $some_var ? 'true': 'false'; // si valuta prima l'espressione e la si passa a echo
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><literal>echo</literal> non è un'espressione</title>
+    <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+// Poiché echo non si comporta come un'espressione, il codice seguente non è valido.
 ($some_var) ? echo 'true' : echo 'false';
-
-// Tuttavia la seguente funziona
-($some_var) ? print 'true' : print 'false'; // print è un costrutto, ma
-                                            // si comporta come una funzione, quindi
-                                            // può essere utilizzato in questo contesto.
-echo $some_var ? 'true': 'false'; // altra versione dell'istruzione
 ?>
 ]]>
     </programlisting>
@@ -136,6 +135,95 @@ echo $some_var ? 'true': 'false'; // altra versione dell'istruzione
  <refsect1 role="notes">
   &reftitle.notes;
   &note.language-construct;
+
+  <note>
+   <title>Utilizzo con le parentesi</title>
+   <para>
+    Racchiudere tra parentesi un singolo argomento di <literal>echo</literal> non
+    genererà un errore di sintassi e produce una sintassi simile a una normale
+    chiamata di funzione. Tuttavia, questo può essere fuorviante, perché le parentesi fanno in realtà
+    parte dell'espressione da visualizzare, non della sintassi di <literal>echo</literal>
+    vera e propria.
+
+    <example>
+     <title>Utilizzo delle Parentesi</title>
+     <programlisting role="php">
+     <![CDATA[
+<?php
+echo "hello", PHP_EOL;
+// visualizza "hello"
+
+echo("hello"), PHP_EOL;
+// visualizza anch'esso "hello", perché ("hello") è un'espressione valida
+
+echo(1 + 2) * 3, PHP_EOL;
+// visualizza "9"; le parentesi fanno sì che 1+2 venga valutato per primo, poi 3*3
+// l'istruzione echo vede l'intera espressione come un unico argomento
+
+echo "hello", " world", PHP_EOL;
+// visualizza "hello world"
+
+echo("hello"), (" world"), PHP_EOL;
+// visualizza "hello world"; le parentesi fanno parte di ciascuna espressione
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+
+  <para>
+    <example>
+     <title>Espressione non valida</title>
+     <programlisting role="php" annotations="non-interactive">
+     <![CDATA[
+<?php
+echo("hello", " world"), PHP_EOL;
+// Genera un Parse Error perché ("hello", " world") non è un'espressione valida
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  </note>
+
+  <tip>
+   <para>
+    Passare più argomenti a <literal>echo</literal> può evitare
+    complicazioni derivanti dalla precedenza dell'operatore di concatenazione in
+    PHP. Ad esempio, l'operatore di concatenazione ha una precedenza maggiore rispetto
+    all'operatore ternario e, prima di PHP 8.0.0, aveva la stessa precedenza di addizione
+    e sottrazione:
+   </para>
+   <programlisting role="php">
+    <![CDATA[
+<?php
+// Di seguito, l'espressione 'Hello ' . isset($name) viene valutata per prima
+// ed è sempre true, quindi l'argomento di echo è sempre $name
+echo 'Hello ' . isset($name) ? $name : 'John Doe' . '!';
+
+// Il comportamento previsto richiede parentesi aggiuntive
+echo 'Hello ' . (isset($name) ? $name : 'John Doe') . '!';
+
+// Nelle versioni di PHP precedenti alla 8.0.0, il codice seguente visualizza "2" invece di "Sum: 3"
+echo 'Sum: ' . 1 + 2;
+
+// Di nuovo, l'aggiunta di parentesi garantisce l'ordine di valutazione previsto
+echo 'Sum: ' . (1 + 2);
+]]>
+   </programlisting>
+   <para>
+    Se vengono passati più argomenti, le parentesi non saranno
+    necessarie per imporre la precedenza, perché ogni espressione è separata:
+   </para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo "Hello ", isset($name) ? $name : "John Doe", "!";
+
+echo "Sum: ", 1 + 2;
+]]>
+   </programlisting>
+  </tip>
  </refsect1>
 
  <refsect1 role="seealso">
@@ -145,7 +233,7 @@ echo $some_var ? 'true': 'false'; // altra versione dell'istruzione
     <member><function>print</function></member>
     <member><function>printf</function></member>
     <member><function>flush</function></member>
-    <member><link linkend="language.types.string.syntax.heredoc">sintassi heredoc</link></member>
+    <member><link linkend="language.types.string">Modi per specificare stringhe letterali</link></member>
    </simplelist>
   </para>
  </refsect1>

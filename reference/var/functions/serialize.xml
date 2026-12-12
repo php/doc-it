@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: cucinato Status: ready -->
+<!-- EN-Revision: d816a0fad6c458d9515f697cc89e26ca9d8069f5 Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
 <refentry xml:id="function.serialize" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>serialize</refname>
-  <refpurpose>Genera una versione archiviabile del valore</refpurpose>
+  <refpurpose>Genera una versione archiviabile di un valore</refpurpose>
  </refnamediv>
  
  <refsect1 role="description">
@@ -13,7 +14,7 @@
     <methodparam><type>mixed</type><parameter>value</parameter></methodparam>
    </methodsynopsis>
   <para>
-   Genera una versione archiviabile di un valore
+   Genera una versione archiviabile di un valore.
   </para>
   <para>
    Questo è utile per archiviare o passare valori a PHP senza
@@ -34,19 +35,20 @@
      <listitem>
       <para>
        Il valore da serializzare. <function>serialize</function>
-       gestisce tutti i tipi di variabili tranne il tipo <type>resource</type>.
+       gestisce tutti i tipi, eccetto il tipo <type>resource</type> e alcuni <type>object</type> (si veda la nota più sotto).
        Possono essere elaborati da <function>serialize</function> array che
        contengano riferimenti a se stessi. Saranno archiviati anche i riferimenti
        circolari negli array/object. Ogni altro 
        riferimento verrà perso.
       </para>
       <para>
-       Quando si esegue la serializzazione di oggetti, PHP cerca di eseguire la funzione
-       <link linkend="language.oop5.magic">__sleep</link> prima di cominciare la serializzazione. 
+       Durante la serializzazione degli oggetti, PHP tenterà di chiamare le funzioni membro
+       <link linkend="object.serialize">__serialize()</link> o
+       <link linkend="object.sleep">__sleep()</link> prima della serializzazione.
        Questo permette all'oggetto di eseguire le ultime operazioni di chiusura prima 
        di essere serializzato. Analogamente, quando l'oggetto viene ripristinato usando 
-       <function>unserialize</function> viene chiamata la funzione membro <link
-       linkend="language.oop5.magic">__wakeup</link>.
+       <function>unserialize</function> viene chiamata la funzione membro <link linkend="object.unserialize">__unserialize()</link> o
+       <link linkend="object.wakeup">__wakeup()</link>.
       </para>
       <note>
        <para>
@@ -67,6 +69,12 @@
    Restituisce una stringa contenente un flusso di bytes rappresentante
    <parameter>value</parameter> che può essere archiviato ovunque.
   </para>
+  <para>
+   Si noti che si tratta di una stringa binaria che può includere byte null, e deve
+   essere memorizzata e gestita come tale. Ad esempio, il risultato di
+   <function>serialize</function> dovrebbe generalmente essere memorizzato in un campo BLOB
+   di un database, piuttosto che in un campo CHAR o TEXT.
+  </para>
  </refsect1>
 
  <refsect1 role="examples">
@@ -74,11 +82,11 @@
   <para>
    <example>
     <title>Esempio di <function>serialize</function></title>
-    <programlisting role="php">
+    <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 // L'array multi-dimensionale $session_data contiene le informazioni della sessione
-// per l'utente. Si userà serialize() per memorizzare le informazioni
+// per l'utente corrente. Si userà serialize() per memorizzare le informazioni
 // all'interno di un database alla fine della richiesta..
 
 $conn = odbc_connect("webdb", "php", "chicken");
@@ -88,7 +96,7 @@ $sqldata = array (serialize($session_data), $_SERVER['PHP_AUTH_USER']);
 if (!odbc_execute($stmt, $sqldata)) {
     $stmt = odbc_prepare($conn,
      "INSERT INTO sessions (id, data) VALUES(?, ?)");
-    if (!odbc_execute($stmt, $sqldata)) {
+    if (!odbc_execute($stmt, array_reverse($sqldata))) {
         /* Qualcosa non ha funzionato... */
     }
 }
@@ -99,37 +107,27 @@ if (!odbc_execute($stmt, $sqldata)) {
   </para>
  </refsect1>
 
- <refsect1 role="changelog">
-  &reftitle.changelog;
-  <para>
-   <informaltable>
-    <tgroup cols="2">
-     <thead>
-      <row>
-       <entry>&Version;</entry>
-       <entry>&Description;</entry>
-      </row>
-     </thead>
-     <tbody>
-      <row>
-       <entry>4.0.7</entry>
-       <entry>
-        Il processo di serializzazione degli oggetti è stato corretto.
-       </entry>
-      </row>
-     </tbody>
-    </tgroup>
-   </informaltable>
-  </para>
- </refsect1>
-
  <refsect1 role="notes">
   &reftitle.notes;
   <note>
    <para>
-    It is not possible to serialize PHP built-in objects.
+    Si noti che molti oggetti PHP predefiniti non possono essere serializzati. Tuttavia, quelli che hanno
+    questa capacità implementano l'interfaccia <interfacename>Serializable</interfacename> oppure i
+    metodi magici <link linkend="object.serialize">__serialize()</link>/<link linkend="object.unserialize">__unserialize()</link>
+    o <link linkend="object.sleep">__sleep()</link>/<link linkend="object.wakeup">__wakeup()</link>. Se una
+    classe interna non soddisfa nessuno di questi requisiti, non può essere serializzata
+    in modo affidabile.
+   </para>
+   <para>
+    Esistono alcune eccezioni storiche alla regola precedente, per cui alcuni oggetti interni
+    potevano essere serializzati senza implementare l'interfaccia o esporre i metodi.
    </para>
   </note>
+  <warning>
+   <para>
+    Quando <function>serialize</function> serializza oggetti, la barra rovesciata iniziale non viene inclusa nel nome delle classi con namespace, per la massima compatibilità.
+   </para>
+  </warning>
  </refsect1>
 
  <refsect1 role="seealso">
@@ -137,7 +135,13 @@ if (!odbc_execute($stmt, $sqldata)) {
   <para>
    <simplelist>
     <member><function>unserialize</function></member>
-    <member><link linkend="language.oop5.serialization">Serializing Objects</link></member>
+    <member><function>var_export</function></member>
+    <member><function>json_encode</function></member>
+    <member><link linkend="language.oop5.serialization">Serializzazione degli Oggetti</link></member>
+    <member><link linkend="object.sleep">__sleep()</link></member>
+    <member><link linkend="object.wakeup">__wakeup()</link></member>
+    <member><link linkend="object.serialize">__serialize()</link></member>
+    <member><link linkend="object.unserialize">__unserialize()</link></member>
    </simplelist>
   </para>
  </refsect1>

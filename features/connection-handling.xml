@@ -1,24 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: cucinato Status: ready -->
+<!-- EN-Revision: 5e6ca803fc284739a7b1e7fba58b6b8466d5006f Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
  <chapter xml:id="features.connection-handling" xmlns="http://docbook.org/ns/docbook">
   <title>Gestione della connessione</title>
 
   <para>
    Internamente il PHP mantiene lo stato della connessione. Si hanno
-   3 possibili stati:
+   4 possibili stati:
    <itemizedlist>
     <listitem><simpara>0 - NORMAL</simpara></listitem>
     <listitem><simpara>1 - ABORTED</simpara></listitem>
     <listitem><simpara>2 - TIMEOUT</simpara></listitem>
+    <listitem><simpara>3 - ABORTED e TIMEOUT</simpara></listitem>
    </itemizedlist>
   </para>
 
   <simpara>
-   Quendo uno script PHP viene eseguito normalmente si trova nello stato NORMAL.
-   Se il client remoto si disconnette viene attivato il flag ABORTED.
-   La disconnessione di un client remoro è generalmente causata dalla pressione
-   del tasto STOP da parte dell'utente. Se invece si raggiunge il limite di tempo
-   imposto dal PHP (vedere <function>set_time_limit</function>) si attiva lo stato
+   Quando uno script PHP viene eseguito normalmente, è attivo lo stato NORMAL.
+   Se il client remoto si disconnette, viene attivato il flag di stato
+   ABORTED. La disconnessione di un client remoto è generalmente causata
+   dalla pressione del tasto STOP da parte degli utenti. Se viene raggiunto il limite di tempo imposto da PHP (si veda
+   <function>set_time_limit</function>), viene attivato il flag di stato
    TIMEOUT.</simpara>
 
   <simpara>
@@ -28,34 +30,34 @@
    i dati.  Tuttavia il comportamento di default è di interrompere
    lo script quando il client remoto si disconnette. Questo comportamento può
    essere impostato tramite la direttiva di &php.ini; ignore_user_abort oppure tramite
-   la corrispondente direttiva <literal>php_value ignore_user_abort</literal>i
-   del file &httpd.conf; di Apache
-   oppure con la funzione <function>ignore_user_abort</function>.
-   Se non si segnala al PHP di ignorare la disconssessione dell'utente lo
-   script sarà interrotto. Unica eccezione si ha con la registrazione di una funzione
-   di chiusura utilizzando <function>register_shutdown_function</function>.
-   Con una funzione di shutdown, quando l'utente remoto preme il bottone di STOP,
-   alla prima occasione in cui lo script tenterà di produrre un output, il PHP intercetterà
-   che la connessione è interrotta e richiamerà la funzione di shutdown.
-   Questa funzione sarà richiamata anche al normale termine dello
-   script, pertanto per eseguire passi differenti in caso di disconnessione
-   del client occorre utilizzare la funzione <function>connection_aborted</function>.
+   la corrispondente direttiva <literal>php_value ignore_user_abort</literal> di Apache
+   nel file &httpd.conf; oppure
+   con la funzione <function>ignore_user_abort</function>.  Se non si segnala
+   a PHP di ignorare la disconnessione dell'utente e l'utente si disconnette, lo script
+   sarà interrotto.  L'unica eccezione si ha con la registrazione di una funzione
+   di shutdown utilizzando <function>register_shutdown_function</function>.  Con una
+   funzione di shutdown, quando l'utente remoto preme il pulsante STOP,
+   alla prima occasione in cui lo script tenterà di produrre un output, PHP intercetterà
+   che la connessione è stata interrotta e richiamerà la funzione di shutdown.
+   Questa funzione di shutdown sarà richiamata anche al normale termine dello
+   script, pertanto per eseguire operazioni differenti in caso di disconnessione
+   del client si può utilizzare la funzione <function>connection_aborted</function>.
    Questa funzione restituisce &true; se la connessione è stata
    interrotta.</simpara>
 
   <simpara>
-   Uno script può essere fermato dal timer incorporato nel PHP.
-   Per default il timeout è impostato a 30 secondi. Tale limite può essere variato
-   agendo sulla direttiva <option>max_execution_time</option> nel &php.ini; o nel corrispondente
-   parametro  <literal>php_value max_execution_time</literal> nella configurazione di Apache,
-   oppure con la funzione
-   <function>set_time_limit</function>. Quando termina il
-   tempo impostato lo script viene interrotto, se è stata prevista
-   una funzione di shutdown, questa verrà eseguita. All'interno di
-   questa funzione si può discriminare se è
-   stata attivata per lo scadere del timeout utilizzando la
-   funzione <function>connection_timeout</function>. Questa restituisce 2
-   se la funzione di shutdown è stata chiamata per lo scadere del tempo a disposizione.
+   Uno script può anche essere interrotto dal timer incorporato nel PHP.
+   Per default il timeout è impostato a 30 secondi.  Tale limite può essere modificato
+   agendo sulla direttiva <option>max_execution_time</option> del &php.ini; o sulla corrispondente
+   direttiva <literal>php_value max_execution_time</literal> di Apache nel file &httpd.conf;
+   oppure con
+   la funzione <function>set_time_limit</function>.  Quando il timer
+   scade, lo script viene interrotto e, come nel caso precedente della disconnessione
+   del client, se è stata registrata una funzione di shutdown, questa
+   verrà eseguita.  All'interno di questa funzione di shutdown si può verificare se
+   è stata chiamata a causa di un timeout richiamando la
+   funzione <function>connection_status</function>.  Questa funzione
+   restituisce 2 se la funzione di shutdown è stata chiamata per lo scadere del timeout.
   </simpara>
 
   <simpara>

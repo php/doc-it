@@ -1,137 +1,213 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: cucinato Status: ready -->
- <chapter xml:id="features.persistent-connections" xmlns="http://docbook.org/ns/docbook">
-  <title>Connessioni Persistenti ai Database</title>
+<!-- EN-Revision: ee5ee84013f11aaaf01b09484bc9aa3225379748 Maintainer: pastore Status: ready -->
+<!-- CREDITS: cucinato -->
+<chapter xml:id="features.persistent-connections" xmlns="http://docbook.org/ns/docbook">
+ <title>Connessioni Persistenti ai Database</title>
 
+ <simplesect>
+  <title>Cosa sono le Connessioni Persistenti?</title>
   <simpara>
-   Connessioni persistenti sono collegamenti che non vengono chiusi quando
-   l'esecusione di uno script viene terminata. Quando è richiesta una connessione
-   persistente, PHP controlla se esiste già una identica connessione persistente
-   (che è rimasta aperta da prima) - e se esiste, la
-   usa. Se non esiste, crea il collegamento. Una connessione 'identica'
-   è una connessione aperta verso lo stesso host, con
+   Le connessioni persistenti sono collegamenti che non vengono chiusi quando
+   termina l'esecuzione dello script. Quando viene richiesta una connessione
+   persistente, PHP controlla se esiste già una connessione persistente
+   identica (rimasta aperta in precedenza); se esiste,
+   viene riutilizzata, altrimenti viene creato un nuovo collegamento. Una connessione 'identica'
+   è una connessione aperta verso lo stesso host con
    lo stesso username e la stessa password (dove applicabile).
   </simpara>
   <simpara>
-   Chi non ha molta familiarità con il modo in cui lavorano i server web
-   e di come essi distribuiscano il carico potrebbero confondere le connessioni permanenti per ciò
-   che esse non sono. In particolare, <emphasis>non</emphasis> danno
-   la possibilità di aprire 'sessioni utente' sullo stesso collegamento, 
-   <emphasis>non</emphasis> danno la possibilità di gestire una transazione in
-   maniera efficiente e sopratutto non fanno molte altre
-   cose. Infatti, per essere molto chiari su questo punto,
-   le connessioni persistenti non hanno <emphasis>nessuna</emphasis>
-   funzionalià che non era disponibile con le loro omonime
-   non-persistenti.
+   Non c'è modo di richiedere una connessione specifica, né di garantire
+   se la connessione restituita sarà una già esistente o una completamente
+   nuova (se tutte le connessioni esistenti sono in uso, o se la richiesta viene
+   servita da un worker diverso, che ha un proprio pool di connessioni separato).
   </simpara>
   <simpara>
-   Perché?
-  </simpara> 
+   Le connessioni persistenti di PHP non possono quindi essere utilizzate, ad esempio, per:
+  </simpara>
+  <simplelist>
+   <member>assegnare una specifica sessione del database a uno specifico utente web</member>
+   <member>creare una grande transazione che si estende su più richieste</member>
+   <member>avviare una query in una richiesta e raccoglierne i risultati in un'altra</member>
+  </simplelist>
   <simpara>
-   Questo ha a che fare con il modo in cui i server web operano. Ci sono tre modi
-   in cui un server web può utilizzare PHP per generare le pagine web.
+   Le connessioni persistenti non forniscono <emphasis>alcuna</emphasis>
+   funzionalità che non fosse possibile con le connessioni non persistenti.
+  </simpara>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.web">
+  <title>Richieste Web</title>
+  <simpara>
+   Ci sono due modi in cui un server web può utilizzare PHP per generare
+   le pagine web:
   </simpara>
   <simpara>
-   Il primo metodo è quello di usare il PHP come un "wrapper" (involucro) CGI. Quando viene
-   eseguito in questa modalità, per ogni pagina che viene richiesta al server web
-   che contenga del codice PHP, viene creata e, alla fine dell'esecuzione, distrutta,
-   una istanza dell'interprete PHP.  Poiché viene distrutta alla fine di ogni richiesta, qualunque risorsa
-   abbia acquisito (come ad esempio un collegamento ad un server di database SQL) verrà
-   anch'essa distrutta. In questo caso, non vi è nessun guadagno nell'usare
-   le connessioni persistenti -- semplicemente esse non persistono.
+   Il primo metodo è quello di usare PHP come un "wrapper" (involucro) CGI. Quando viene eseguito in questa
+   modalità, viene creata e distrutta un'istanza dell'interprete PHP
+   per ogni pagina richiesta (per una pagina PHP) al server web.
+   Poiché viene distrutta alla fine di ogni richiesta, qualunque risorsa
+   abbia acquisito (come ad esempio un collegamento a un server di database SQL) viene chiusa quando
+   viene distrutta. In questo caso, non vi è nessun guadagno nell'usare
+   le connessioni persistenti - semplicemente esse non persistono.
   </simpara>
   <simpara>
-   Il secondo, e più popolare, metodo è quello di eseguire il programma PHP come modulo in un
-   server web multiprocesso, cosa che attualmente include solo Apache. Un
-   server multiprocesso ha tipicamente un processo (il padre) che
-   coordina un insieme di processi (i suoi figli) che sono quelli che
-   generano le pagine web. Quando arriva una richiesta da parte di un
+   Il secondo, e più popolare, metodo è quello di eseguire PHP-FPM, o PHP come modulo
+   in un server web multiprocesso (attualmente solo Apache).
+   Queste configurazioni hanno tipicamente un processo (il padre) che
+   coordina un insieme di processi (i suoi figli) che svolgono effettivamente il
+   lavoro di servire le pagine web. Quando arriva una richiesta da parte di un
    client, questa è passata ad uno dei figli che in quel momento
    non è già occupato a servire un altro client. Questo significa che quando lo stesso client effettua
-   una seconda richiesta al server, esso potrà essere servito da un diverso processo
-   figlio rispetto a quello della prima volta. Quando si aprono delle connessioni persistenti,
-   ciascuna pagina successiva che richiede dei servizi SQL, può riutilizzare la
-   connessione al server SQL precedente.
+   una seconda richiesta al server, esso potrà essere servito da un diverso
+   processo figlio rispetto alla prima volta. Una volta che una connessione persistente è stata
+   aperta, ciascuna pagina successiva servita dallo stesso processo figlio può riutilizzare la
+   connessione già stabilita con il server SQL.
+  </simpara>
+  <note>
+   <para>
+   Il metodo in uso può essere verificato osservando il valore di
+   "Server API" nell'output di <function>phpinfo</function> o il valore di
+   <constant>PHP_SAPI</constant>, eseguiti da una richiesta web.
+   </para>
+   <para>
+    Se la Server API è "Apache 2 Handler" o "FPM/FastCGI", le connessioni
+    persistenti verranno utilizzate tra le richieste servite dallo stesso worker. Per qualsiasi
+    altro valore, le connessioni persistenti non persisteranno dopo ogni richiesta.
+   </para>
+  </note>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.cli">
+  <title>Processi da riga di comando</title>
+  <simpara>
+   Poiché PHP da riga di comando utilizza un nuovo processo per ogni script, le connessioni
+   persistenti non sono condivise tra gli script da riga di comando, quindi non vi è alcun
+   vantaggio nell'utilizzarle in script transitori come i cron o i comandi.
+   Tuttavia, possono essere utili, ad esempio, in un application
+   server di lunga durata che serve molte richieste o attività, ciascuna delle quali può aver bisogno della
+   propria connessione al database.
+  </simpara>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.why">
+  <title>Perché Utilizzarle?</title>
+  <simpara>
+   Le connessioni persistenti sono utili quando il carico di lavoro necessario per creare un collegamento
+   verso un server SQL è alto. Che questo carico sia significativo o meno dipende da
+   molti fattori, come il tipo di database, il fatto che esso si trovi sulla stessa
+   macchina del server web, e quanto è carica quella macchina. Quando il
+   carico di lavoro per la connessione è alto, le connessioni persistenti possono aiutare in maniera considerevole:
+   ogni processo figlio si collega una sola volta durante la sua intera vita, invece di
+   collegarsi ogni volta che processa una pagina che richiede una connessione al server SQL.
+   Questo significa che ogni figlio che apre una connessione persistente
+   manterrà la propria connessione al server. Per esempio, se 20 diversi
+   processi figlio eseguono ciascuno uno script che crea una connessione persistente verso
+   il server SQL, si avranno 20 connessioni separate verso quel server, una
+   per ogni figlio.
+  </simpara>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.drawbacks.conn-limits">
+  <title>Potenziali Svantaggi: Limiti di Connessione</title>
+  <simpara>
+   Si noti, tuttavia, che questo può avere degli svantaggi quando si utilizza un
+   database con un limite di connessioni che viene superato dalle connessioni
+   persistenti dei processi figlio. Se il database ha un limite di 16 connessioni
+   simultanee, e durante un periodo di intensa attività del server 17 processi
+   figlio cercano di collegarsi, uno di essi fallirà. Se ci sono
+   bug negli script che impediscono alle connessioni di chiudersi
+   (come ad esempio loop infiniti), un database con sole 16 connessioni
+   può diventare rapidamente saturo.
   </simpara>
   <simpara>
-   L'ultimo metodo è quello di usare il PHP come una plug-in per un server web
-   multithread. Attualmente PHP 4 supporta ISAPI, WSAPI e NSAPI (su piattaforma
-   Windows), i quali permettono di usare PHP come una plug-in sui server web multithread
-   come FastTrack (iPlanet) di Netscape, Internet Information Server (IIS) di Microsoft e
-   WebSite Pro di O'Reilly. Il comportamento è essenzialmente
-   lo stesso che si ha nel modello multiprocesso descritto prima.
+   Le connessioni persistenti di solito aumentano il numero di connessioni aperte
+   in un dato momento, perché i worker inattivi mantengono ancora le connessioni che hanno
+   aperto per le richieste precedenti. Se viene avviato un gran numero di worker per
+   gestire un picco di traffico, le connessioni che hanno aperto rimarranno finché
+   il worker non viene terminato o il server del database non chiude la connessione.
   </simpara>
   <simpara>
-   Se le connessioni persistenti non hanno nessuna funzionalità aggiuntiva, perch´
-   usarle?
+   Assicurarsi che il numero massimo di connessioni consentite dal server del database
+   sia maggiore del numero massimo di worker per le richieste web (più qualsiasi altro
+   utilizzo come i cron o le connessioni amministrative).
   </simpara>
   <simpara>
-   La risposta, in questo caso è estremamente semplice: efficienza. Le connessioni
-   persistenti sono utili se il carico di lavoro necessario per aprire una connessione al server SQL
-   è alto. Che il carico sia molto alto o meno dipende
-   da molti fattori. Quali, il tipo di database che si utilizza, il fatto che
-   esso si trovi sulla stessa macchina sulla quale si trova il server web, quanto
-   carico di lavoro ha la macchina sulla quale si trova il server SQL, e molte altre ragioni. Il
-   fatto importante è che se il carico di lavoro necessario per aprire le connessioni è alto, le
-   connessioni persistenti possono aiutare in maniera considerevole. Fanno in modo che il processo figlio si
-   colleghi semplicemente una volta durante la sua intera vita, invece di collegarsi ogni volta che
-   processa una pagina che richiede una connessione al server SQL.
-   Questo significa che per ogni figlio che ha aperto una connessione 
-   persistente, si avrà una nuova connessione persistente aperta verso il
-   server. Per esempio, se si hanno 20 diversi processi figlio che
-   eseguono uno script che crea una connessione persistente al server SQL server,
-   si avranno 20 diverse connessioni al server SQL, una per ogni
-   figlio.
+   Consultare la documentazione del database per informazioni su come gestire le connessioni abbandonate o
+   inattive (timeout). Timeout lunghi possono aumentare significativamente il
+   numero di connessioni persistenti aperte in un dato momento.
+  </simpara>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.drawbacks.state">
+  <title>Potenziali Svantaggi: Mantenimento dello Stato della Connessione</title>
+  <simpara>
+   Alcune estensioni per database eseguono una pulizia automatica quando la connessione viene
+   riutilizzata; altre lasciano questo compito alla discrezione dello sviluppatore dell'applicazione.
+   A seconda dell'estensione per database scelta e della progettazione dell'applicazione, una pulizia
+   manuale potrebbe essere necessaria prima che lo script termini. Le modifiche che possono lasciare
+   le connessioni in uno stato inatteso includono:
+  </simpara>
+  <simplelist>
+   <member>Database selezionato / predefinito</member>
+   <member>Lock delle tabelle</member>
+   <member>Transazioni non sottoposte a commit</member>
+   <member>Tabelle temporanee</member>
+   <member>Impostazioni o funzionalità specifiche della connessione, come il profiling</member>
+  </simplelist>
+  <simpara>
+   I lock delle tabelle e le transazioni che non vengono ripuliti o chiusi possono far sì che
+   altre query rimangano bloccate indefinitamente e/o che i successivi riutilizzi della
+   connessione causino modifiche inattese.
   </simpara>
   <simpara>
-   Si fa notare, tuttavia, che questo può avere degli svantaggi se si fa uso di
-   un database che ha un limite al numero di connessioni, minore rispetto al numero delle
-   connessioni persistenti dei procesi figlio. Se per esempio di usa un database con 16 connessioni simultanee,
-   e durante un periodo di intensa attività del web server, 17 processi figlio
-   cercano di collegarsi, uno non sarà in grado di farlo. Se nei vostri script
-   ci sono bug che non permettono alle connessioni di chiudersi in maniera regolare
-   (come ad esempio un loop infinito), un database con sole 16 connessioni
-   diventerà rapidamente saturo. Fare riferimento alla documentazione del database per
-   informazioni su come gestire connessioni abbandonate o inattive.
+   Avere selezionato il database sbagliato farà sì che i successivi riutilizzi della
+   connessione non siano in grado di eseguire le query come previsto (o le eseguano sul
+   database sbagliato se gli schemi sono abbastanza simili).
   </simpara>
-  <warning>
-   <simpara>
-    Ci sono un paio di altri caveat da tenere in considerazione quando
-    si usano le connessioni persistenti. Uno è che quando si usa il table
-    locking su una connessione persistente, se lo script, per una qualunque
-    ragione non è in grado di rimuovere il blocco, allora i successivi script che useranno
-    la stessa connessione rimarranno bloccati in maniera indefinita e potrebbe essre necessario
-    riavviare il server httpd o il server database. Un altro è che
-    quando si usano le transazioni, un transaction block verrà trasferito
-    anche allo script successivo che usa la medesima connessione, se lo script in esecuzione
-    termina prima che sia terminato il transaction block. In entrambi i casi, si può
-    usare <function>register_shutdown_function</function> per registrare una
-    semplice funzione di pulizia per sbloccare le tabelle o effettuare il roll back delle
-    transaczioni. Sarebbe meglio non dover affrontare il problema, semplicemente non usando
-    le connessioni persistenti negli script che usano i lock delle tabelle o
-    le transaczioni (si possono comunque usare in altre situazioni).
-   </simpara>
-  </warning>
   <simpara>
-   Sommario importante. Le connessioni persistenti sono state pensate per avere
-   una mappatura uno-a-uno con le connessioni di tipo normale. Ciò significa che si
-   dovrebbe <emphasis>sempre</emphasis> essere in grado di cambiare una connessione persistente
-   con una connessione non-persistente, e che questo non dovrebbe cambiare
-   il modo in cui lo script si comporta. <emphasis>Può</emphasis> (e
-   probabilmente succederà) cambiare l'efficienza dello script, ma non il suo 
-   comportamento!
+   Se le tabelle temporanee non vengono ripulite, le richieste successive non saranno in grado
+   di ricreare la stessa tabella.
   </simpara>
-  <para>
-   Vedere anche <function>fbsql_pconnect</function>,
-   <function>ibase_pconnect</function>, <function>ifx_pconnect</function>,
-   <function>ingres_pconnect</function>,
-   <function>msql_pconnect</function>, <function>mssql_pconnect</function>,
-   <function>mysql_pconnect</function>, <function>ociplogon</function>,
-   <function>odbc_pconnect</function>, <function>oci_pconnect</function>,
-   <function>pfsockopen</function>, <function>pg_pconnect</function>, e
-   <function>sybase_pconnect</function>.
-  </para>
- </chapter>
+  <simpara>
+   La pulizia può essere implementata utilizzando i distruttori delle classi o
+   <function>register_shutdown_function</function>. Anche i proxy dedicati per il
+   pooling delle connessioni che includono questa operazione tra le loro funzionalità
+   possono essere presi in considerazione.
+  </simpara>
+ </simplesect>
+
+ <simplesect xml:id="persistent-connections.final-words">
+  <title>Considerazioni finali</title>
+  <simpara>
+   Dato il loro comportamento e i potenziali svantaggi descritti sopra, le connessioni
+   persistenti non dovrebbero essere utilizzate senza un'attenta valutazione. Non dovrebbero
+   essere utilizzate senza implementare modifiche aggiuntive all'applicazione e
+   un'attenta configurazione del server del database e del server web e/o di PHP-FPM.
+  </simpara>
+  <simpara>
+   Considerare soluzioni alternative come indagare e correggere le cause dei
+   costi di creazione delle connessioni (ad esempio, disabilitando le ricerche DNS inverse sul
+   server del database), o proxy dedicati per il pooling delle connessioni.
+  </simpara>
+  <simpara>
+   Per API web ad alto volume, considerare l'utilizzo di runtime alternativi o di application server
+   di lunga durata.
+  </simpara>
+ </simplesect>
+
+ <simplesect role="seealso" xml:id="persistent-connections.seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>ibase_pconnect</function></member>
+   <member><function>oci_pconnect</function></member>
+   <member><function>odbc_pconnect</function></member>
+   <member><function>pfsockopen</function></member>
+   <member><function>pg_connect</function></member>
+   <member><link linkend="mysqli.persistconns">MySQLi e Connessioni Persistenti</link></member>
+   <member><link linkend="pdo.connections">Gestione delle Connessioni PDO</link></member>
+  </simplelist>
+ </simplesect>
+</chapter>
 
 <!-- Keep this comment at the end of the file
 Local variables:

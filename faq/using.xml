@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 0a3a57fae02391db80baeba98c9a071dc2760889 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 7ab54091abc99257ad20ebe4d69f5981b2d22116 Maintainer: lacatoire Status: ready -->
 <chapter xml:id="faq.using" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Usare PHP</title>
   <titleabbrev>Usare PHP</titleabbrev>
 
   <para>
-   Questa sezione raccoglie molti errori comuni che potresti incontrare
-   mentre scrivi script PHP.
+   Questa sezione raccoglie molti errori comuni che si potrebbero incontrare
+   mentre si scrivono script PHP.
   </para>
 
   <qandaset>
 
    <qandaentry xml:id="faq.using.parameterorder">
-    <!-- TODO: Mention named arguments -->
     <question>
      <para>
       Non riesco a ricordare l'ordine dei parametri delle funzioni PHP, sono casuali?
@@ -29,6 +28,10 @@
       <link linkend="book.strings">funzioni String</link> sono il contrario,
       quindi "<emphasis>haystack, needle</emphasis>".
      </para>
+     <para>
+      A partire da PHP 8.0, gli <link linkend="functions.named-arguments">argomenti con nome</link>
+      consentono di passare gli argomenti per nome del parametro, rendendo l'ordine dei parametri meno rilevante.
+     </para>
     </answer>
    </qandaentry>
 
@@ -43,11 +46,11 @@
      <para>
       PHP offre molte <link linkend="language.variables.predefined">
       variabili predefinite</link>, come la superglobale <varname>$_POST</varname>.
-      Puoi iterare attraverso <varname>$_POST</varname>
+      È possibile iterare attraverso <varname>$_POST</varname>
       poiché è un array associativo di tutti i valori POSTati.  Per esempio,
-      iteriamo semplicemente con &foreach;,
-      controlliamo i valori <function>empty</function>,
-      e stampiamoli.
+      si può semplicemente iterare con &foreach;,
+      controllare i valori <function>empty</function>,
+      e stamparli.
       <programlisting role="php">
 <![CDATA[
 <?php
@@ -79,7 +82,6 @@ if (empty($empty)) {
    </qandaentry>
 
    <qandaentry xml:id="faq.using.addslashes">
-    <!-- TODO Probably should mention not doing this... -->
     <question>
      <para>
       Devo convertire tutti gli apici singoli (') in un backslash
@@ -89,14 +91,20 @@ if (empty($empty)) {
      </para>
     </question>
     <answer>
-     <para>
-      Supponendo che questo sia per un database, usa il meccanismo di escape che
-      viene fornito con il database. Per esempio, usa
+     <simpara>
+      Supponendo che questo sia per un database, usare il meccanismo di escape che
+      viene fornito con il database. Per esempio, usare
       <function>mysql_real_escape_string</function> con MySQL e
       <function>pg_escape_string</function> con PostgreSQL. Ci sono
       anche le funzioni generiche <function>addslashes</function> e
-      <function>stripslashes</function>, che sono più
+      <function>stripslashes</function> che sono più
       comuni con codice PHP più vecchio.
+     </simpara>
+     <para>
+      L'escape manuale dei valori è soggetto a errori e dipende dal contesto.
+      È preferibile usare API del database che supportano i prepared statement e
+      il binding dei parametri, invece di costruire query concatenando
+      stringhe con escape.
      </para>
     </answer>
    </qandaentry>
@@ -123,8 +131,8 @@ echo "myfunc($variable) = " . myfunc($variable);
     </question>
     <answer>
      <para>
-      Per poter usare i risultati della tua funzione in un'espressione (come
-      concatenarli con altre stringhe nell'esempio sopra), devi
+      Per poter usare i risultati della funzione in un'espressione (come
+      concatenarli con altre stringhe nell'esempio sopra), è necessario
       fare <function>return</function> del valore,
       non <function>echo</function>.
      </para>
@@ -150,14 +158,14 @@ echo "myfunc($variable) = " . myfunc($variable);
       In PHP, la fine di un blocco di codice è "?&gt;" o
       "?&gt;\n" (dove \n significa a capo). Quindi nell'esempio sopra,
       le frasi stampate saranno su una sola riga, perché PHP omette
-      gli a capo dopo la fine del blocco. Questo significa che devi
+      gli a capo dopo la fine del blocco. Questo significa che è necessario
       inserire un a capo extra dopo ogni blocco di codice PHP per farlo
       stampare un a capo.
      </para>
      <para>
       Perché PHP fa questo? Perché quando si formatta HTML normale, questo
-      di solito ti rende la vita più facile perché non vuoi quell'a capo,
-      ma dovresti creare righe estremamente lunghe o altrimenti rendere il
+      di solito rende la vita più facile perché non si vuole quell'a capo,
+      ma si dovrebbero creare righe estremamente lunghe o altrimenti rendere il
       sorgente della pagina illeggibile per ottenere quell'effetto.
      </para>
     </answer>
@@ -171,16 +179,16 @@ echo "myfunc($variable) = " . myfunc($variable);
      </para>
     </question>
     <answer>
-     <para>
+     <simpara>
       Le funzioni <function>header</function>, <function>setcookie</function>,
       e le <link linkend="ref.session">funzioni di sessione</link>
       devono aggiungere header al flusso di output ma gli header
       possono essere inviati solo prima di tutto il resto del contenuto. Non ci può essere nessun output
       prima di usare queste funzioni, output come HTML. La funzione
-      <function>headers_sent</function> controllerà se il tuo script ha già
-      inviato header e vedi anche le <link linkend="ref.outcontrol">funzioni di
+      <function>headers_sent</function> controllerà se lo script ha già
+      inviato header; vedere anche le <link linkend="ref.outcontrol">funzioni di
       Controllo dell'Output</link>.
-     </para>
+     </simpara>
     </answer>
    </qandaentry>
 
@@ -194,8 +202,8 @@ echo "myfunc($variable) = " . myfunc($variable);
     <answer>
      <para>
       La funzione <function>getallheaders</function> farà questo se
-      stai eseguendo PHP come modulo Apache. Quindi, il seguente pezzo
-      di codice ti mostrerà tutti gli header della richiesta:
+      si sta eseguendo PHP come modulo Apache. Quindi, il seguente pezzo
+      di codice mostrerà tutti gli header della richiesta:
       <programlisting role="php">
 <![CDATA[
 <?php
@@ -208,7 +216,7 @@ foreach ($headers as $name => $content) {
       </programlisting>
      </para>
      <para>
-      Vedi anche
+      Vedere anche
       <function>apache_lookup_uri</function>,
       <function>apache_response_headers</function>, e
       <function>fsockopen</function>
@@ -231,7 +239,7 @@ foreach ($headers as $name => $content) {
       alla pagina PHP, o avere un link alla pagina PHP. PHP
       riconoscerà quindi l'autenticazione correttamente.
       Questo non dovrebbe influenzare altri
-      server web NT. Per maggiori informazioni, vedi:
+      server web NT. Per maggiori informazioni, vedere:
       <link xlink:href="&url.iis;">&url.iis;</link> e la sezione del
       manuale su <link linkend="features.http-auth">Autenticazione HTTP
       </link>.
@@ -246,19 +254,19 @@ foreach ($headers as $name => $content) {
      </para>
     </question>
     <answer>
-     <para>
-      Devi cambiare i <literal>Go to Internet Information
-      Services</literal>. Localizza il tuo file PHP e vai alle sue proprietà.
-      Vai alla scheda <literal>Sicurezza File</literal>, <literal>Modifica -&lt;
+     <simpara>
+      È necessario andare in <literal>Internet Information
+      Services</literal>. Individuare il file PHP e andare nelle sue proprietà.
+      Andare alla scheda <literal>Sicurezza File</literal>, <literal>Modifica -&gt;
       Accesso anonimo e controllo autenticazione</literal>.
-     </para>
-     <para>
-      Puoi risolvere il problema sia deselezionando <literal>Accesso
+     </simpara>
+     <simpara>
+      È possibile risolvere il problema sia deselezionando <literal>Accesso
       Anonimo</literal> e lasciando selezionato <literal>Autenticazione Integrata
       Windows</literal>, oppure selezionando <literal>Accesso
-      Anonimo</literal> e modificando l'utente che potrebbe non avere i diritti
+      Anonimo</literal> e modificando l'utente, poiché potrebbe non avere i diritti
       di accesso.
-     </para>
+     </simpara>
     </answer>
    </qandaentry>
 
@@ -271,13 +279,13 @@ foreach ($headers as $name => $content) {
     </question>
     <answer>
      <para>
-      Per incorporare &lt;?xml direttamente nel tuo codice PHP, dovrai disattivare
+      Per incorporare &lt;?xml direttamente nel codice PHP, è necessario disattivare
       gli short tag avendo la direttiva PHP
       <link linkend="ini.short-open-tag">short_open_tags</link> impostata su
-      <literal>0</literal>. Non puoi impostare questa direttiva con
+      <literal>0</literal>. Non è possibile impostare questa direttiva con
       <function>ini_set</function>. Indipendentemente dal fatto che
       <link linkend="ini.short-open-tag">short_open_tags</link> sia attivo o
-      meno, puoi fare qualcosa come: <literal>&lt;?php echo '&lt;?xml'; ?&gt;</literal>.
+      meno, si può fare qualcosa come: <literal>&lt;?php echo '&lt;?xml'; ?&gt;</literal>.
       Il default per questa direttiva è <literal>On</literal>.
      </para>
     </answer>
@@ -285,22 +293,22 @@ foreach ($headers as $name => $content) {
 
    <qandaentry xml:id="faq.using.variables">
     <question>
-     <para>
+     <simpara>
       Dove posso trovare una lista completa delle variabili disponibili
       in PHP?
-     </para>
+     </simpara>
     </question>
     <answer>
-     <para>
-      Leggi la pagina del manuale sulle <link linkend="language.variables.predefined">
+     <simpara>
+      Leggere la pagina del manuale sulle <link linkend="language.variables.predefined">
       variabili predefinite</link> poiché include una lista parziale delle variabili
-      predefinite disponibili per il tuo script.  Una lista completa delle variabili
+      predefinite disponibili per lo script.  Una lista completa delle variabili
       disponibili (e molte più informazioni) può essere vista chiamando la
-      funzione <function>phpinfo</function>.  Assicurati di leggere la sezione
+      funzione <function>phpinfo</function>.  Assicurarsi di leggere la sezione
       del manuale su <link linkend="language.variables.external">variabili
       esterne a PHP</link> poiché descrive scenari comuni per
-      variabili esterne, come da un form HTML, un Cookie e l'URL.
-     </para>
+      variabili esterne, come quelle provenienti da un form HTML, un Cookie e l'URL.
+     </simpara>
     </answer>
    </qandaentry>
 
@@ -331,16 +339,16 @@ foreach ($headers as $name => $content) {
      </para>
     </question>
     <answer>
-     <para>
+     <simpara>
       Le opzioni disponibili sono K (per Kilobyte), M (per Megabyte) e G (per
       Gigabyte), e sono tutte case-insensitive.
-      Qualsiasi altra cosa assume byte. <literal>1M</literal> equivale a un Megabyte o
+      Qualsiasi altra cosa assume byte. <literal>1M</literal> equivale a un megabyte o
       <literal>1048576</literal> byte. <literal>1K</literal> equivale a un
-      Kilobyte o <literal>1024</literal> byte. Queste notazioni abbreviate possono
+      kilobyte o <literal>1024</literal> byte. Queste notazioni abbreviate possono
       essere usate in &php.ini; e nella funzione <function>ini_set</function>.
-      Nota che il valore numerico viene convertito in <type>int</type>;
+      Si noti che il valore numerico viene convertito in <type>int</type>;
       per esempio, <literal>0.5M</literal> è interpretato come <literal>0</literal>.
-     </para>
+     </simpara>
      <note>
       <title>kilobyte rispetto a kibibyte</title>
       <para>

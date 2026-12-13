@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c1f37a6c270aadbbb3da56a3973ffd62197adf2b Maintainer: pastore Status: ready -->
+<refentry xml:id="domxpath.query" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>DOMXPath::query</refname>
+  <refpurpose>
+   Valuta l'espressione XPath fornita
+  </refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="DOMXPath">
+   <modifier>public</modifier> <type>mixed</type><methodname>DOMXPath::query</methodname>
+   <methodparam><type>string</type><parameter>expression</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>DOMNode</type><type>null</type></type><parameter>contextNode</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>bool</type><parameter>registerNodeNS</parameter><initializer>&true;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Esegue l'espressione XPath <parameter>expression</parameter> fornita.
+  </para>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>expression</parameter></term>
+     <listitem>
+      <para>
+       L'espressione XPath da eseguire.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>contextNode</parameter></term>
+     <listitem>
+      <para>
+       È possibile specificare il parametro opzionale <parameter>contextNode</parameter> per
+       eseguire query XPath relative. Per impostazione predefinita, le query sono relative
+       all'elemento radice.
+      </para>
+     </listitem>
+    </varlistentry>
+    &dom.parameters.register_node_ns;
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un <classname>DOMNodeList</classname> contenente tutti i nodi che corrispondono
+   all'espressione XPath <parameter>expression</parameter> fornita. Qualsiasi espressione che
+   non restituisce nodi restituirà un
+   <classname>DOMNodeList</classname> vuoto.
+  </para>
+  <para>
+   Se l'espressione <parameter>expression</parameter> è malformata o il
+   <parameter>contextNode</parameter> non è valido,
+   <methodname>DOMXPath::query</methodname> restituisce &false;.
+  </para>
+ </refsect1>
+ <refsect1 role="errors" xml:id="domxpath.query..errors">
+  &reftitle.errors;
+  <simpara>
+   I seguenti errori sono possibili quando si utilizza un'espressione che invoca
+   callback PHP.
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>Error</exceptionname> se
+     viene invocata una callback PHP ma non è stata registrata alcuna callback,
+     o se la callback indicata non è stata registrata.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>TypeError</exceptionname> se
+     viene utilizzata la sintassi <literal>php:function</literal> e il nome del gestore
+     non è una stringa.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>Error</exceptionname> se
+     una callback ha restituito un oggetto non DOM.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Recupero di tutti i libri in inglese</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$doc = new DOMDocument;
+
+// Non si vuole avere a che fare con gli spazi bianchi
+$doc->preserveWhiteSpace = false;
+
+$doc->load('examples/book-docbook.xml');
+
+$xpath = new DOMXPath($doc);
+
+// Si parte dall'elemento radice
+$query = '//book/chapter/para/informaltable/tgroup/tbody/row/entry[. = "en"]';
+
+$entries = $xpath->query($query);
+
+foreach ($entries as $entry) {
+    echo "Trovato {$entry->previousSibling->previousSibling->nodeValue}," .
+         " di {$entry->previousSibling->nodeValue}\n";
+}
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Trovato The Grapes of Wrath, di John Steinbeck
+Trovato The Pearl, di John Steinbeck
+]]>
+    </screen>
+    <para>
+     È possibile utilizzare anche il parametro <parameter>contextNode</parameter> per abbreviare
+     l'espressione:
+    </para>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$doc = new DOMDocument;
+$doc->preserveWhiteSpace = false;
+
+$doc->load('examples/book-docbook.xml');
+
+$xpath = new DOMXPath($doc);
+
+$tbody = $doc->getElementsByTagName('tbody')->item(0);
+
+// la query è relativa al nodo tbody
+$query = 'row/entry[. = "en"]';
+
+$entries = $xpath->query($query, $tbody);
+
+foreach ($entries as $entry) {
+    echo "Trovato {$entry->previousSibling->previousSibling->nodeValue}," .
+         " di {$entry->previousSibling->nodeValue}\n";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>DOMXPath::evaluate</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

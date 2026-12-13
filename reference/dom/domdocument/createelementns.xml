@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 7d5c74c9a561dc63be999694ee65195bef1550a0 Maintainer: pastore Status: ready -->
+<refentry xml:id="domdocument.createelementns" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>DOMDocument::createElementNS</refname>
+  <refpurpose>
+   Crea un nuovo nodo elemento con un namespace associato
+  </refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="DOMDocument">
+   <modifier>public</modifier> <type class="union"><type>DOMElement</type><type>false</type></type><methodname>DOMDocument::createElementNS</methodname>
+   <methodparam><type class="union"><type>string</type><type>null</type></type><parameter>namespace</parameter></methodparam>
+   <methodparam><type>string</type><parameter>qualifiedName</parameter></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>value</parameter><initializer>""</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione crea un nuovo nodo elemento con un namespace associato.
+   &dom.node.inserted;
+  </para>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>namespace</parameter></term>
+     <listitem>
+      <para>
+       L'URI del namespace.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>qualifiedName</parameter></term>
+     <listitem>
+      <para>
+       Il nome qualificato dell'elemento, nella forma <literal>prefix:tagname</literal>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>value</parameter></term>
+     <listitem>
+      <para>
+       Il valore dell'elemento. Per impostazione predefinita, verrà creato un elemento vuoto.
+       È anche possibile impostare il valore in seguito con <link linkend="domnode.props.nodevalue">DOMElement::$nodeValue</link>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Il nuovo <classname>DOMElement</classname> o &false; se si è verificato un errore.
+  </para>
+ </refsect1>
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Può lanciare una <exceptionname>DOMException</exceptionname> con i
+   seguenti codici di errore:
+  </simpara>
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><constant>DOM_INVALID_CHARACTER_ERR</constant></term>
+     <listitem>
+      <para>
+       Sollevato se <parameter>qualifiedName</parameter> contiene un carattere non valido.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><constant>DOM_NAMESPACE_ERR</constant></term>
+     <listitem>
+      <para>
+       Sollevato se <parameter>qualifiedName</parameter> è un nome qualificato
+       malformato.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Creazione di un nuovo elemento e suo inserimento come radice</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$dom = new DOMDocument('1.0', 'utf-8');
+
+$element = $dom->createElementNS('http://www.example.com/XFoo', 'xfoo:test', 'Questo è l\'elemento radice!');
+
+// Inserisce il nuovo elemento come radice (figlio del documento)
+$dom->appendChild($element);
+
+echo $dom->saveXML();
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen role="xml">
+<![CDATA[
+<?xml version="1.0" encoding="utf-8"?>
+<xfoo:test xmlns:xfoo="http://www.example.com/XFoo">Questo è l'elemento radice!</xfoo:test>
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Esempio di prefisso del namespace</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$doc  = new DOMDocument('1.0', 'utf-8');
+$doc->formatOutput = true;
+$root = $doc->createElementNS('http://www.w3.org/2005/Atom', 'element');
+$doc->appendChild($root);
+$root->setAttributeNS('http://www.w3.org/2000/xmlns/' ,'xmlns:g', 'http://base.google.com/ns/1.0');
+$item = $doc->createElementNS('http://base.google.com/ns/1.0', 'g:item_type', 'house');
+$root->appendChild($item);
+
+echo $doc->saveXML(), "\n";
+
+echo $item->namespaceURI, "\n"; // Visualizza: http://base.google.com/ns/1.0
+echo $item->prefix, "\n";       // Visualizza: g
+echo $item->localName, "\n";    // Visualizza: item_type
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen role="xml">
+<![CDATA[
+<?xml version="1.0" encoding="utf-8"?>
+<element xmlns="http://www.w3.org/2005/Atom" xmlns:g="http://base.google.com/ns/1.0">
+  <g:item_type>house</g:item_type>
+</element>
+
+http://base.google.com/ns/1.0
+g
+item_type
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>DOMNode::appendChild</methodname></member>
+    <member><methodname>DOMDocument::createAttribute</methodname></member>
+    <member><methodname>DOMDocument::createAttributeNS</methodname></member>
+    <member><methodname>DOMDocument::createCDATASection</methodname></member>
+    <member><methodname>DOMDocument::createComment</methodname></member>
+    <member><methodname>DOMDocument::createDocumentFragment</methodname></member>
+    <member><methodname>DOMDocument::createElement</methodname></member>
+    <member><methodname>DOMDocument::createEntityReference</methodname></member>
+    <member><methodname>DOMDocument::createProcessingInstruction</methodname></member>
+    <member><methodname>DOMDocument::createTextNode</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

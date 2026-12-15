@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 9dced3f1c003674afe3342b51e8ca23fde0dddb0 Maintainer: pastore Status: ready -->
+<refentry xml:id="function.imagebmp" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>imagebmp</refname>
+  <refpurpose>Invia un'immagine BMP al browser o a un file</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>bool</type><methodname>imagebmp</methodname>
+   <methodparam><type>GdImage</type><parameter>image</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>resource</type><type>string</type><type>null</type></type><parameter>file</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>bool</type><parameter>compressed</parameter><initializer>&true;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Invia in output o salva una versione BMP dell'<parameter>image</parameter> indicata.
+  </para>
+  <para>
+   La profondità di bit del BMP viene scelta in base a <parameter>image</parameter>;
+   non può essere specificata:
+   <itemizedlist>
+    <listitem>
+     <simpara>
+      Un'immagine truecolor viene salvata con 32 bit per pixel, incluso il suo canale
+      alfa, se almeno uno dei suoi pixel non è completamente opaco, e con 24
+      bit per pixel in caso contrario.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Un'immagine a tavolozza viene salvata con 1 bit per pixel se la sua tavolozza ha al massimo
+      2 colori, con 4 bit per pixel se ne ha al massimo 16 e con 8
+      bit per pixel in caso contrario. Il numero di colori nella tavolozza è
+      quello restituito da <function>imagecolorstotal</function>.
+     </simpara>
+    </listitem>
+   </itemizedlist>
+  </para>
+  <note>
+   <simpara>
+    Questo vale per la libreria GD inclusa a partire da PHP 8.6.0. Le versioni precedenti
+    della libreria GD, compresa quella inclusa prima di PHP 8.6.0, salvano
+    le immagini truecolor con 24 bit per pixel, senza il loro canale alfa, e
+    le immagini a tavolozza con 8 bit per pixel.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    &gd.image.description;
+    <varlistentry>
+     <term><parameter>file</parameter></term>
+     <listitem>
+      <para>&gd.image.path;</para>
+      <note>
+       <para>
+        &null; non è valido se l'argomento <parameter>compressed</parameter> non
+        viene utilizzato.
+       </para>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>compressed</parameter></term>
+     <listitem>
+      <para>
+       Indica se comprimere il BMP con la codifica run-length (RLE) o meno.
+      </para>
+      <simpara>
+       Solo i BMP con 4 o 8 bit per pixel possono essere compressi; per le altre profondità
+       di bit, questo parametro viene ignorato.
+      </simpara>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.success;
+  </para>
+  &gd.return.trueonerror;
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       La libreria GD inclusa ora salva le immagini truecolor non completamente
+       opache con 32 bit per pixel e le immagini a tavolozza con 1, 4 o 8 bit
+       per pixel, a seconda del numero di colori nella loro tavolozza.
+       In precedenza, le immagini truecolor venivano sempre salvate con 24 bit per pixel
+       e le immagini a tavolozza con 8 bit per pixel.
+      </entry>
+     </row>
+     &gd.changelog.image-param;
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Il tipo di <parameter>compressed</parameter> ora è &boolean;; in precedenza era &integer;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Salvare un file BMP</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Crea un'immagine vuota e aggiunge del testo
+$im = imagecreatetruecolor(120, 20);
+$text_color = imagecolorallocate($im, 233, 14, 91);
+
+imagestring($im, 1, 5, 5,  'BMP con PHP', $text_color);
+
+// Salva l'immagine
+imagebmp($im, 'php.bmp');
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <example>
+   <title>Salvare un BMP a 1 bit</title>
+   <simpara>
+    A partire da PHP 8.6.0, con la libreria GD inclusa, un'immagine convertita in una
+    tavolozza di 2 colori viene salvata con 1 bit per pixel, come richiesto da
+    dispositivi come le stampanti termiche.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$im = imagecreatetruecolor(120, 40);
+imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
+imagestring($im, 5, 10, 12, 'Total: 9.99', imagecolorallocate($im, 0, 0, 0));
+
+// Riduce l'immagine a 2 colori, usando il dithering
+imagetruecolortopalette($im, true, 2);
+
+imagebmp($im, 'receipt.bmp');
+?>
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

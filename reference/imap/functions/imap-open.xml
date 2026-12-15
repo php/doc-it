@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: pastore Status: ready -->
+<refentry xml:id="function.imap-open" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>imap_open</refname>
+  <refpurpose>Apre uno stream <acronym>IMAP</acronym> verso una casella di posta</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>IMAP\Connection</type><type>false</type></type><methodname>imap_open</methodname>
+   <methodparam><type>string</type><parameter>mailbox</parameter></methodparam>
+   <methodparam><type>string</type><parameter>user</parameter></methodparam>
+   <methodparam><type>string</type><parameter>password</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>flags</parameter><initializer>0</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>retries</parameter><initializer>0</initializer></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter>options</parameter><initializer>[]</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Apre uno stream <acronym>IMAP</acronym> verso una <parameter>mailbox</parameter>.
+  </para>
+  <para>
+   Questa funzione può essere utilizzata anche per aprire stream verso server <acronym>POP3</acronym> e
+   <acronym>NNTP</acronym>, ma alcune funzioni e funzionalità sono disponibili
+   solo sui server <acronym>IMAP</acronym>.
+  </para>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>mailbox</parameter></term>
+     <listitem>
+      <para>
+       Il nome di una casella di posta è composto da un server e da un percorso della casella di posta su tale server.
+       Il nome speciale <literal>INBOX</literal> indica la casella di posta
+       personale dell'utente corrente. I nomi delle caselle di posta che contengono caratteri internazionali
+       oltre a quelli dello spazio ASCII stampabile devono essere codificati con
+       <function>imap_utf7_encode</function>.
+      </para>
+      &imap.mailboxname.insecure;
+      <para>
+       La parte del server, racchiusa tra '{' e '}', è composta dal nome
+       o dall'indirizzo IP del server, da una porta facoltativa (preceduta da ':') e da una
+       specifica del protocollo facoltativa (preceduta da '/').
+      </para>
+      <para>
+       La parte del server è obbligatoria in tutti i parametri
+       della casella di posta.
+      </para>
+      <para>
+       Tutti i nomi che iniziano con <literal>{</literal> sono nomi remoti e sono
+       nella forma <literal>"{" remote_system_name [":" port] [flags] "}"
+       [mailbox_name]</literal>, dove:
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          <literal>remote_system_name</literal> - nome di dominio Internet o
+          indirizzo IP tra parentesi quadre del server.
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <literal>port</literal> - numero di porta TCP facoltativo; il valore predefinito è la
+          porta predefinita per quel servizio
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <literal>flags</literal> - flag facoltativi, vedere la tabella seguente.
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <literal>mailbox_name</literal> - nome della casella di posta remota; il valore predefinito è INBOX
+         </simpara>
+        </listitem>
+       </itemizedlist>
+      </para>
+      <para>
+       <table>
+        <title>Flag facoltativi per i nomi</title>
+        <tgroup cols="2">
+         <thead>
+          <row>
+           <entry>Flag</entry>
+           <entry>Descrizione</entry>
+          </row>
+         </thead>
+         <tbody>
+          <row>
+           <entry><literal>/service=</literal><emphasis>service</emphasis></entry>
+           <entry>servizio di accesso alla casella di posta; il valore predefinito è "imap"</entry>
+          </row>
+          <row>
+           <entry><literal>/user=</literal><emphasis>user</emphasis></entry>
+           <entry>nome utente remoto per l'accesso al server</entry>
+          </row>
+          <row>
+           <entry><literal>/authuser=</literal><emphasis>user</emphasis></entry>
+           <entry>utente di autenticazione remoto; se specificato, è il nome utente
+            di cui viene usata la password (ad es. amministratore)</entry>
+          </row>
+          <row>
+           <entry><literal>/anonymous</literal></entry>
+           <entry>accesso remoto come utente anonimo</entry>
+          </row>
+          <row>
+           <entry><literal>/debug</literal></entry>
+           <entry>registra la telemetria del protocollo nel log di debug dell'applicazione</entry>
+          </row>
+          <row>
+           <entry><literal>/secure</literal></entry>
+           <entry>non trasmette una password in chiaro attraverso la rete</entry>
+          </row>
+          <row>
+           <entry><literal>/imap</literal>, <literal>/imap2</literal>,
+            <literal>/imap2bis</literal>, <literal>/imap4</literal>,
+            <literal>/imap4rev1</literal></entry>
+           <entry>equivalente a <literal>/service=imap</literal></entry>
+          </row>
+          <row>
+           <entry><literal>/pop3</literal></entry>
+           <entry>equivalente a <literal>/service=pop3</literal></entry>
+          </row>
+          <row>
+           <entry><literal>/nntp</literal></entry>
+           <entry>equivalente a <literal>/service=nntp</literal></entry>
+          </row>
+          <row>
+           <entry><literal>/norsh</literal></entry>
+           <entry>non usa rsh o ssh per stabilire una sessione IMAP
+            preautenticata</entry>
+          </row>
+          <row>
+           <entry><literal>/ssl</literal></entry>
+           <entry>usa il <literal>Secure Socket Layer</literal> per cifrare la sessione</entry>
+          </row>
+          <row>
+           <entry><literal>/validate-cert</literal></entry>
+           <entry>convalida i certificati del server TLS/SSL (comportamento
+            predefinito)</entry>
+          </row>
+          <row>
+           <entry><literal>/novalidate-cert</literal></entry>
+           <entry>non convalida i certificati del server TLS/SSL; necessario se
+            il server usa certificati autofirmati</entry>
+          </row>
+          <row>
+           <entry><literal>/tls</literal></entry>
+           <entry>forza l'uso di <literal>start-TLS</literal> per cifrare la sessione e rifiuta
+            la connessione ai server che non lo supportano</entry>
+          </row>
+          <row>
+           <entry><literal>/notls</literal></entry>
+           <entry>non esegue <literal>start-TLS</literal> per cifrare la sessione, nemmeno con i server
+            che lo supportano</entry>
+          </row>
+          <row>
+           <entry><literal>/readonly</literal></entry>
+           <entry>richiede l'apertura della casella di posta in sola lettura (solo IMAP; ignorato su NNTP, e
+            genera un errore con SMTP e POP3)</entry>
+          </row>
+         </tbody>
+        </tgroup>
+       </table>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>user</parameter></term>
+     <listitem>
+      <para>
+       Il nome utente
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>password</parameter></term>
+     <listitem>
+      <para>
+       La password associata all'<parameter>user</parameter>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>flags</parameter></term>
+     <listitem>
+      <para>
+       I <parameter>flags</parameter> sono una maschera di bit con uno o più dei
+       seguenti valori:
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          <constant>OP_READONLY</constant> - Apre la casella di posta in sola lettura
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_ANONYMOUS</constant> - Non usa né aggiorna un file
+          <filename>.newsrc</filename> per le news (solo NNTP)
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_HALFOPEN</constant> - Per i nomi <acronym>IMAP</acronym>
+          e <acronym>NNTP</acronym>, apre una connessione ma
+          non apre una casella di posta.
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>CL_EXPUNGE</constant> - Esegue automaticamente l'expunge della casella di posta alla sua chiusura
+          (vedere anche <function>imap_delete</function> e
+          <function>imap_expunge</function>)
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_DEBUG</constant> - Esegue il debug delle negoziazioni del protocollo
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_SHORTCACHE</constant> - Caching breve (solo <literal>elt</literal>)
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_SILENT</constant> - Non propaga gli eventi (uso interno)
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_PROTOTYPE</constant> - Restituisce il prototipo del driver
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          <constant>OP_SECURE</constant> - Non esegue l'autenticazione non sicura
+         </simpara>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>retries</parameter></term>
+     <listitem>
+      <para>
+       Numero massimo di tentativi di connessione
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>options</parameter></term>
+     <listitem>
+      <para>
+       Parametri di connessione; le seguenti chiavi (stringa) possono essere usate
+       per impostare uno o più parametri di connessione:
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          <literal>DISABLE_AUTHENTICATOR</literal> - Disabilita le proprietà di autenticazione
+         </simpara>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un'istanza di <classname>IMAP\Connection</classname> in caso di successo&return.falseforfailure;.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.1.0</entry>
+      <entry>
+       Ora viene restituita un'istanza di <classname>IMAP\Connection</classname>;
+       in precedenza, veniva restituita una &resource;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Usi diversi di <function>imap_open</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Per connettersi a un server IMAP in esecuzione sulla porta 143 della macchina locale,
+// procedere come segue:
+$mbox = imap_open("{localhost:143}INBOX", "user_id", "password");
+
+// Per connettersi a un server POP3 sulla porta 110 del server locale, usare:
+$mbox = imap_open ("{localhost:110/pop3}INBOX", "user_id", "password");
+
+// Per connettersi a un server IMAP o POP3 SSL, aggiungere /ssl dopo la specifica
+// del protocollo:
+$mbox = imap_open ("{localhost:993/imap/ssl}INBOX", "user_id", "password");
+
+// Per connettersi a un server IMAP o POP3 SSL con un certificato autofirmato,
+// aggiungere /ssl/novalidate-cert dopo la specifica del protocollo:
+$mbox = imap_open ("{localhost:995/pop3/ssl/novalidate-cert}", "user_id", "password");
+
+// Per connettersi a un server NNTP sulla porta 119 del server locale, usare:
+$nntp = imap_open ("{localhost:119/nntp}comp.test", "", "");
+// Per connettersi a un server remoto, sostituire "localhost" con il nome o
+// l'indirizzo IP del server a cui ci si vuole connettere.
+?>
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>Esempio di <function>imap_open</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$mbox = imap_open("{imap.example.org:143}", "username", "password");
+
+echo "<h1>Caselle di posta</h1>\n";
+$folders = imap_list($mbox, "{imap.example.org:143}", "*");
+
+if ($folders == false) {
+    echo "Chiamata non riuscita<br />\n";
+} else {
+    foreach ($folders as $val) {
+        echo $val . "<br />\n";
+    }
+}
+
+echo "<h1>Header in INBOX</h1>\n";
+$headers = imap_headers($mbox);
+
+if ($headers == false) {
+    echo "Chiamata non riuscita<br />\n";
+} else {
+    foreach ($headers as $val) {
+        echo $val . "<br />\n";
+    }
+}
+
+imap_close($mbox);
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>imap_close</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

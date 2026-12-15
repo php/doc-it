@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 34892f82742329af7e7b4b22be6ad21418fd9768 Maintainer: pastore Status: ready -->
+<refentry xml:id="function.imap-getmailboxes" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>imap_getmailboxes</refname>
+  <refpurpose>Legge l'elenco delle caselle di posta, restituendo informazioni dettagliate su ciascuna</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>array</type><type>false</type></type><methodname>imap_getmailboxes</methodname>
+   <methodparam><type>IMAP\Connection</type><parameter>imap</parameter></methodparam>
+   <methodparam><type>string</type><parameter>reference</parameter></methodparam>
+   <methodparam><type>string</type><parameter>pattern</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Ottiene informazioni sulle caselle di posta.
+  </para>
+ </refsect1>
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    &imap.imap-parameter.imap;
+    <varlistentry>
+     <term><parameter>reference</parameter></term>
+     <listitem>
+      <para>
+       <parameter>reference</parameter> dovrebbe normalmente essere solo la specifica
+       del server, come descritto in <function>imap_open</function>
+      </para>
+      &imap.mailboxname.insecure;
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>pattern</parameter></term>
+     <listitem>
+      &imap.pattern;
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un array di oggetti contenenti informazioni sulle caselle di posta. Ogni
+   oggetto ha gli attributi <parameter>name</parameter>, che indica
+   il nome completo della casella di posta; <parameter>delimiter</parameter>,
+   che è il delimitatore di gerarchia per la parte della gerarchia
+   in cui si trova questa casella di posta; e
+   <parameter>attributes</parameter>. <parameter>Attributes</parameter>
+   è una maschera di bit che può essere confrontata con:
+   <itemizedlist>
+    <listitem>
+     <para>
+      <constant>LATT_NOINFERIORS</constant> - Questa casella di posta non contiene, e non può contenere, alcun
+      "figlio" (non ci sono caselle di posta al di sotto di questa). Chiamare
+      <function>imap_createmailbox</function> su questa casella di posta non funzionerà.
+     </para>
+    </listitem>
+   <listitem>
+     <para>
+      <constant>LATT_NOSELECT</constant> - Questo è solo un contenitore,
+      non una casella di posta: non è possibile aprirlo.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <constant>LATT_MARKED</constant> - Questa casella di posta è contrassegnata. Ciò significa che potrebbe
+      contenere nuovi messaggi dall'ultima volta che è stata controllata. Non fornito da tutti i server
+      IMAP.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <constant>LATT_UNMARKED</constant> - Questa casella di posta non è contrassegnata, non contiene nuovi
+      messaggi. Se viene fornito <constant>MARKED</constant> o <constant>UNMARKED</constant>,
+      si può presumere che il server IMAP supporti questa funzionalità per questa casella di posta.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <constant>LATT_REFERRAL</constant> - Questo contenitore ha un riferimento a una casella di posta remota.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <constant>LATT_HASCHILDREN</constant> - Questa casella di posta ha sottocartelle selezionabili.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <constant>LATT_HASNOCHILDREN</constant> - Questa casella di posta non ha sottocartelle selezionabili.
+     </para>
+    </listitem>
+   </itemizedlist>
+   La funzione restituisce &false; in caso di fallimento.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     &imap.changelog.imap-param;
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+ 
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>imap_getmailboxes</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$mbox = imap_open("{imap.example.org}", "username", "password", OP_HALFOPEN)
+      or die("can't connect: " . imap_last_error());
+
+$list = imap_getmailboxes($mbox, "{imap.example.org}", "*");
+if (is_array($list)) {
+    foreach ($list as $key => $val) {
+        echo "($key) ";
+        echo imap_utf7_decode($val->name) . ",";
+        echo "'" . $val->delimiter . "',";
+        echo $val->attributes . "<br />\n";
+    }
+} else {
+    echo "imap_getmailboxes non riuscita: " . imap_last_error() . "\n";
+}
+
+imap_close($mbox);
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>imap_getsubscribed</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

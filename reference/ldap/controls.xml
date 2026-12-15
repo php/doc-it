@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: b37727abaf0e731a05c516fd85b44e86f4bf5c75 Maintainer: pastore Status: ready -->
+
+<chapter xml:id="ldap.controls" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Controlli LDAP</title>
+ <para>
+   I controlli sono oggetti speciali che possono essere inviati insieme a una
+   richiesta LDAP per modificare il comportamento del server LDAP durante l'esecuzione
+   della richiesta. Il server può anche inviare dei controlli
+   insieme alla risposta per fornire ulteriori informazioni, di solito
+   per rispondere a un oggetto di controllo della richiesta.
+  <note>
+   <para>
+    Non tutti i controlli sono supportati da tutti i server LDAP. Per sapere quali controlli
+    supporta un server, occorre interrogare il root DSE leggendo un
+    dn vuoto con il filtro (objectClass=*).
+   </para>
+   <example>
+    <title>Verifica del supporto per il controllo dei risultati paginati</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+// $ds è un identificatore di collegamento valido per un directory server
+
+$result = ldap_read($ds, '', '(objectClass=*)', ['supportedControl']);
+if (!in_array(LDAP_CONTROL_PAGEDRESULTS, ldap_get_entries($ds, $result)[0]['supportedcontrol'])) {
+  die("Questo server non supporta il controllo dei risultati paginati");
+}
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </note>
+ </para>
+
+ <para>
+   A partire da PHP 7.3, si possono inviare controlli con la richiesta in tutte
+   le funzioni di richiesta usando il parametro <parameter>controls</parameter>. Quando esiste una versione
+   ext di una funzione, conviene usarla se si vuole
+   accedere all'oggetto risposta completo ed essere in grado di analizzarne
+   i controlli di risposta con <function>ldap_parse_result</function>.
+ </para>
+
+ <para>
+   <parameter>controls</parameter> deve essere un array contenente un array per ogni controllo da inviare,
+   con le seguenti chiavi:
+   <variablelist>
+    <varlistentry>
+     <term>
+      oid
+      (<type>string</type>)
+     </term>
+     <listitem>
+      <simpara>
+       L'OID del controllo. A questo scopo si dovrebbero usare le costanti che iniziano con
+       LDAP_CONTROL_. Si veda <link linkend="ldap.constants">Costanti LDAP</link>.
+      </simpara>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term>
+      iscritical
+      (<type>bool</type>)
+     </term>
+     <listitem>
+      <simpara>
+       Se un controllo è indicato come critico, la richiesta fallirà se il
+       controllo non è supportato dal server, o se non è possibile
+       applicarlo. Si noti che alcuni controlli dovrebbero essere sempre indicati come critici,
+       come specificato nella RFC che li introduce. Il valore predefinito è &false;.
+      </simpara>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term>
+      value
+      (<type>mixed</type>)
+     </term>
+     <listitem>
+      <simpara>
+       Se applicabile, il valore del controllo. Si veda più avanti per maggiori informazioni.
+      </simpara>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+
+ </para>
+
+ <para>
+   La maggior parte dei valori dei controlli viene inviata al server con codifica BER.
+   Si può codificare il valore in BER da sé, oppure si può
+   passare un array con le chiavi corrette, in modo che la codifica venga eseguita
+   automaticamente.
+   I controlli supportati che si possono passare come array sono:
+  <itemizedlist>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PAGEDRESULTS</constant>
+     Le chiavi previste sono [size] e [cookie]
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_ASSERT</constant>
+     La chiave prevista è filter
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_VALUESRETURNFILTER</constant>
+     La chiave prevista è filter
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PRE_READ</constant>
+     La chiave prevista è attrs
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_POST_READ</constant>
+     La chiave prevista è attrs
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_SORTREQUEST</constant>
+     Si aspetta un array di array con le chiavi attr, [oid], [reverse].
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_VLVREQUEST</constant>
+     Le chiavi previste sono before, after, attrvalue|(offset, count), [context]
+    </para>
+   </listitem>
+  </itemizedlist>
+ </para>
+
+ <para>
+   I seguenti controlli non richiedono alcun valore:
+  <itemizedlist>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PASSWORDPOLICYREQUEST</constant>
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_MANAGEDSAIT</constant>
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_DONTUSECOPY</constant>
+    </para>
+   </listitem>
+  </itemizedlist>
+ </para>
+
+ <para>
+   Il controllo <constant>LDAP_CONTROL_PROXY_AUTHZ</constant> è un caso particolare,
+   poiché il suo valore non deve essere codificato in BER, quindi si può
+   usare direttamente una stringa come valore.
+ </para>
+
+ <para>
+   Quando i controlli vengono analizzati da <function>ldap_parse_result</function>, i valori
+   vengono trasformati in un array, se supportato.
+   Questo è supportato per:
+  <itemizedlist>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PASSWORDPOLICYRESPONSE</constant>
+     Le chiavi sono expire, grace, [error]
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PAGEDRESULTS</constant>
+     Le chiavi sono size, cookie
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_PRE_READ</constant>
+     Le chiavi sono dn e i nomi degli attributi LDAP
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_POST_READ</constant>
+     Le chiavi sono dn e i nomi degli attributi LDAP
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_SORTRESPONSE</constant>
+     Le chiavi sono errcode, [attribute]
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <constant>LDAP_CONTROL_VLVRESPONSE</constant>
+     Le chiavi sono target, count, errcode, context
+    </para>
+   </listitem>
+  </itemizedlist>
+ </para>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

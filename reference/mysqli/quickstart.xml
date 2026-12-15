@@ -1,0 +1,1626 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 7bc994f41d0ea0fd26f6976f2717ceb6aa409de6 Maintainer: pastore Status: ready -->
+<chapter xml:id="mysqli.quickstart" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Guida rapida</title>
+ <para>
+  Questa guida rapida aiuterà a scegliere l'API MySQL di PHP e a prendere
+  familiarità con essa.
+ </para>
+ <para>
+  Questa guida rapida offre una panoramica dell'estensione mysqli. Vengono forniti
+  esempi di codice per tutti gli aspetti principali dell'API. I concetti di database vengono spiegati
+  nella misura necessaria a presentare i concetti specifici di MySQL.
+ </para>
+ <para>
+  Requisiti: familiarità con il linguaggio di programmazione PHP, con il linguaggio SQL
+  e una conoscenza di base del server MySQL.
+ </para>
+ <section xml:id="mysqli.quickstart.dual-interface">
+  <title>Doppia interfaccia procedurale e orientata agli oggetti</title>
+  <para>
+   L'estensione mysqli offre una doppia interfaccia. Supporta il paradigma di programmazione
+   procedurale e quello orientato agli oggetti.
+  </para>
+  <para>
+   Gli utenti che migrano dalla vecchia estensione mysql potrebbero preferire l'interfaccia
+   procedurale. L'interfaccia procedurale è simile a quella della vecchia estensione
+   mysql. In molti casi, i nomi delle funzioni differiscono solo per il prefisso.
+   Alcune funzioni di mysqli accettano un handle di connessione come primo argomento,
+   mentre le funzioni corrispondenti della vecchia interfaccia mysql lo accettano
+   come ultimo argomento opzionale.
+  </para>
+  <para>
+   <example>
+    <title>Migrazione semplice dalla vecchia estensione mysql</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$mysqli = mysqli_connect("example.com", "user", "password", "database");
+$result = mysqli_query($mysqli, "SELECT 'Non usare l\'estensione mysql deprecata per i nuovi sviluppi. ' AS _msg FROM DUAL");
+$row = mysqli_fetch_assoc($result);
+echo $row['_msg'];
+
+$mysql = mysql_connect("example.com", "user", "password");
+mysql_select_db("test");
+$result = mysql_query("SELECT 'Usare invece l\'estensione mysqli.' AS _msg FROM DUAL", $mysql);
+$row = mysql_fetch_assoc($result);
+echo $row['_msg'];
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Non usare l'estensione mysql deprecata per i nuovi sviluppi. Usare invece l'estensione mysqli.
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">L'interfaccia orientata agli oggetti</emphasis>
+  </para>
+  <para>
+   Oltre alla classica interfaccia procedurale, gli utenti possono scegliere di usare
+   l'interfaccia orientata agli oggetti. La documentazione è organizzata secondo
+   l'interfaccia orientata agli oggetti. L'interfaccia orientata agli oggetti mostra le funzioni
+   raggruppate in base al loro scopo, facilitando i primi passi. La sezione di riferimento
+   fornisce esempi per entrambe le varianti di sintassi.
+  </para>
+  <para>
+   Non ci sono differenze di prestazioni significative tra le due interfacce.
+   Gli utenti possono basare la propria scelta sulle preferenze personali.
+  </para>
+  <para>
+   <example>
+    <title>Interfaccia orientata agli oggetti e procedurale</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$mysqli = mysqli_connect("example.com", "user", "password", "database");
+
+$result = mysqli_query($mysqli, "SELECT 'Un mondo pieno di ' AS _msg FROM DUAL");
+$row = mysqli_fetch_assoc($result);
+echo $row['_msg'];
+
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$result = $mysqli->query("SELECT 'scelte per accontentare tutti.' AS _msg FROM DUAL");
+$row = $result->fetch_assoc();
+echo $row['_msg'];
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Un mondo pieno di scelte per accontentare tutti.
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   Per la guida rapida si usa l'interfaccia orientata agli oggetti perché la
+   sezione di riferimento è organizzata in questo modo.
+  </para>
+  <para>
+   <emphasis role="bold">Combinare gli stili</emphasis>
+  </para>
+  <para>
+   È possibile passare da uno stile all'altro in qualsiasi momento. Combinare entrambi gli stili
+   non è consigliato per motivi di chiarezza e di stile del codice.
+  </para>
+  <para>
+   <example>
+    <title>Cattivo stile di codifica</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$result = mysqli_query($mysqli, "SELECT 'Possibile ma di cattivo stile.' AS _msg FROM DUAL");
+
+if ($row = $result->fetch_assoc()) {
+    echo $row['_msg'];
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Possibile ma di cattivo stile.
+]]>
+    </screen>
+    </example>
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::__construct</methodname></member>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli_result::fetch_assoc</methodname></member>
+    <member><link linkend="mysqli.connect-errno">$mysqli::connect_errno</link></member>
+    <member><link linkend="mysqli.connect-error">$mysqli::connect_error</link></member>
+    <member><link linkend="mysqli.errno">$mysqli::errno</link></member>
+    <member><link linkend="mysqli.error">$mysqli::error</link></member>
+   </simplelist>
+  </para>
+ </section>
+ 
+ <section xml:id="mysqli.quickstart.connections">
+  <title>Connessioni</title>
+  <para>
+   Il server MySQL supporta l'uso di diversi livelli
+   di trasporto per le connessioni. Le connessioni usano TCP/IP, socket di dominio Unix o
+   named pipe di Windows.
+  </para>
+  <para>
+   Il nome host <literal>localhost</literal> ha un significato speciale.
+   È legato all'uso dei socket di dominio Unix.
+   Per aprire una connessione TCP/IP verso localhost, occorre usare <literal>127.0.0.1</literal>
+   invece del nome host <literal>localhost</literal>.
+  </para>
+  <para>
+   <example>
+    <title>Significato speciale di localhost</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$mysqli = new mysqli("localhost", "user", "password", "database");
+
+echo $mysqli->host_info . "\n";
+
+$mysqli = new mysqli("127.0.0.1", "user", "password", "database", 3306);
+
+echo $mysqli->host_info . "\n";
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Localhost via UNIX socket
+127.0.0.1 via TCP/IP
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Valori predefiniti dei parametri di connessione</emphasis>
+  </para>
+  <para>
+   A seconda della funzione di connessione usata, è possibile omettere
+   vari parametri. Se un parametro non viene fornito, l'estensione tenta di
+   usare i valori predefiniti impostati nel file di configurazione di PHP.
+  </para>
+  <para>
+   <example>
+    <title>Impostazione dei valori predefiniti</title>
+    <programlisting role="ini">
+<![CDATA[
+mysqli.default_host=192.168.2.27
+mysqli.default_user=root
+mysqli.default_pw=""
+mysqli.default_port=3306
+mysqli.default_socket=/tmp/mysql.sock
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   I valori dei parametri risultanti vengono poi passati alla libreria client
+   usata dall'estensione. Se la libreria client rileva parametri vuoti o non
+   impostati, potrebbe ricorrere ai valori predefiniti integrati nella libreria.
+  </para>
+  <para>
+   <emphasis role="bold">Valori predefiniti integrati nella libreria di connessione</emphasis>
+  </para>
+  <para>
+   Se il valore dell'host non è impostato o è vuoto, la libreria client
+   ricorre per impostazione predefinita a una connessione tramite socket Unix su <literal>localhost</literal>.
+   Se il socket non è impostato o è vuoto e viene richiesta una connessione tramite socket Unix,
+   si tenta una connessione al socket predefinito su
+   <literal>/tmp/mysql.sock</literal>.
+  </para>
+  <para>
+   Sui sistemi Windows, il nome host <literal>.</literal> viene interpretato
+   dalla libreria client come un tentativo di aprire una connessione basata su
+   named pipe di Windows. In questo caso il parametro socket viene interpretato come il nome
+   della pipe. Se non viene fornito o è vuoto, il socket (nome della pipe) assume il valore predefinito
+   <literal>\\.\pipe\MySQL</literal>.
+  </para>
+  <simpara>
+   Se non deve essere stabilita né una connessione basata su socket di dominio Unix né una basata su named pipe
+   di Windows e il valore del parametro port non è impostato, la libreria
+   userà per impostazione predefinita la porta <literal>3306</literal>.
+  </simpara>
+  <para>
+   La libreria <link linkend="mysqlnd.overview">mysqlnd</link> e la
+   MySQL Client Library (libmysqlclient) implementano la stessa logica per determinare i valori predefiniti.
+  </para>
+  <para>
+   <emphasis role="bold">Opzioni di connessione</emphasis>
+  </para>
+  <para>
+   Le opzioni di connessione sono disponibili, ad esempio, per impostare
+   comandi di inizializzazione da eseguire alla connessione, o per richiedere l'uso di
+   un determinato set di caratteri. Le opzioni di connessione devono essere impostate prima che venga stabilita
+   una connessione di rete.
+  </para>
+  <para>
+   Per impostare un'opzione di connessione, l'operazione di connessione deve essere
+   eseguita in tre passaggi: creazione di un handle di connessione con
+   <function>mysqli_init</function> o <methodname>mysqli::__construct</methodname>,
+   impostazione delle opzioni richieste con <methodname>mysqli::options</methodname>
+   e apertura della connessione di rete con <methodname>mysqli::real_connect</methodname>.
+  </para>
+  <para>
+   <emphasis role="bold">Pool di connessioni</emphasis>
+  </para>
+  <para>
+   L'estensione mysqli supporta le connessioni persistenti ai database, che
+   sono un tipo speciale di connessioni in pool. Per impostazione predefinita, ogni connessione
+   al database aperta da uno script viene chiusa esplicitamente dall'utente durante
+   l'esecuzione o rilasciata automaticamente al termine dello script. Una connessione
+   persistente no. Viene invece inserita in un pool per un successivo riutilizzo, se
+   viene aperta una connessione allo stesso server con lo stesso nome utente, password, socket, porta
+   e database predefinito. Il riutilizzo evita il sovraccarico della connessione.
+  </para>
+  <para>
+   Ogni processo PHP usa il proprio pool di connessioni mysqli.
+   A seconda del modello di distribuzione del server web, un processo PHP può servire
+   una o più richieste. Pertanto, una connessione in pool può essere usata
+   in seguito da uno o più script.
+  </para>
+  <para>
+   <emphasis role="bold">Connessione persistente</emphasis>
+  </para>
+  <para>
+   Se nel pool di connessioni non viene trovata una connessione persistente inutilizzata per una data combinazione di host, nome utente,
+   password, socket, porta e database predefinito,
+   mysqli apre una nuova connessione. L'uso delle connessioni persistenti può essere
+   abilitato e disabilitato con la direttiva PHP <link linkend="ini.mysqli.allow-persistent">mysqli.allow_persistent</link>.
+   Il numero totale di connessioni aperte da uno script può essere limitato con
+   <link linkend="ini.mysqli.max-links">mysqli.max_links</link>. Il numero massimo di connessioni persistenti
+   per processo PHP può essere limitato con <link linkend="ini.mysqli.max-persistent">mysqli.max_persistent</link>.
+   Si noti che il server web può generare molti processi PHP.
+  </para>
+  <simpara>
+   Una lamentela comune sulle connessioni persistenti è che il loro stato
+   non viene reimpostato prima del riutilizzo. Ad esempio, le transazioni aperte e non concluse non
+   vengono annullate automaticamente con un rollback. Inoltre, le modifiche alle autorizzazioni avvenute
+   nel tempo tra l'inserimento della connessione nel pool e il suo riutilizzo
+   non vengono recepite. Questo può essere visto come un effetto collaterale indesiderato. Al contrario,
+   il nome <literal>persistent</literal> può essere inteso come una promessa
+   che lo stato venga mantenuto.
+  </simpara>
+  <para>
+   L'estensione mysqli supporta entrambe le interpretazioni di una connessione persistente:
+   stato mantenuto e stato reimpostato prima del riutilizzo. Il comportamento predefinito è la reimpostazione.
+   Prima che una connessione persistente venga riutilizzata, l'estensione mysqli
+   chiama implicitamente <methodname>mysqli::change_user</methodname> per reimpostare lo stato. La
+   connessione persistente appare all'utente come se fosse stata appena aperta. Non
+   è visibile alcun residuo degli utilizzi precedenti.
+  </para>
+  <para>
+   La chiamata a <methodname>mysqli::change_user</methodname> è un'operazione costosa.
+   Per ottenere le migliori prestazioni, gli utenti potrebbero voler ricompilare l'estensione con
+   il flag di compilazione <constant>MYSQLI_NO_CHANGE_USER_ON_PCONNECT</constant> impostato.
+  </para>
+  <para>
+   È lasciata all'utente la scelta tra un comportamento sicuro e le migliori prestazioni.
+   Entrambi sono obiettivi di ottimizzazione validi. Per facilità d'uso, il comportamento sicuro è
+   stato reso predefinito a scapito delle massime prestazioni.
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::__construct</methodname></member>
+    <member><function>mysqli_init</function></member>
+    <member><methodname>mysqli::options</methodname></member>
+    <member><methodname>mysqli::real_connect</methodname></member>
+    <member><methodname>mysqli::change_user</methodname></member>
+    <member><link linkend="mysqli.get-host-info">$mysqli::host_info</link></member>
+    <member><link linkend="mysqli.configuration">Opzioni di configurazione di MySQLi</link></member>
+    <member><link linkend="features.persistent-connections">Connessioni Persistenti ai Database</link></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.statements">
+  <title>Esecuzione di statement</title>
+  <para>
+   Gli statement possono essere eseguiti con
+   <methodname>mysqli::query</methodname>, <methodname>mysqli::real_query</methodname>
+   e <methodname>mysqli::multi_query</methodname>.
+   La funzione <methodname>mysqli::query</methodname> è la più
+   comune e combina in un'unica chiamata l'esecuzione dello statement con il
+   recupero con buffer del suo result set, se presente.
+   Chiamare <methodname>mysqli::query</methodname> equivale a
+   chiamare <methodname>mysqli::real_query</methodname>
+   seguita da <methodname>mysqli::store_result</methodname>.
+  </para>
+  <para>
+   <example>
+    <title>Esecuzione di query</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Result set con buffer</emphasis>
+  </para>
+  <para>
+   Dopo l'esecuzione dello statement, i risultati possono essere recuperati tutti in una volta
+   o letti riga per riga dal server. Il buffering del result set lato client
+   consente al server di liberare il prima possibile le risorse associate ai
+   risultati dello statement. In generale, i client sono lenti
+   nel consumare i result set. Pertanto, si consiglia di usare result set
+   con buffer. <methodname>mysqli::query</methodname> combina l'esecuzione
+   dello statement e il buffering del result set.
+  </para>
+  <para>
+   Le applicazioni PHP possono navigare liberamente tra i risultati con buffer.
+   La navigazione è veloce perché i result set sono mantenuti nella memoria del client.
+   Si tenga presente che spesso è più facile scalare sul client che
+   scalare il server.
+  </para>
+  <para>
+   <example>
+    <title>Navigazione tra i risultati con buffer</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+$mysqli->query("INSERT INTO test(id) VALUES (1), (2), (3)");
+
+$result = $mysqli->query("SELECT id FROM test ORDER BY id ASC");
+
+echo "Ordine inverso...\n";
+for ($row_no = $result->num_rows - 1; $row_no >= 0; $row_no--) {
+    $result->data_seek($row_no);
+    $row = $result->fetch_assoc();
+    echo " id = " . $row['id'] . "\n";
+}
+
+echo "Ordine del result set...\n";
+foreach ($result as $row) {
+    echo " id = " . $row['id'] . "\n";
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Ordine inverso...
+ id = 3
+ id = 2
+ id = 1
+Ordine del result set...
+ id = 1
+ id = 2
+ id = 3
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Result set senza buffer</emphasis>
+  </para>
+  <para>
+   Se la memoria del client è una risorsa scarsa e non è necessario liberare
+   il prima possibile le risorse del server per mantenerne basso il carico,
+   si possono usare risultati senza buffer. Non è possibile scorrere i risultati senza buffer
+   prima che tutte le righe siano state lette.
+  </para>
+  <para>
+   <example>
+    <title>Navigazione tra i risultati senza buffer</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$mysqli->real_query("SELECT id FROM test ORDER BY id ASC");
+$result = $mysqli->use_result();
+
+echo "Ordine del result set...\n";
+foreach ($result as $row) {
+    echo " id = " . $row['id'] . "\n";
+}
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Tipi di dati dei valori del result set</emphasis>
+  </para>
+  <para>
+   Le funzioni <methodname>mysqli::query</methodname>, <methodname>mysqli::real_query</methodname>
+   e <methodname>mysqli::multi_query</methodname> vengono usate per eseguire
+   statement non preparati. A livello del MySQL Client Server Protocol,
+   per l'esecuzione degli statement vengono usati il comando <literal>COM_QUERY</literal>
+   e il protocollo testuale. Con il protocollo testuale, il server MySQL converte
+   tutti i dati di un result set in stringhe prima dell'invio. Questa conversione avviene
+   indipendentemente dal tipo di dati SQL della colonna del result set. Le librerie client mysql
+   ricevono tutti i valori delle colonne come stringhe. Non viene eseguito alcun ulteriore cast lato client
+   per riconvertire le colonne nei loro tipi nativi. Tutti i valori vengono invece
+   forniti come stringhe PHP.
+  </para>
+  <para>
+   <example>
+    <title>Il protocollo testuale restituisce stringhe per impostazione predefinita</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label CHAR(1))");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'a')");
+
+$result = $mysqli->query("SELECT id, label FROM test WHERE id = 1");
+$row = $result->fetch_assoc();
+
+printf("id = %s (%s)\n", $row['id'], gettype($row['id']));
+printf("label = %s (%s)\n", $row['label'], gettype($row['label']));
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+id = 1 (string)
+label = a (string)
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   È possibile riconvertire le colonne intere e float in numeri PHP impostando
+   l'opzione di connessione <constant>MYSQLI_OPT_INT_AND_FLOAT_NATIVE</constant>,
+   se si usa la libreria mysqlnd. Se impostata, la libreria mysqlnd
+   controlla i tipi di colonna nei metadati del result set e converte le colonne SQL numeriche
+   in numeri PHP, se l'intervallo di valori del tipo di dati PHP lo consente.
+   In questo modo, ad esempio, le colonne SQL INT vengono restituite come interi.
+  </para>
+  <para>
+   <example>
+    <title>Tipi di dati nativi con mysqlnd e l'opzione di connessione</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+$mysqli = new mysqli();
+$mysqli->options(MYSQLI_OPT_INT_AND_FLOAT_NATIVE, 1);
+$mysqli->real_connect("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label CHAR(1))");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'a')");
+
+$result = $mysqli->query("SELECT id, label FROM test WHERE id = 1");
+$row = $result->fetch_assoc();
+
+printf("id = %s (%s)\n", $row['id'], gettype($row['id']));
+printf("label = %s (%s)\n", $row['label'], gettype($row['label']));
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+id = 1 (integer)
+label = a (string)
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::__construct</methodname></member>
+    <member><methodname>mysqli::options</methodname></member>
+    <member><methodname>mysqli::real_connect</methodname></member>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli::multi_query</methodname></member>
+    <member><methodname>mysqli::use_result</methodname></member>
+    <member><methodname>mysqli::store_result</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.prepared-statements">
+  <title>Prepared statement</title>
+  <para>
+   Il database MySQL supporta i prepared statement. Un prepared statement
+   o statement parametrizzato viene usato per eseguire lo stesso statement
+   ripetutamente con elevata efficienza e per proteggersi dalle SQL injection.
+  </para>
+  <para>
+   <emphasis role="bold">Flusso di lavoro di base</emphasis>
+  </para>
+  <para>
+   L'esecuzione di un prepared statement si compone di due fasi:
+   preparazione ed esecuzione. Nella fase di preparazione viene inviato un modello di statement
+   al server di database. Il server esegue un controllo della sintassi e inizializza
+   risorse interne del server per un uso successivo.
+  </para>
+  <para>
+   Il server MySQL supporta l'uso di segnaposto anonimi e posizionali
+   con <literal>?</literal>.
+  </para>
+  <para>
+   Alla preparazione segue l'esecuzione. Durante l'esecuzione il client associa
+   i valori dei parametri e li invia al server. Il server esegue
+   lo statement con i valori associati usando le risorse interne create in precedenza.
+  </para>
+  <para>
+   <example>
+    <title>Prepared statement</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+
+/* Prepared statement, fase 1: preparazione */
+$stmt = $mysqli->prepare("INSERT INTO test(id, label) VALUES (?, ?)");
+
+/* Prepared statement, fase 2: associazione ed esecuzione */
+$id = 1;
+$label = 'PHP';
+$stmt->bind_param("is", $id, $label); // "is" significa che $id viene associato come intero e $label come stringa
+
+$stmt->execute();
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Esecuzione ripetuta</emphasis>
+  </para>
+  <para>
+   Un prepared statement può essere eseguito ripetutamente. A ogni esecuzione
+   il valore corrente della variabile associata viene valutato e inviato al server.
+   Lo statement non viene analizzato di nuovo. Il modello di statement non viene
+   trasferito di nuovo al server.
+  </para>
+  <para>
+   <example>
+    <title>INSERT preparato una volta, eseguito più volte</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+
+/* Prepared statement, fase 1: preparazione */
+$stmt = $mysqli->prepare("INSERT INTO test(id, label) VALUES (?, ?)");
+
+/* Prepared statement, fase 2: associazione ed esecuzione */
+$stmt->bind_param("is", $id, $label); // "is" significa che $id viene associato come intero e $label come stringa
+
+$data = [
+    1 => 'PHP',
+    2 => 'Java',
+    3 => 'C++'
+];
+foreach ($data as $id => $label) {
+    $stmt->execute();
+}
+
+$result = $mysqli->query('SELECT id, label FROM test');
+var_dump($result->fetch_all(MYSQLI_ASSOC));
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(3) {
+  [0]=>
+  array(2) {
+    ["id"]=>
+    string(1) "1"
+    ["label"]=>
+    string(3) "PHP"
+  }
+  [1]=>
+  array(2) {
+    ["id"]=>
+    string(1) "2"
+    ["label"]=>
+    string(4) "Java"
+  }
+  [2]=>
+  array(2) {
+    ["id"]=>
+    string(1) "3"
+    ["label"]=>
+    string(3) "C++"
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   Ogni prepared statement occupa risorse del server.
+   Gli statement dovrebbero essere chiusi esplicitamente subito dopo l'uso.
+   Se ciò non avviene esplicitamente, lo statement verrà chiuso quando
+   l'handle dello statement viene liberato da PHP.
+  </para>
+  <para>
+   Usare un prepared statement non è sempre il modo più efficiente
+   di eseguire uno statement. Un prepared statement eseguito una sola
+   volta causa più round-trip tra client e server rispetto a uno statement non preparato.
+   Per questo motivo, nell'esempio precedente la <literal>SELECT</literal> non viene eseguita come
+   prepared statement.
+  </para>
+  <para>
+   Si consideri inoltre l'uso della sintassi SQL multi-INSERT di MySQL per gli INSERT.
+   Nell'esempio, il multi-INSERT richiede meno round-trip tra
+   il server e il client rispetto al prepared statement mostrato sopra.
+  </para>
+  <para>	
+   <example>	
+    <title>Meno round-trip usando SQL multi-INSERT</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+
+$values = [1, 2, 3, 4];
+
+$stmt = $mysqli->prepare("INSERT INTO test(id) VALUES (?), (?), (?), (?)");
+$stmt->bind_param('iiii', ...$values);
+$stmt->execute();
+]]>
+    </programlisting>	
+   </example>	
+  </para>
+  <para>
+   <emphasis role="bold">Tipi di dati dei valori del result set</emphasis>
+  </para>
+  <para>
+   Il MySQL Client Server Protocol definisce un protocollo di trasferimento dei dati diverso
+   per i prepared statement e per gli statement non preparati. I prepared statement
+   usano il cosiddetto protocollo binario. Il server MySQL invia i dati del result
+   set "così come sono" in formato binario. I risultati non vengono serializzati in
+   stringhe prima dell'invio. Le librerie client ricevono dati binari e tentano di convertire i valori nei
+   tipi di dati PHP appropriati. Ad esempio, i risultati di una colonna SQL
+   <literal>INT</literal> verranno forniti come variabili PHP intere.
+  </para>
+  <para>
+   <example>
+    <title>Tipi di dati nativi</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'PHP')");
+
+$stmt = $mysqli->prepare("SELECT id, label FROM test WHERE id = 1");
+$stmt->execute();
+$result = $stmt->get_result();
+$row = $result->fetch_assoc();
+
+printf("id = %s (%s)\n", $row['id'], gettype($row['id']));
+printf("label = %s (%s)\n", $row['label'], gettype($row['label']));
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+id = 1 (integer)
+label = PHP (string)
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   Questo comportamento è diverso da quello degli statement non preparati. Per impostazione predefinita,
+   gli statement non preparati restituiscono tutti i risultati come stringhe.
+   Questo comportamento predefinito può essere modificato con un'opzione di connessione.
+   Se si usa l'opzione di connessione, non ci sono differenze.
+  </para>
+  <para>
+   <emphasis role="bold">Recupero dei risultati tramite variabili associate</emphasis>
+  </para>
+  <para>
+   I risultati dei prepared statement possono essere recuperati
+   associando variabili di output oppure richiedendo un oggetto <classname>mysqli_result</classname>.
+  </para>
+  <para>
+   Le variabili di output devono essere associate dopo l'esecuzione dello statement.
+   Occorre associare una variabile per ogni colonna del result set dello statement.
+  </para>
+  <para>
+   <example>
+    <title>Associazione delle variabili di output</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'PHP')");
+
+$stmt = $mysqli->prepare("SELECT id, label FROM test WHERE id = 1");
+$stmt->execute();
+
+$stmt->bind_result($out_id, $out_label);
+
+while ($stmt->fetch()) {
+    printf("id = %s (%s), label = %s (%s)\n", $out_id, gettype($out_id), $out_label, gettype($out_label));
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+id = 1 (integer), label = PHP (string)
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   I prepared statement restituiscono per impostazione predefinita result set senza buffer.
+   I risultati dello statement non vengono recuperati e trasferiti implicitamente
+   dal server al client per il buffering lato client. Il result set
+   occupa risorse del server finché tutti i risultati non sono stati recuperati dal client.
+   Si consiglia quindi di consumare i risultati tempestivamente. Se un client non recupera tutti
+   i risultati o chiude lo statement prima di aver recuperato tutti i dati,
+   i dati devono essere recuperati implicitamente da <literal>mysqli</literal>.
+  </para>
+  <para>
+   È anche possibile mettere in buffer i risultati di un prepared statement
+   usando <methodname>mysqli_stmt::store_result</methodname>.
+  </para>
+  <para>
+   <emphasis role="bold">Recupero dei risultati tramite l'interfaccia mysqli_result</emphasis>
+  </para>
+  <para>
+   Invece di usare risultati associati, i risultati possono essere recuperati anche tramite
+   l'interfaccia mysqli_result. <methodname>mysqli_stmt::get_result</methodname>
+   restituisce un result set con buffer.
+  </para>
+  <para>
+   <example>
+    <title>Uso di mysqli_result per recuperare i risultati</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'PHP')");
+
+$stmt = $mysqli->prepare("SELECT id, label FROM test WHERE id = 1");
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+var_dump($result->fetch_all(MYSQLI_ASSOC));
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(1) {
+  [0]=>
+  array(2) {
+    ["id"]=>
+    int(1)
+    ["label"]=>
+    string(3) "PHP"
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   L'uso dell'interfaccia <classname>mysqli_result</classname> offre l'ulteriore vantaggio di
+   una navigazione flessibile del result set lato client.
+  </para>
+  <para>
+   <example>
+    <title>Result set con buffer per una lettura flessibile</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Statement non preparato */
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT, label TEXT)");
+$mysqli->query("INSERT INTO test(id, label) VALUES (1, 'PHP'), (2, 'Java'), (3, 'C++')");
+
+$stmt = $mysqli->prepare("SELECT id, label FROM test");
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+for ($row_no = $result->num_rows - 1; $row_no >= 0; $row_no--) {
+    $result->data_seek($row_no);
+    var_dump($result->fetch_assoc());
+}
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(2) {
+  ["id"]=>
+  int(3)
+  ["label"]=>
+  string(3) "C++"
+}
+array(2) {
+  ["id"]=>
+  int(2)
+  ["label"]=>
+  string(4) "Java"
+}
+array(2) {
+  ["id"]=>
+  int(1)
+  ["label"]=>
+  string(3) "PHP"
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Escape e SQL injection</emphasis>
+  </para>
+  <para>
+   Le variabili associate vengono inviate al server separatamente dalla query e quindi
+   non possono interferire con essa. Il server usa questi valori direttamente al momento
+   dell'esecuzione, dopo che il modello di statement è stato analizzato. I parametri associati non
+   richiedono l'escape, poiché non vengono mai sostituiti direttamente nella stringa
+   della query. Occorre fornire al server un'indicazione sul tipo della variabile
+   associata, per creare una conversione appropriata.
+   Si veda la funzione <methodname>mysqli_stmt::bind_param</methodname> per ulteriori
+   informazioni.
+  </para>
+  <para>
+   Tale separazione è talvolta considerata l'unica funzionalità di sicurezza per
+   prevenire le SQL injection, ma lo stesso grado di sicurezza può essere raggiunto con
+   statement non preparati, se tutti i valori sono formattati correttamente. Va
+   notato che una formattazione corretta non equivale all'escape e richiede
+   più logica del semplice escape. Pertanto, i prepared statement sono semplicemente un approccio più
+   comodo e meno soggetto a errori per questo aspetto della sicurezza dei database.
+  </para>
+  <para>
+   <emphasis role="bold">Emulazione dei prepared statement lato client</emphasis>
+  </para>
+  <simpara>
+   L'API non include il supporto per l'emulazione dei prepared statement lato client.
+  </simpara>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::__construct</methodname></member>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli::prepare</methodname></member>
+    <member><methodname>mysqli_stmt::prepare</methodname></member>
+    <member><methodname>mysqli_stmt::execute</methodname></member>
+    <member><methodname>mysqli_stmt::bind_param</methodname></member>
+    <member><methodname>mysqli_stmt::bind_result</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.stored-procedures">
+  <title>Stored procedure</title>
+  <para>
+   Il database MySQL supporta le stored procedure. Una stored procedure è una
+   subroutine memorizzata nel catalogo del database. Le applicazioni possono chiamare ed
+   eseguire la stored procedure. Per eseguire una stored procedure si usa
+   l'istruzione SQL <literal>CALL</literal>.
+  </para>
+  <para>
+   <emphasis role="bold">Parametri</emphasis>
+  </para>
+  <para>
+   Le stored procedure possono avere parametri <literal>IN</literal>,
+   <literal>INOUT</literal> e <literal>OUT</literal>,
+   a seconda della versione di MySQL. L'interfaccia mysqli non ha una nozione
+   particolare per i diversi tipi di parametri.
+  </para>
+  <para>
+   <emphasis role="bold">Parametri IN</emphasis>
+  </para>
+  <para>
+   I parametri di input vengono forniti con l'istruzione <literal>CALL</literal>.
+   Assicurarsi che i valori siano sottoposti correttamente a escape.
+  </para>
+  <para>
+   <example>
+    <title>Chiamata di una stored procedure</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+
+$mysqli->query("DROP PROCEDURE IF EXISTS p");
+$mysqli->query("CREATE PROCEDURE p(IN id_val INT) BEGIN INSERT INTO test(id) VALUES(id_val); END;");
+
+$mysqli->query("CALL p(1)");
+
+$result = $mysqli->query("SELECT id FROM test");
+
+var_dump($result->fetch_assoc());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(1) {
+  ["id"]=>
+  string(1) "1"
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Parametri INOUT/OUT</emphasis>
+  </para>
+  <para>
+   Ai valori dei parametri <literal>INOUT</literal>/<literal>OUT</literal>
+   si accede tramite variabili di sessione.
+  </para>
+  <para>
+   <example>
+    <title>Uso delle variabili di sessione</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP PROCEDURE IF EXISTS p");
+$mysqli->query('CREATE PROCEDURE p(OUT msg VARCHAR(50)) BEGIN SELECT "Ciao!" INTO msg; END;');
+
+$mysqli->query("SET @msg = ''");
+$mysqli->query("CALL p(@msg)");
+
+$result = $mysqli->query("SELECT @msg as _p_out");
+
+$row = $result->fetch_assoc();
+echo $row['_p_out'];
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Ciao!
+]]>
+    </screen>
+   </example>
+  </para>
+  <simpara>
+   Gli sviluppatori di applicazioni e framework potrebbero fornire un'API più comoda
+   usando una combinazione di variabili di sessione e di ispezione del catalogo del database.
+   Si noti tuttavia il possibile impatto sulle prestazioni di una soluzione
+   personalizzata basata sull'ispezione del catalogo.
+  </simpara>
+  <para>
+   <emphasis role="bold">Gestione dei result set</emphasis>
+  </para>
+  <para>
+   Le stored procedure possono restituire result set. I result set restituiti da una
+   stored procedure non possono essere recuperati correttamente con <methodname>mysqli::query</methodname>.
+   La funzione <methodname>mysqli::query</methodname> combina l'esecuzione dello statement
+   e il recupero del primo result set in un result set con buffer, se presente.
+   Tuttavia, la stored procedure restituisce ulteriori result set nascosti
+   all'utente, che fanno sì che <methodname>mysqli::query</methodname> non riesca
+   a restituire i result set attesi dall'utente.
+  </para>
+  <para>
+   I result set restituiti da una stored procedure vengono recuperati con
+   <methodname>mysqli::real_query</methodname> o <methodname>mysqli::multi_query</methodname>.
+   Entrambe le funzioni consentono di recuperare un numero qualsiasi di result set restituiti da
+   uno statement, come <literal>CALL</literal>. Non recuperare tutti i
+   result set restituiti da una stored procedure causa un errore.
+  </para>
+  <para>
+   <example>
+    <title>Recupero dei risultati dalle stored procedure</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+$mysqli->query("INSERT INTO test(id) VALUES (1), (2), (3)");
+
+$mysqli->query("DROP PROCEDURE IF EXISTS p");
+$mysqli->query('CREATE PROCEDURE p() READS SQL DATA BEGIN SELECT id FROM test; SELECT id + 1 FROM test; END;');
+
+$mysqli->multi_query("CALL p()");
+
+do {
+    if ($result = $mysqli->store_result()) {
+        printf("---\n");
+        var_dump($result->fetch_all());
+        $result->free();
+    }
+} while ($mysqli->next_result());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+---
+array(3) {
+  [0]=>
+  array(1) {
+    [0]=>
+    string(1) "1"
+  }
+  [1]=>
+  array(1) {
+    [0]=>
+    string(1) "2"
+  }
+  [2]=>
+  array(1) {
+    [0]=>
+    string(1) "3"
+  }
+}
+---
+array(3) {
+  [0]=>
+  array(1) {
+    [0]=>
+    string(1) "2"
+  }
+  [1]=>
+  array(1) {
+    [0]=>
+    string(1) "3"
+  }
+  [2]=>
+  array(1) {
+    [0]=>
+    string(1) "4"
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Uso dei prepared statement</emphasis>
+  </para>
+  <para>
+   Non è necessaria alcuna gestione particolare quando si usa l'interfaccia dei prepared
+   statement per recuperare i risultati dalla stessa stored procedure vista sopra.
+   Le interfacce dei prepared statement e degli statement non preparati sono simili.
+   Si noti che non tutte le versioni del server MYSQL potrebbero supportare
+   la preparazione dell'istruzione SQL <literal>CALL</literal>.
+  </para>
+  <para>
+   <example>
+    <title>Stored procedure e prepared statement</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+$mysqli->query("INSERT INTO test(id) VALUES (1), (2), (3)");
+
+$mysqli->query("DROP PROCEDURE IF EXISTS p");
+$mysqli->query('CREATE PROCEDURE p() READS SQL DATA BEGIN SELECT id FROM test; SELECT id + 1 FROM test; END;');
+
+$stmt = $mysqli->prepare("CALL p()");
+
+$stmt->execute();
+
+do {
+    if ($result = $stmt->get_result()) {
+        printf("---\n");
+        var_dump($result->fetch_all());
+        $result->free();
+    }
+} while ($stmt->next_result());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+---
+array(3) {
+  [0]=>
+  array(1) {
+    [0]=>
+    int(1)
+  }
+  [1]=>
+  array(1) {
+    [0]=>
+    int(2)
+  }
+  [2]=>
+  array(1) {
+    [0]=>
+    int(3)
+  }
+}
+---
+array(3) {
+  [0]=>
+  array(1) {
+    [0]=>
+    int(2)
+  }
+  [1]=>
+  array(1) {
+    [0]=>
+    int(3)
+  }
+  [2]=>
+  array(1) {
+    [0]=>
+    int(4)
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   Naturalmente, è supportato anche l'uso dell'API di bind per il recupero.
+  </para>
+  <para>
+   <example>
+    <title>Stored procedure e prepared statement con l'API di bind</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+$mysqli->query("INSERT INTO test(id) VALUES (1), (2), (3)");
+
+$mysqli->query("DROP PROCEDURE IF EXISTS p");
+$mysqli->query('CREATE PROCEDURE p() READS SQL DATA BEGIN SELECT id FROM test; SELECT id + 1 FROM test; END;');
+
+$stmt = $mysqli->prepare("CALL p()");
+
+$stmt->execute();
+
+do {
+    if ($stmt->store_result()) {
+        $stmt->bind_result($id_out);
+        while ($stmt->fetch()) {
+            echo "id = $id_out\n";
+        }
+    }
+} while ($stmt->next_result());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+id = 1
+id = 2
+id = 3
+id = 2
+id = 3
+id = 4
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli::multi_query</methodname></member>
+    <member><methodname>mysqli::next_result</methodname></member>
+    <member><methodname>mysqli::more_results</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.multiple-statement">
+  <title>Statement multipli</title>
+  <para>
+   MySQL consente facoltativamente di avere più statement in un'unica stringa di statement,
+   ma ciò richiede una gestione particolare.
+  </para>
+  <para>
+   Gli statement multipli, o query multiple, devono essere eseguiti
+   con <methodname>mysqli::multi_query</methodname>. I singoli statement
+   della stringa di statement sono separati da punto e virgola.
+   Poi, occorre recuperare tutti i result set restituiti dagli statement eseguiti.
+  </para>
+  <para>
+   Il server MySQL consente di avere, in uno statement multiplo, sia statement che restituiscono result set
+   sia statement che non restituiscono result set.
+  </para>
+  <para>
+   <example>
+    <title>Statement multipli</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$mysqli->query("DROP TABLE IF EXISTS test");
+$mysqli->query("CREATE TABLE test(id INT)");
+
+$sql = "SELECT COUNT(*) AS _num FROM test;
+        INSERT INTO test(id) VALUES (1); 
+        SELECT COUNT(*) AS _num FROM test; ";
+
+$mysqli->multi_query($sql);
+
+do {
+    if ($result = $mysqli->store_result()) {
+        var_dump($result->fetch_all(MYSQLI_ASSOC));
+        $result->free();
+    }
+} while ($mysqli->next_result());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(1) {
+  [0]=>
+  array(1) {
+    ["_num"]=>
+    string(1) "0"
+  }
+}
+array(1) {
+  [0]=>
+  array(1) {
+    ["_num"]=>
+    string(1) "1"
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Considerazioni sulla sicurezza</emphasis>
+  </para>
+  <para>
+   Le funzioni dell'API <methodname>mysqli::query</methodname> e
+   <methodname>mysqli::real_query</methodname> non impostano un flag di connessione necessario
+   per attivare le query multiple nel server. Per gli statement multipli si usa una chiamata API
+   aggiuntiva, per ridurre i danni di attacchi accidentali di SQL
+   injection. Un malintenzionato potrebbe tentare di aggiungere statement come
+   <literal>; DROP DATABASE mysql</literal> o <literal>; SELECT SLEEP(999)</literal>.
+   Se il malintenzionato riesce ad aggiungere SQL alla stringa di statement ma
+   <methodname>mysqli::multi_query</methodname> non viene usata, il server non
+   eseguirà lo statement SQL iniettato e dannoso.
+  </para>
+  <para>
+   <example>
+    <title>SQL injection</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+$result = $mysqli->query("SELECT 1; DROP TABLE mysql.user");
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+PHP Fatal error:  Uncaught mysqli_sql_exception: You have an error in your SQL syntax; 
+check the manual that corresponds to your MySQL server version for the right syntax to 
+use near 'DROP TABLE mysql.user' at line 1
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Prepared statement</emphasis>
+  </para>
+  <para>
+   L'uso degli statement multipli con i prepared statement non è supportato.
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli::multi_query</methodname></member>
+    <member><methodname>mysqli::next_result</methodname></member>
+    <member><methodname>mysqli::more_results</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.transactions">
+  <title>Supporto dell'API per le transazioni</title>
+  <para>
+   Il server MySQL supporta le transazioni a seconda dello storage engine usato.
+   A partire da MySQL 5.5, lo storage engine predefinito è InnoDB.
+   InnoDB offre il supporto completo alle transazioni ACID.
+  </para>
+  <para>
+   Le transazioni possono essere controllate tramite SQL o tramite chiamate API.
+   Si consiglia di usare le chiamate API per abilitare e disabilitare la
+   modalità <literal>autocommit</literal> e per eseguire il commit e il rollback delle transazioni.
+  </para>
+  <para>
+   <example>
+    <title>Impostazione della modalità <literal>autocommit</literal> con SQL e tramite l'API</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+/* Consigliato: usare l'API per controllare le impostazioni transazionali */
+$mysqli->autocommit(false);
+
+/* Non verrà monitorato e riconosciuto dal plugin di replica e di bilanciamento del carico */
+$mysqli->query('SET AUTOCOMMIT = 0');
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   I pacchetti di funzionalità opzionali, come il plugin di replica e di bilanciamento del carico,
+   possono monitorare facilmente le chiamate API. Il plugin di replica offre un bilanciamento del carico
+   consapevole delle transazioni, se le transazioni sono controllate con chiamate API.
+   Il bilanciamento del carico consapevole delle transazioni non è disponibile se si usano statement SQL
+   per impostare la modalità <literal>autocommit</literal> o per eseguire il commit o il rollback di una transazione.
+  </para>
+  <para>
+   <example>
+    <title>Commit e rollback</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+$mysqli->autocommit(false);
+
+$mysqli->query("INSERT INTO test(id) VALUES (1)");
+$mysqli->rollback();
+
+$mysqli->query("INSERT INTO test(id) VALUES (2)");
+$mysqli->commit();
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Si noti che il server MySQL non può annullare tutti gli statement.
+   Alcuni statement causano un commit implicito.
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::autocommit</methodname></member>
+    <member><methodname>mysqli::begin_transaction</methodname></member>
+    <member><methodname>mysqli::commit</methodname></member>
+    <member><methodname>mysqli::rollback</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+
+ <section xml:id="mysqli.quickstart.metadata">
+  <title>Metadati</title>
+  <para>
+   Un result set MySQL contiene metadati. I metadati descrivono le colonne
+   presenti nel result set. Tutti i metadati inviati da MySQL sono accessibili
+   tramite l'interfaccia <literal>mysqli</literal>.
+   L'estensione apporta modifiche nulle o trascurabili alle
+   informazioni che riceve.
+   Le differenze tra le versioni del server MySQL non vengono uniformate.
+  </para>
+  <para>
+   Ai metadati si accede tramite l'interfaccia <classname>mysqli_result</classname>.
+  </para>
+  <para>
+   <example>
+    <title>Accesso ai metadati del result set</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$result = $mysqli->query("SELECT 1 AS _one, 'Ciao' AS _two FROM DUAL");
+var_dump($result->fetch_fields());
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(2) {
+  [0]=>
+  object(stdClass)#3 (13) {
+    ["name"]=>
+    string(4) "_one"
+    ["orgname"]=>
+    string(0) ""
+    ["table"]=>
+    string(0) ""
+    ["orgtable"]=>
+    string(0) ""
+    ["def"]=>
+    string(0) ""
+    ["db"]=>
+    string(0) ""
+    ["catalog"]=>
+    string(3) "def"
+    ["max_length"]=>
+    int(1)
+    ["length"]=>
+    int(1)
+    ["charsetnr"]=>
+    int(63)
+    ["flags"]=>
+    int(32897)
+    ["type"]=>
+    int(8)
+    ["decimals"]=>
+    int(0)
+  }
+  [1]=>
+  object(stdClass)#4 (13) {
+    ["name"]=>
+    string(4) "_two"
+    ["orgname"]=>
+    string(0) ""
+    ["table"]=>
+    string(0) ""
+    ["orgtable"]=>
+    string(0) ""
+    ["def"]=>
+    string(0) ""
+    ["db"]=>
+    string(0) ""
+    ["catalog"]=>
+    string(3) "def"
+    ["max_length"]=>
+    int(4)
+    ["length"]=>
+    int(4)
+    ["charsetnr"]=>
+    int(8)
+    ["flags"]=>
+    int(1)
+    ["type"]=>
+    int(253)
+    ["decimals"]=>
+    int(31)
+  }
+}
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Prepared statement</emphasis>
+  </para>
+  <para>
+   Ai metadati dei result set creati con i prepared statement si accede
+   allo stesso modo. Un handle <classname>mysqli_result</classname> adatto viene
+   restituito da <methodname>mysqli_stmt::result_metadata</methodname>.
+  </para>
+  <para>
+   <example>
+    <title>Metadati dei prepared statement</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("example.com", "user", "password", "database");
+
+$stmt = $mysqli->prepare("SELECT 1 AS _one, 'Ciao' AS _two FROM DUAL");
+$stmt->execute();
+$result = $stmt->result_metadata();
+var_dump($result->fetch_fields());
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <emphasis role="bold">Vedere anche</emphasis>
+  </para>
+  <para>
+   <simplelist>
+    <member><methodname>mysqli::query</methodname></member>
+    <member><methodname>mysqli_result::fetch_fields</methodname></member>
+   </simplelist>
+  </para>
+ </section>
+</chapter>

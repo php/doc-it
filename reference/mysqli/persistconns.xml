@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a714378ed87cdbdbde3b10ded183e8df7b243cb4 Maintainer: pastore Status: ready -->
+<chapter xml:id="mysqli.persistconns" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+
+ <title>L'estensione mysqli e le connessioni persistenti</title>
+
+ <para>
+  L'idea alla base delle connessioni persistenti è
+  che una connessione tra un processo client e un database possa essere
+  riutilizzata da un processo client, anziché essere creata e distrutta
+  più volte. Ciò riduce il sovraccarico dovuto alla creazione di nuove
+  connessioni ogni volta che ne serve una, poiché le connessioni inutilizzate vengono
+  messe in cache e sono pronte per essere riutilizzate.
+ </para>
+ 
+ <para>
+  A differenza dell'estensione mysql, mysqli non fornisce una funzione separata
+  per aprire connessioni persistenti. Per aprire una connessione persistente
+  occorre anteporre <literal>p:</literal> al nome host durante la connessione.
+ </para>
+
+ <para>
+  Il problema delle connessioni persistenti è che i client possono lasciarle in
+  stati imprevedibili. Ad esempio, potrebbe essere attivato un lock su una tabella
+  prima che un client termini inaspettatamente. Un nuovo processo client
+  che riutilizza questa connessione persistente otterrà la connessione
+  <quote>così com'è</quote>. Qualsiasi operazione di pulizia dovrebbe essere eseguita dal nuovo
+  processo client prima di poter fare buon uso della connessione
+  persistente, aumentando il carico di lavoro del programmatore.
+ </para>
+
+ <para>
+  La connessione persistente dell'estensione <literal>mysqli</literal>
+  fornisce però un codice integrato di gestione della pulizia. La pulizia eseguita
+  da <literal>mysqli</literal> comprende:
+ </para>
+
+ <itemizedlist>
+
+  <listitem>
+   <para>
+    Rollback delle transazioni attive
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Chiusura ed eliminazione delle tabelle temporanee
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Sblocco delle tabelle
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Reimpostazione delle variabili di sessione
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Chiusura dei prepared statement (avviene sempre con PHP)
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Chiusura degli handler
+   </para>
+  </listitem>
+
+  <listitem>
+   <para>
+    Rilascio dei lock acquisiti con <function>GET_LOCK</function>
+   </para>
+  </listitem>
+
+ </itemizedlist>
+
+ <para>
+  Ciò garantisce che le connessioni persistenti siano in uno stato pulito al
+  ritorno dal pool di connessioni, prima che il processo client le utilizzi.
+ </para>
+
+ <para>
+  L'estensione <literal>mysqli</literal> esegue questa pulizia
+  chiamando automaticamente la funzione della C-API
+  <literal>mysql_change_user()</literal>.
+ </para>
+
+ <para>
+  La funzionalità di pulizia automatica presenta tuttavia vantaggi e svantaggi.
+  Il vantaggio è che il programmatore non deve più preoccuparsi di
+  aggiungere codice di pulizia, poiché questo viene chiamato automaticamente. Tuttavia, lo
+  svantaggio è che il codice potrebbe <emphasis>potenzialmente</emphasis>
+  essere un po' più lento, poiché il codice che esegue la pulizia deve essere eseguito
+  ogni volta che una connessione viene restituita dal pool di connessioni.
+ </para>
+
+ <para>
+  È possibile disattivare il codice di pulizia automatica compilando
+  PHP con
+
+  <constant>MYSQLI_NO_CHANGE_USER_ON_PCONNECT</constant>
+
+  definita.
+ </para>
+
+ <note>
+  <para>
+   L'estensione <literal>mysqli</literal> supporta le connessioni
+   persistenti sia usando il MySQL Native Driver sia la MySQL Client
+   Library.
+  </para>
+ </note>
+
+</chapter>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

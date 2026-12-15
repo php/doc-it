@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 1cc1b815cd0a2a579fb79bc2ab0c1202574696bc Maintainer: pastore Status: ready -->
+<refentry xml:id="mysqli.use-result" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>mysqli::use_result</refname>
+  <refname>mysqli_use_result</refname>
+  <refpurpose>Avvia il recupero di un result set</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <methodsynopsis role="mysqli">
+   <modifier>public</modifier> <type class="union"><type>mysqli_result</type><type>false</type></type><methodname>mysqli::use_result</methodname>
+   <void/>
+  </methodsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <type class="union"><type>mysqli_result</type><type>false</type></type><methodname>mysqli_use_result</methodname>
+   <methodparam><type>mysqli</type><parameter>mysql</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Usata per avviare il recupero di un result set dall'ultima query
+   eseguita con la funzione <function>mysqli_real_query</function> sulla
+   connessione al database.
+  </para>
+  <para>
+   Questa funzione o la funzione <function>mysqli_store_result</function> deve
+   essere chiamata prima di poter recuperare i risultati di una query, e l'una o
+   l'altra deve essere chiamata per evitare che la query successiva su quella connessione al database
+   non riesca.
+  </para>
+  <note>
+   <simpara>
+    La funzione <function>mysqli_use_result</function> non trasferisce
+    l'intero result set dal database e quindi non può essere usata con funzioni
+    come <function>mysqli_data_seek</function> per spostarsi su una determinata
+    riga del set. Per usare questa funzionalità, il result set deve essere
+    memorizzato usando <function>mysqli_store_result</function>. Non si dovrebbe
+    usare <function>mysqli_use_result</function> se sul lato client viene svolta
+    molta elaborazione, poiché ciò impegnerebbe il server e
+    impedirebbe ad altri thread di aggiornare le tabelle da cui vengono
+    recuperati i dati.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  &no.function.parameters;
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un oggetto risultato senza buffer o &false; se si è verificato un errore.
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  &mysqli.conditionalexception;
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>mysqli::use_result</methodname></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+/* controlla la connessione */
+if (mysqli_connect_errno()) {
+    printf("Connessione non riuscita: %s\n", mysqli_connect_error());
+    exit();
+}
+
+$query  = "SELECT CURRENT_USER();";
+$query .= "SELECT Name FROM City ORDER BY ID LIMIT 20, 5";
+
+/* esegue la query multipla */
+if ($mysqli->multi_query($query)) {
+    do {
+        /* memorizza il primo result set */
+        if ($result = $mysqli->use_result()) {
+            while ($row = $result->fetch_row()) {
+                printf("%s\n", $row[0]);
+            }
+            $result->close();
+        }
+        /* stampa un divisore */
+        if ($mysqli->more_results()) {
+            printf("-----------------\n");
+        }
+    } while ($mysqli->next_result());
+}
+
+/* chiude la connessione */
+$mysqli->close();
+?>
+]]>
+   </programlisting>
+   <para>&style.procedural;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$link = mysqli_connect("localhost", "my_user", "my_password", "world");
+
+/* controlla la connessione */
+if (mysqli_connect_errno()) {
+    printf("Connessione non riuscita: %s\n", mysqli_connect_error());
+    exit();
+}
+
+$query  = "SELECT CURRENT_USER();";
+$query .= "SELECT Name FROM City ORDER BY ID LIMIT 20, 5";
+
+/* esegue la query multipla */
+if (mysqli_multi_query($link, $query)) {
+    do {
+        /* memorizza il primo result set */
+        if ($result = mysqli_use_result($link)) {
+            while ($row = mysqli_fetch_row($result)) {
+                printf("%s\n", $row[0]);
+            }
+            mysqli_free_result($result);
+        }
+        /* stampa un divisore */
+        if (mysqli_more_results($link)) {
+            printf("-----------------\n");
+        }
+    } while (mysqli_next_result($link));
+}
+
+/* chiude la connessione */
+mysqli_close($link);
+?>
+]]>
+  </programlisting>
+  &examples.outputs;
+  <screen>
+<![CDATA[
+my_user@localhost
+-----------------
+Amersfoort
+Maastricht
+Dordrecht
+Leiden
+Haarlemmermeer
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>mysqli_real_query</function></member>
+    <member><function>mysqli_store_result</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

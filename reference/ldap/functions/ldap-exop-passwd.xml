@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: pastore Status: ready -->
+<refentry xml:id="function.ldap-exop-passwd" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>ldap_exop_passwd</refname>
+  <refpurpose>Helper per l'operazione estesa PASSWD</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>string</type><type>bool</type></type><methodname>ldap_exop_passwd</methodname>
+   <methodparam><type>LDAP\Connection</type><parameter>ldap</parameter></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>user</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><modifier role="attribute">#[\SensitiveParameter]</modifier><type>string</type><parameter>old_password</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><modifier role="attribute">#[\SensitiveParameter]</modifier><type>string</type><parameter>new_password</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter role="reference">controls</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Esegue un'operazione estesa PASSWD.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>ldap</parameter></term>
+    <listitem>
+     <para>
+      &ldap.parameter.ldap;
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>user</parameter></term>
+    <listitem>
+     <para>
+       dn dell'utente di cui cambiare la password.
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>old_password</parameter></term>
+    <listitem>
+     <simpara>
+       La vecchia password di questo utente. Può essere omessa a seconda della configurazione del server.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>new_password</parameter></term>
+    <listitem>
+     <para>
+       La nuova password per questo utente. Può essere omessa o vuota per ottenere una password generata.
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>controls</parameter></term>
+    <listitem>
+     <para>
+       Se fornito, con la richiesta viene inviato un controllo di richiesta della password policy e questo viene
+       riempito con un array di <link linkend="ldap.controls">controlli LDAP</link>
+       restituiti con la richiesta.
+     </para>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+    Restituisce la password generata se <parameter>new_password</parameter> è vuoto o omesso.
+    Altrimenti restituisce &true; in caso di successo e &false; in caso di fallimento.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <para>
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      &ldap.changelog.ldap-object;
+      &ldap.changelog.controls-nullable;
+      <row>
+       <entry>7.3.0</entry>
+       <entry>
+        Aggiunto il supporto per <parameter>controls</parameter>
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Operazione estesa PASSWD</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$ds = ldap_connect("localhost");  // supponendo che il server LDAP sia su questo host
+
+if ($ds) {
+    // bind con il dn appropriato per avere accesso in aggiornamento
+    $bind = ldap_bind($ds, "cn=root, o=La Mia Azienda, c=US", "secret");
+    if (!$bind) {
+      echo "Impossibile eseguire il bind al server LDAP";
+      exit;
+    }
+
+    // usa l'EXOP PASSWD per cambiare la password dell'utente con una generata
+    $genpw = ldap_exop_passwd($ds, "cn=root, o=La Mia Azienda, c=US", "secret");
+    if ($genpw) {
+      // usa la password generata per il bind
+      $bind = ldap_bind($ds, "cn=root, o=La Mia Azienda, c=US", $genpw);
+    }
+
+    // reimposta la password a "secret"
+    ldap_exop_passwd($ds, "cn=root, o=La Mia Azienda, c=US", $genpw, "secret");
+
+    ldap_unbind($ds);
+} else {
+    echo "Impossibile connettersi al server LDAP";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>ldap_exop</function></member>
+    <member><function>ldap_parse_exop</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

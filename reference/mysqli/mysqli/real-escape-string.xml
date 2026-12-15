@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 01175bf92d73d885dc5a19793bc1d0c5d1a75bac Maintainer: pastore Status: ready -->
+<refentry xml:id="mysqli.real-escape-string" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>mysqli::real_escape_string</refname>
+  <refname>mysqli_real_escape_string</refname>
+  <refpurpose>Esegue l'escape dei caratteri speciali in una stringa da usare in uno statement SQL, tenendo conto del set di caratteri corrente della connessione</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <methodsynopsis role="mysqli">
+   <modifier>public</modifier> <type>string</type><methodname>mysqli::real_escape_string</methodname>
+   <methodparam><type>string</type><parameter>string</parameter></methodparam>
+  </methodsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <type>string</type><methodname>mysqli_real_escape_string</methodname>
+   <methodparam><type>mysqli</type><parameter>mysql</parameter></methodparam>
+   <methodparam><type>string</type><parameter>string</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione viene usata per creare una stringa SQL valida da usare in uno
+   statement SQL. La stringa data viene codificata per produrre una stringa SQL con escape,
+   tenendo conto del set di caratteri corrente della connessione.
+  </para>
+  <caution>
+   <title>Sicurezza: il set di caratteri predefinito</title>
+   <para>
+    Il set di caratteri deve essere impostato a livello di server o con
+    la funzione API <function>mysqli_set_charset</function> perché abbia effetto su
+    <function>mysqli_real_escape_string</function>. Si veda la sezione dei concetti
+    sui <link linkend="mysqlinfo.concepts.charset">set di caratteri</link> per
+    ulteriori informazioni.
+   </para>
+  </caution>
+  <warning>
+   <simpara>
+    Questa funzione non aggiunge virgolette attorno al risultato; devono essere aggiunte
+    dal chiamante. Se sulla connessione è abilitata la modalità SQL <literal>NO_BACKSLASH_ESCAPES</literal>,
+    viene sottoposta a escape solo la virgoletta singola
+    (<literal>'</literal>), quindi un valore posto tra virgolette doppie
+    (<literal>"</literal>) può terminare la stringa e consentire una SQL injection.
+    Usare invece i <link linkend="mysqli.quickstart.prepared-statements">prepared
+    statement</link>. Se ciò non è possibile, usare
+    <methodname>mysqli::quote_string</methodname>, che racchiude sempre il
+    risultato tra virgolette singole.
+   </simpara>
+  </warning>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    &mysqli.link.description;
+    <varlistentry>
+     <term><parameter>string</parameter></term>
+     <listitem>
+      <para>
+       La stringa da sottoporre a escape.
+      </para>
+      <simpara>
+       I caratteri codificati sono <literal>NUL (ASCII 0)</literal>,
+       <literal>\n</literal>, <literal>\r</literal>, <literal>\</literal>,
+       <literal>'</literal>, <literal>"</literal> e
+       <keycombo action='simul'><keycap>CTRL</keycap><keycap>Z</keycap></keycombo>.
+       Se sulla connessione è abilitata la modalità SQL <literal>NO_BACKSLASH_ESCAPES</literal>,
+       viene codificato solo <literal>'</literal>, raddoppiandolo.
+      </simpara>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce una stringa sottoposta a escape.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>mysqli::real_escape_string</methodname></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+$city = "'s-Hertogenbosch";
+
+/* questa query con $city sottoposta a escape funzionerà */
+$query = sprintf("SELECT CountryCode FROM City WHERE name='%s'",
+	$mysqli->real_escape_string($city));
+$result = $mysqli->query($query);
+printf("La select ha restituito %d righe.\n", $result->num_rows);
+
+/* questa query fallirà, perché $city non è stata sottoposta a escape */
+$query = sprintf("SELECT CountryCode FROM City WHERE name='%s'", $city);
+$result = $mysqli->query($query);
+]]>
+   </programlisting>
+   <para>&style.procedural;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$mysqli = mysqli_connect("localhost", "my_user", "my_password", "world");
+
+$city = "'s-Hertogenbosch";
+
+/* questa query con $city sottoposta a escape funzionerà */
+$query = sprintf("SELECT CountryCode FROM City WHERE name='%s'",
+	mysqli_real_escape_string($mysqli, $city));
+$result = mysqli_query($mysqli, $query);
+printf("La select ha restituito %d righe.\n", mysqli_num_rows($result));
+
+/* questa query fallirà, perché $city non è stata sottoposta a escape */
+$query = sprintf("SELECT CountryCode FROM City WHERE name='%s'", $city);
+$result = mysqli_query($mysqli, $query);
+]]>
+   </programlisting>
+   &examples.outputs.similar;
+   <screen>
+<![CDATA[
+La select ha restituito 1 righe.
+
+Fatal error: Uncaught mysqli_sql_exception: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 's-Hertogenbosch'' at line 1 in...
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>mysqli_set_charset</function></member>
+   <member><function>mysqli_quote_string</function></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

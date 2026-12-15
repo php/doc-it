@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 8dc5bef8981ffd33c8c51f7f33414fcf5c03767a Maintainer: pastore Status: ready -->
+<refentry xml:id="mysqli.kill" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>mysqli::kill</refname>
+  <refname>mysqli_kill</refname>
+  <refpurpose>Chiede al server di terminare un thread MySQL</refpurpose>
+ </refnamediv>
+
+ <refsynopsisdiv>
+  &warn.deprecated.function-8-4-0;
+ </refsynopsisdiv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <methodsynopsis role="mysqli">
+   <modifier role="attribute">#[\Deprecated(since: '8.4', message: 'use KILL CONNECTION/QUERY SQL statement instead')]</modifier>
+   <modifier>public</modifier> <type>bool</type><methodname>mysqli::kill</methodname>
+   <methodparam><type>int</type><parameter>process_id</parameter></methodparam>
+  </methodsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <modifier role="attribute">#[\Deprecated(since: '8.4', message: 'use KILL CONNECTION/QUERY SQL statement instead')]</modifier>
+   <type>bool</type><methodname>mysqli_kill</methodname>
+   <methodparam><type>mysqli</type><parameter>mysql</parameter></methodparam>
+   <methodparam><type>int</type><parameter>process_id</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Questa funzione viene usata per chiedere al server di terminare un thread MySQL specificato
+   dal parametro <parameter>process_id</parameter>. Questo valore deve essere
+   recuperato chiamando la funzione <function>mysqli_thread_id</function>.
+  </para>
+  <para>
+   Per interrompere una query in esecuzione si dovrebbe usare il comando SQL
+   <literal>KILL QUERY processid</literal>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    &mysqli.link.description;
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.success;
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  &mysqli.conditionalexception;
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       Sia <methodname>mysqli::kill</methodname> sia
+       <function>mysqli_kill</function> sono ora deprecati. Usare invece il
+       comando SQL <literal>KILL</literal>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>mysqli::kill</methodname></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+/* controlla la connessione */
+if (mysqli_connect_errno()) {
+    printf("Connessione non riuscita: %s\n", mysqli_connect_error());
+    exit();
+}
+
+/* determina l'id del nostro thread */
+$thread_id = $mysqli->thread_id;
+
+/* Termina la connessione */
+$mysqli->kill($thread_id);
+
+/* Questo dovrebbe produrre un errore */
+if (!$mysqli->query("CREATE TABLE myCity LIKE City")) {
+    printf("Errore: %s\n", $mysqli->error);
+    exit;
+}
+
+/* chiude la connessione */
+$mysqli->close();
+?>
+]]>
+   </programlisting>
+   <para>&style.procedural;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$link = mysqli_connect("localhost", "my_user", "my_password", "world");
+
+/* controlla la connessione */
+if (mysqli_connect_errno()) {
+    printf("Connessione non riuscita: %s\n", mysqli_connect_error());
+    exit();
+}
+
+/* determina l'id del nostro thread */
+$thread_id = mysqli_thread_id($link);
+
+/* Termina la connessione */
+mysqli_kill($link, $thread_id);
+
+/* Questo dovrebbe produrre un errore */
+if (!mysqli_query($link, "CREATE TABLE myCity LIKE City")) {
+    printf("Errore: %s\n", mysqli_error($link));
+    exit;
+}
+
+/* chiude la connessione */
+mysqli_close($link);
+?>
+]]>
+   </programlisting>
+   &examples.outputs;
+   <screen>
+<![CDATA[
+Errore: MySQL server has gone away
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>mysqli_thread_id</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 63b99082ef83eade08151f8cb528246fded81db9 Maintainer: pastore Status: ready -->
+<refentry xml:id="mysqli.autocommit" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>mysqli::autocommit</refname>
+  <refname>mysqli_autocommit</refname>
+  <refpurpose>Attiva o disattiva il commit automatico delle modifiche al database</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <para>&style.oop;</para>
+  <methodsynopsis role="mysqli">
+   <modifier>public</modifier> <type>bool</type><methodname>mysqli::autocommit</methodname>
+   <methodparam><type>bool</type><parameter>enable</parameter></methodparam>
+  </methodsynopsis>
+  <para>&style.procedural;</para>
+  <methodsynopsis>
+   <type>bool</type><methodname>mysqli_autocommit</methodname>
+   <methodparam><type>mysqli</type><parameter>mysql</parameter></methodparam>
+   <methodparam><type>bool</type><parameter>enable</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Attiva o disattiva la modalità di commit automatico sulle query per la connessione al database.
+  </para>
+  <para>
+   Per determinare lo stato corrente dell'autocommit, usare il comando SQL
+   <literal>SELECT @@autocommit</literal>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    &mysqli.link.description;
+    <varlistentry>
+     <term><parameter>enable</parameter></term>
+     <listitem>
+      <para>
+       Indica se attivare o meno il commit automatico.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.success;
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  &mysqli.conditionalexception;
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>mysqli::autocommit</methodname></title>
+   <para>&style.oop;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+/* Indica a mysqli di lanciare un'eccezione se si verifica un errore */
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+$mysqli = new mysqli("localhost", "my_user", "my_password", "world");
+
+/* Il motore della tabella deve supportare le transazioni */
+$mysqli->query("CREATE TABLE IF NOT EXISTS language (
+    Code text NOT NULL,
+    Speakers int(11) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+/* Disattiva l'autocommit */
+$mysqli->autocommit(false);
+
+$result = $mysqli->query("SELECT @@autocommit");
+$row = $result->fetch_row();
+printf("Autocommit vale %s\n", $row[0]);
+
+try {
+    /* Prepara lo statement di inserimento */
+    $stmt = $mysqli->prepare('INSERT INTO language(Code, Speakers) VALUES (?,?)');
+    $stmt->bind_param('ss', $language_code, $native_speakers);
+
+    /* Inserisce alcuni valori */
+    $language_code = 'DE';
+    $native_speakers = 50_123_456;
+    $stmt->execute();
+    $language_code = 'FR';
+    $native_speakers = 40_546_321;
+    $stmt->execute();
+
+    /* Esegue il commit dei dati nel database. Ciò non imposta autocommit=true */
+    $mysqli->commit();
+    print "Commit di 2 righe nel database eseguito\n";
+
+    $result = $mysqli->query("SELECT @@autocommit");
+    $row = $result->fetch_row();
+    printf("Autocommit vale %s\n", $row[0]);
+
+    /* Prova a inserire altri valori */
+    $language_code = 'PL';
+    $native_speakers = 30_555_444;
+    $stmt->execute();
+    $language_code = 'DK';
+    $native_speakers = 5_222_444;
+    $stmt->execute();
+
+    /* Impostare autocommit=true causerà un commit */
+    $mysqli->autocommit(true);
+
+    print "Commit di 2 righe nel database eseguito\n";
+} catch (mysqli_sql_exception $exception) {
+    $mysqli->rollback();
+
+    throw $exception;
+}
+]]>
+   </programlisting>
+   <para>&style.procedural;</para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+/* Indica a mysqli di lanciare un'eccezione se si verifica un errore */
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+$mysqli = mysqli_connect("localhost", "my_user", "my_password", "world");
+
+/* Il motore della tabella deve supportare le transazioni */
+mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS language (
+    Code text NOT NULL,
+    Speakers int(11) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+/* Disattiva l'autocommit */
+mysqli_autocommit($mysqli, false);
+
+$result = mysqli_query($mysqli, "SELECT @@autocommit");
+$row = mysqli_fetch_row($result);
+printf("Autocommit vale %s\n", $row[0]);
+
+try {
+    /* Prepara lo statement di inserimento */
+    $stmt = mysqli_prepare($mysqli, 'INSERT INTO language(Code, Speakers) VALUES (?,?)');
+    mysqli_stmt_bind_param($stmt, 'ss', $language_code, $native_speakers);
+
+    /* Inserisce alcuni valori */
+    $language_code = 'DE';
+    $native_speakers = 50_123_456;
+    mysqli_stmt_execute($stmt);
+    $language_code = 'FR';
+    $native_speakers = 40_546_321;
+    mysqli_stmt_execute($stmt);
+
+    /* Esegue il commit dei dati nel database. Ciò non imposta autocommit=true */
+    mysqli_commit($mysqli);
+    print "Commit di 2 righe nel database eseguito\n";
+
+    $result = mysqli_query($mysqli, "SELECT @@autocommit");
+    $row = mysqli_fetch_row($result);
+    printf("Autocommit vale %s\n", $row[0]);
+
+    /* Prova a inserire altri valori */
+    $language_code = 'PL';
+    $native_speakers = 30_555_444;
+    mysqli_stmt_execute($stmt);
+    $language_code = 'DK';
+    $native_speakers = 5_222_444;
+    mysqli_stmt_execute($stmt);
+
+    /* Impostare autocommit=true causerà un commit */
+    mysqli_autocommit($mysqli, true);
+
+    print "Commit di 2 righe nel database eseguito\n";
+} catch (mysqli_sql_exception $exception) {
+    mysqli_rollback($mysqli);
+
+    throw $exception;
+}
+]]>
+   </programlisting>
+   &examples.outputs;
+   <screen>
+<![CDATA[
+Autocommit vale 0
+Commit di 2 righe nel database eseguito
+Autocommit vale 0
+Commit di 2 righe nel database eseguito
+Autocommit vale 0
+Commit di 2 righe nel database eseguito
+Autocommit vale 0
+Commit di 2 righe nel database eseguito
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Questa funzione non funziona con i tipi di tabella non transazionali (come
+    MyISAM o ISAM).
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>mysqli_begin_transaction</function></member>
+    <member><function>mysqli_commit</function></member>
+    <member><function>mysqli_rollback</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

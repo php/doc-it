@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-field-type-raw" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_field_type_raw</refname>
+  <refpurpose>Indica il tipo di dato Oracle grezzo del campo</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>int</type><type>false</type></type><methodname>oci_field_type_raw</methodname>
+   <methodparam><type>resource</type><parameter>statement</parameter></methodparam>
+   <methodparam><type class="union"><type>string</type><type>int</type></type><parameter>column</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce il tipo di dato "SQLT" grezzo di Oracle di <parameter>column</parameter>.
+  </para>
+  <para>
+   Se si desidera il nome del tipo di un campo, usare invece <function>oci_field_type</function>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>statement</parameter></term>
+     <listitem>
+      <para>
+       Un identificativo di statement OCI valido.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>column</parameter></term>
+     <listitem>
+      <para>
+       Può essere l'indice (a partire da 1) o il nome del campo.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce il tipo di dato grezzo di Oracle come numero,&return.falseforfailure;
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>oci_field_type_raw</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+// Crea la tabella con:
+//   CREATE TABLE mytab (number_col NUMBER, varchar2_col varchar2(1), clob_col CLOB, date_col DATE);
+
+$conn = oci_connect("hr", "hrpwd", "localhost/XE");
+if (!$conn) {
+    $m = oci_error();
+    exit(htmlentities($m['message']));
+}
+
+$stid = oci_parse($conn, 'select * from mytab');
+oci_execute($stid, OCI_DESCRIBE_ONLY);  // Usare OCI_DESCRIBE_ONLY se non si recuperano righe
+$n = oci_num_fields($stid);
+for ($i = 1; $i <= $n; ++$i) {
+    echo oci_field_name($stid, $i) . " è di tipo grezzo: " . oci_field_type_raw($stid, $i) . "<br>\n";
+}
+
+// L'output è:
+//    NUMBER_COL è di tipo grezzo: 2
+//    VARCHAR2_COL è di tipo grezzo: 1
+//    CLOB_COL è di tipo grezzo: 112
+//    DATE_COL è di tipo grezzo: 12
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

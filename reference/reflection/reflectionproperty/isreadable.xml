@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 0fed0090046dc4a062211dd285a3bc89e07696c2 Maintainer: pastore Status: ready -->
+<refentry xml:id="reflectionproperty.isreadable" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>ReflectionProperty::isReadable</refname>
+  <refpurpose>Verifica se una proprietà può essere letta da un determinato scope</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="ReflectionProperty">
+   <modifier>public</modifier> <type>bool</type><methodname>ReflectionProperty::isReadable</methodname>
+   <methodparam><type class="union"><type>string</type><type>null</type></type><parameter>scope</parameter></methodparam>
+   <methodparam choice="opt"><type class="union"><type>object</type><type>null</type></type><parameter>object</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Verifica se la lettura della proprietà dallo
+   <parameter>scope</parameter> specificato sarebbe consentita.
+   Vengono presi in considerazione la visibilità della proprietà, i suoi
+   <link linkend="language.oop5.property-hooks">hook</link>,
+   i metodi magici <link linkend="object.get">__get()</link> e
+   <link linkend="object.isset">__isset()</link> e,
+   se viene fornito un <parameter>object</parameter>, lo stato della proprietà
+   su tale oggetto.
+  </simpara>
+  <note>
+   <simpara>
+    Un valore restituito &true; non garantisce che la lettura della proprietà
+    riesca. Ad esempio, un hook <literal>get</literal> o
+    <link linkend="object.get">__get()</link> può comunque lanciare un'eccezione.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>scope</parameter></term>
+    <listitem>
+     <simpara>
+      Il nome della classe da cui verrebbe letta la proprietà,
+      o &null; per lo scope globale, ovvero il codice al di fuori di qualsiasi classe.
+      Si può usare <literal>static::class</literal> per effettuare la verifica dallo scope del
+      codice chiamante, se si trova all'interno di una classe.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>object</parameter></term>
+    <listitem>
+     <simpara>
+      L'oggetto su cui verrebbe letta la proprietà. Se &null;, viene considerata solo
+      la dichiarazione della proprietà.
+      Deve essere &null; per le proprietà statiche.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Restituisce &false; se la proprietà non è visibile da
+   <parameter>scope</parameter>, se è una
+   <link linkend="language.oop5.property-hooks.virtual">proprietà virtuale</link>
+   senza un hook <literal>get</literal>, o se non è inizializzata.
+   Altrimenti viene restituito &true;.
+  </simpara>
+  <simpara>
+   Tuttavia, se la classe definisce <link linkend="object.get">__get()</link>,
+   viene restituito &true; per una proprietà non statica che non è visibile da
+   <parameter>scope</parameter> o che non esiste su
+   <parameter>object</parameter>.
+   Se viene fornito <parameter>object</parameter> e la classe definisce anche
+   <link linkend="object.isset">__isset()</link>, viene invece restituito il risultato della chiamata a
+   <link linkend="object.isset">__isset()</link>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lancia una <exceptionname>ReflectionException</exceptionname> se
+   <parameter>object</parameter> viene fornito per una proprietà statica, o se
+   <parameter>object</parameter> non è un'istanza della classe in cui è stata
+   dichiarata la proprietà.
+  </simpara>
+  <simpara>
+   Lancia un <exceptionname>Error</exceptionname> se <parameter>scope</parameter> non
+   è il nome di una classe esistente.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="reflectionproperty.isreadable.example.basic">
+   <title>Esempio di <methodname>ReflectionProperty::isReadable</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class User
+{
+    public string $name;
+    private string $password = 'segreto';
+}
+
+$user = new User();
+
+$nameProperty = new ReflectionProperty(User::class, 'name');
+
+// Senza un oggetto, viene considerata solo la dichiarazione della proprietà
+var_dump($nameProperty->isReadable(null));
+
+// La proprietà non è ancora inizializzata
+var_dump($nameProperty->isReadable(null, $user));
+
+$user->name = 'Alice';
+var_dump($nameProperty->isReadable(null, $user));
+
+$passwordProperty = new ReflectionProperty(User::class, 'password');
+
+// Le proprietà private possono essere lette solo dall'interno della classe
+var_dump($passwordProperty->isReadable(null));
+var_dump($passwordProperty->isReadable(User::class));
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+bool(true)
+bool(false)
+bool(true)
+bool(false)
+bool(true)
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <simpara>
+    Se <parameter>object</parameter> è un
+    <link linkend="language.oop5.lazy-objects">lazy object</link> non inizializzato,
+    chiamare questo metodo può attivarne l'inizializzazione.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>ReflectionProperty::isWritable</methodname></member>
+   <member><methodname>ReflectionProperty::isInitialized</methodname></member>
+   <member><methodname>ReflectionProperty::hasHook</methodname></member>
+   <member><link linkend="language.oop5.overloading.members">Overloading delle proprietà</link></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

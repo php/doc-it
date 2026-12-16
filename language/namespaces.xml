@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: ee1ce6a0e1875b6851274f8c373ca2bd48630fa0 Maintainer: DavideFarina2010 Status: ready -->
+<!-- EN-Revision: 1741bfb053c9e39e913f504c476957181662edc1 Maintainer: DavideFarina2010 Status: ready -->
 <chapter xml:id="language.namespaces" xmlns="http://docbook.org/ns/docbook"
  version="1.1" annotations="interactive">
  <title>Namespace</title>
@@ -43,34 +43,40 @@
    </orderedlist>
   </para>
   <simpara>
-   I namespace di PHP forniscono un modo per raggruppare classi, interfacce,
-   funzioni e costanti correlate. Ecco un esempio di sintassi dei namespace in PHP:
+   I namespace raggruppano classi, interfacce, funzioni e costanti correlate.
+   Il seguente script mostra come PHP risolve i nomi all'interno di un namespace.
   </simpara>
   <example>
-   <title>Esempio di sintassi dei namespace</title>
+   <title>Uso dei nomi all'interno di un namespace</title>
    <programlisting role="php">
    <![CDATA[
 <?php
-namespace my\name; // vedere la sezione "Definire i namespace"
+// Definisce una classe, una funzione e una costante nel namespace my\name.
+namespace my\name;
 
 class MyClass {}
 function myfunction() {}
 const MYCONST = 1;
 
-$a = new MyClass;
-print $a::class . "\n";
-$c = new \my\name\MyClass; // vedere la sezione "Spazio globale"
-print $c::class . "\n";
+// Qui il nome non qualificato MyClass viene risolto in my\name\MyClass.
+$local = new MyClass;
+print $local::class . "\n";
 
-$a = strlen('hi'); // vedere la sezione "Usare i namespace: ripiego sulla
-                   // funzione/costante globale"
-print $a . "\n";
+// Il backslash iniziale rende il nome completamente qualificato.
+// Questo crea un'altra istanza della stessa classe.
+$fullyQualified = new \my\name\MyClass;
+print $fullyQualified::class . "\n";
 
-$d = namespace\MYCONST; // vedere la sezione "operatore namespace e costante
-                        // __NAMESPACE__"
-print $d . "\n";
-$d = __NAMESPACE__ . '\MYCONST';
-echo constant($d); // vedere la sezione "Namespace e funzionalità dinamiche del linguaggio"
+// Poiché my\name\strlen() non è definita, PHP chiama la funzione globale strlen().
+$length = strlen('hi');
+print $length . "\n";
+
+// La parola chiave namespace fa riferimento al namespace corrente.
+print namespace\MYCONST . "\n";
+
+// Cerca la stessa costante tramite il suo nome come stringa, costruita con __NAMESPACE__.
+$constantName = __NAMESPACE__ . '\MYCONST';
+echo constant($constantName);
     ]]>
    </programlisting>
   </example>
@@ -617,6 +623,13 @@ $b = namespace\CONSTANT; // assegna a $b il valore della costante CONSTANT
   <para>
    PHP può creare alias (/importare) costanti, funzioni, classi, interfacce, trait, enum e namespace.
   </para>
+  <simpara>
+   L'importazione crea solo un alias per un nome: non carica alcun file.
+   Le classi, le funzioni e le costanti importate devono comunque essere definite,
+   includendo i file che le dichiarano o, per le classi, tramite
+   l'<link linkend="language.oop5.autoload">autoloading</link>.
+   Gli esempi in questa sezione non sono quindi eseguibili da soli.
+  </simpara>
   <para>
    Gli alias si ottengono con l'operatore <literal>use</literal>.
    Ecco un esempio che mostra tutti i 5 tipi di importazione:

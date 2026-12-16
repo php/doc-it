@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: pastore Status: ready -->
+<refentry xml:id="uri-whatwg-url.getunicodehost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Uri\WhatWg\Url::getUnicodeHost</refname>
+  <refpurpose>Recupera il componente host come &string; Unicode</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Uri\\WhatWg\\Url">
+   <modifier>public</modifier> <type class="union"><type>string</type><type>null</type></type><methodname>Uri\WhatWg\Url::getUnicodeHost</methodname>
+   <void/>
+  </methodsynopsis>
+  <simpara>
+   Recupera il componente host come &string;, che può contenere caratteri Unicode.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  &no.function.parameters;
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   Restituisce il componente host come &string; Unicode se il componente host esiste, altrimenti viene restituito &null;.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="uri-whatwg-url.getunicodehost.example.basic">
+   <title>Nomi di dominio</title>
+   <simpara>
+    Per gli URL HTTPS, il parser WHATWG decodifica gli ottetti codificati con percent-encoding nei nomi
+    di dominio e converte in minuscolo le lettere ASCII. Qui, <literal>%65</literal> diventa
+    <literal>e</literal>.
+    Il getter Unicode restituisce il nome di dominio internazionalizzato in Unicode.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://example.com");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://EXAMPLE.com/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://%65xample.com/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://täst.example.com");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+example.com
+example.com
+example.com
+täst.example.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.ipv4">
+   <title>Indirizzi IPv4</title>
+   <simpara>
+    Per gli URL speciali come gli URL HTTPS, il getter restituisce gli indirizzi IPv4 in
+    notazione decimale puntata. Tutti e cinque gli input rappresentano lo stesso indirizzo.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://192.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://3221225985/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://192.513/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0300.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0xc0.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.ipv6">
+   <title>Indirizzi IPv6</title>
+   <simpara>
+    Nel primo indirizzo, il parser WHATWG sostituisce cinque gruppi consecutivi
+    di zeri con <literal>::</literal>. Nell'indirizzo mappato su IPv4, scrive
+    il suffisso decimale puntato in esadecimale.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://[::FFFF:192.0.2.1]/");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:db8::1]
+[::ffff:c000:201]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.opaque">
+   <title>Un host opaco</title>
+   <simpara>
+    Lo schema <literal>demo</literal> non è speciale, quindi il parser tratta
+    l'host come opaco. Il getter Unicode mantiene l'ottetto codificato con percent-encoding
+    <literal>%65</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo://%65xample.com/path");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+%65xample.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.empty">
+   <title>Un host vuoto</title>
+   <simpara>
+    Il <literal>//</literal> introduce un'autorità. Il percorso inizia dallo
+    slash successivo, quindi l'host è la stringa vuota.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:///path");
+var_dump($url->getUnicodeHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.absent">
+   <title>Nessun host</title>
+   <simpara>
+    In <literal>demo:/path</literal>, <literal>demo</literal> è lo schema
+    e <literal>/path</literal> è il percorso. Poiché non c'è alcuna autorità,
+    il getter restituisce &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:/path");
+var_dump($url->getUnicodeHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>Uri\WhatWg\Url::getAsciiHost</methodname></member>
+   <member><methodname>Uri\WhatWg\Url::withHost</methodname></member>
+   <member><methodname>Uri\Rfc3986\Uri::getRawHost</methodname></member>
+   <member><methodname>Uri\Rfc3986\Uri::getHost</methodname></member>
+  </simplelist>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

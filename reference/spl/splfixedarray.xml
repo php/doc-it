@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a833060594749e44ff296fee01fd587d6395cff7 Maintainer: pastore Status: ready -->
+<reference xml:id="class.splfixedarray" role="class" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xi="http://www.w3.org/2001/XInclude">
+ <title>La classe SplFixedArray</title>
+ <titleabbrev>SplFixedArray</titleabbrev>
+ 
+ <partintro>
+ 
+<!-- {{{ splfixedarray intro -->
+  <section xml:id="splfixedarray.intro">
+   &reftitle.intro;
+   <para>
+    La classe SplFixedArray fornisce le funzionalità principali di un array. La
+    differenza principale tra uno SplFixedArray e un normale array PHP è che
+    SplFixedArray deve essere ridimensionato manualmente e consente come indici solo interi compresi
+    nell'intervallo. Il vantaggio è che usa meno memoria di
+    un <type>array</type> standard.
+   </para>
+  </section>
+<!-- }}} -->
+ 
+  <section xml:id="splfixedarray.synopsis">
+   &reftitle.classsynopsis;
+ 
+<!-- {{{ Synopsis -->
+   <classsynopsis class="class">
+    <ooclass>
+     <classname>SplFixedArray</classname>
+    </ooclass>
+
+    <oointerface>
+     <modifier>implements</modifier>
+     <interfacename>IteratorAggregate</interfacename>
+    </oointerface>
+
+    <oointerface>
+     <interfacename>ArrayAccess</interfacename>
+    </oointerface>
+
+    <oointerface>
+     <interfacename>Countable</interfacename>
+    </oointerface>
+
+    <oointerface>
+     <interfacename>JsonSerializable</interfacename>
+    </oointerface>
+
+    <classsynopsisinfo role="comment">&Methods;</classsynopsisinfo>
+    <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('class.splfixedarray')/db:refentry/db:refsect1[@role='description']/descendant::db:constructorsynopsis[@role='SplFixedArray'])"/>
+    <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('class.splfixedarray')/db:refentry/db:refsect1[@role='description']/descendant::db:methodsynopsis[@role='SplFixedArray'])"/>
+   </classsynopsis>
+ 
+  </section>
+
+  <section role="changelog">
+   &reftitle.changelog;
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.4.0</entry>
+       <entry>
+        Gli accessi fuori dai limiti in <classname>SplFixedArray</classname> ora lanciano
+        eccezioni di tipo <exceptionname>OutOfBoundsException</exceptionname>
+        invece di <exceptionname>RuntimeException</exceptionname>.
+        Poiché <exceptionname>OutOfBoundsException</exceptionname> è una classe
+        figlia di <exceptionname>RuntimeException</exceptionname>, non si manifestano
+        cambiamenti di comportamento quando si tenta di intercettare tali eccezioni.
+       </entry>
+      </row>
+      <row>
+       <entry>8.2.0</entry>
+       <entry>
+        I metodi magici <methodname>SplFixedArray::__serialize</methodname> e
+        <methodname>SplFixedArray::__unserialize</methodname>
+        sono stati aggiunti a <classname>SplFixedArray</classname>.
+       </entry>
+      </row>
+      <row>
+       <entry>8.1.0</entry>
+       <entry>
+        L'uso di una chiave non intera su uno <classname>SplFixedArray</classname> ora lancia
+        un <exceptionname>TypeError</exceptionname> invece di una
+        <exceptionname>RuntimeException</exceptionname>.
+       </entry>
+      </row>
+      <row>
+       <entry>8.1.0</entry>
+       <entry>
+        <classname>SplFixedArray</classname> implementa ora
+        <interfacename>JsonSerializable</interfacename>.
+       </entry>
+      </row>
+      <row>
+       <entry>8.0.0</entry>
+       <entry>
+        <classname>SplFixedArray</classname> implementa ora
+        <interfacename>IteratorAggregate</interfacename>.
+        In precedenza, veniva implementata invece <interfacename>Iterator</interfacename>.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </section>
+
+<!-- {{{ splfixedarray examples -->
+  <section xml:id="splfixedarray.examples">
+   &reftitle.examples;
+   <para>
+    <example>
+     <title>Esempio di utilizzo di <classname>SplFixedArray</classname></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+// Inizializza l'array con una lunghezza fissa
+$array = new SplFixedArray(5);
+
+$array[1] = 2;
+$array[4] = "foo";
+
+var_dump($array[0]); // NULL
+var_dump($array[1]); // int(2)
+
+var_dump($array["4"]); // string(3) "foo"
+
+// Aumenta la dimensione dell'array a 10
+$array->setSize(10);
+
+$array[9] = "asdf";
+
+// Riduce l'array a una dimensione di 2
+$array->setSize(2);
+
+// I due blocchi seguenti lanciano una RuntimeException: Index invalid or out of range
+try {
+    var_dump($array[-1]);
+} catch(RuntimeException $e) {
+    echo "RuntimeException: ".$e->getMessage()."\n";
+}
+
+try {
+    var_dump($array[5]);
+} catch(RuntimeException $e) {
+    echo "RuntimeException: ".$e->getMessage()."\n";
+}
+
+// A partire da PHP 8.1.0, l'uso di una chiave non intera lancia un TypeError.
+// Prima di PHP 8.1.0, veniva invece lanciata una RuntimeException.
+try {
+    var_dump($array["non-numerico"]);
+} catch(TypeError $e) {
+    echo "TypeError: ".$e->getMessage()."\n";
+}
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+NULL
+int(2)
+string(3) "foo"
+RuntimeException: Index invalid or out of range
+RuntimeException: Index invalid or out of range
+TypeError: Illegal offset type
+]]>
+     </screen>
+    </example>
+   </para>
+   <note>
+    <simpara>
+     Prima di PHP 8.1.0, l'accesso a uno <classname>SplFixedArray</classname> con una
+     chiave non intera lanciava una <exceptionname>RuntimeException</exceptionname>
+     invece di un <exceptionname>TypeError</exceptionname>.
+    </simpara>
+   </note>
+  </section>
+<!-- }}} -->
+ 
+<!-- {{{ splfixedarray properties
+  <section xml:id="splfixedarray.props">
+   &reftitle.properties;
+   <variablelist>
+    <varlistentry xml:id="splfixedarray.props.name">
+     <term><varname>name</varname></term>
+     <listitem>
+      <para>Prop description</para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </section>
+}}} -->
+ 
+ </partintro>
+ 
+ &reference.spl.entities.splfixedarray;
+ 
+</reference>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

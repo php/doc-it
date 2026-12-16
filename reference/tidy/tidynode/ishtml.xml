@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 525aa5f198d482c0d03be54ddee5af13b376ab99 Maintainer: pastore Status: ready -->
+<refentry xml:id="tidynode.ishtml" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>tidyNode::isHtml</refname>
+  <refpurpose>Verifica se un nodo è un nodo elemento</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="tidyNode">
+   <modifier>public</modifier> <type>bool</type><methodname>tidyNode::isHtml</methodname>
+   <void/>
+  </methodsynopsis>
+  <para>
+   Dice se il nodo è un nodo elemento, ma non il nodo radice del documento.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  &no.function.parameters;
+ </refsect1>
+ 
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce &true; se il nodo è un nodo elemento, ma non il nodo radice del documento, &false; altrimenti.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>7.3.24, 7.4.12</entry>
+      <entry>
+       Questa funzione è stata corretta per avere un comportamento ragionevole. In precedenza,
+       quasi tutti i nodi venivano segnalati come nodi HTML.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Estrarre il codice HTML da un documento HTML misto</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$html = <<< HTML
+<html><head>
+<?php echo '<title>titolo</title>'; ?>
+<# 
+  /* Codice JSTE */
+  alert('Ciao mondo');
+#>
+</head>
+<body>
+
+<?php
+  // Codice PHP
+  echo 'ciao mondo!';
+?>
+
+<%
+  /* Codice ASP */
+  response.write("Ciao mondo!")
+%>
+
+<!-- Commenti -->
+Ciao mondo
+</body></html>
+Fuori dall'HTML
+HTML;
+
+
+$tidy = tidy_parse_string($html);
+$num = 0;
+
+get_nodes($tidy->html());
+
+function get_nodes($node) {
+    // verifica se il nodo corrente è del tipo richiesto
+    if($node->isHtml()) {
+        echo "\n\n# nodo html #" . ++$GLOBALS['num'] . "\n";
+        echo $node->value;
+    }
+
+    // verifica se il nodo corrente ha figli
+    if($node->hasChildren()) {
+        foreach($node->child as $child) {
+            get_nodes($child);
+        }
+    }
+}
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+# nodo html #1
+<html>
+<head>
+<?php echo '<title>titolo</title>'; ?><#
+  /* Codice JSTE */
+  alert('Ciao mondo');
+#>
+<title></title>
+</head>
+<body>
+<?php
+  // Codice PHP
+  echo 'ciao mondo!';
+?><%
+  /* Codice ASP */
+  response.write("Ciao mondo!")
+%><!-- Commenti -->
+Ciao mondoFuori dall'HTML
+</body>
+</html>
+
+# nodo html #2
+<head>
+<?php echo '<title>titolo</title>'; ?><#
+  /* Codice JSTE */
+  alert('Ciao mondo');
+#>
+<title></title>
+</head>
+
+
+# nodo html #3
+<title></title>
+
+
+# nodo html #4
+<body>
+<?php
+  // Codice PHP
+  echo 'ciao mondo!';
+?><%
+  /* Codice ASP */
+  response.write("Ciao mondo!")
+%><!-- Commenti -->
+Ciao mondoFuori dall'HTML
+</body>
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 69b605f1304ddb32971cde8f4ded8c2fdcf14316 Maintainer: DavideFarina2010 Status: ready -->
+<!-- EN-Revision: a4297e941b14d0cb3513c52aa0571c781eaa8cdc Maintainer: DavideFarina2010 Status: ready -->
 <sect1 xml:id="language.types.string">
  <title>Stringhe</title>
 
- <para>
-  Una <type>string</type> è una serie di caratteri, dove un carattere equivale
-  a un byte. Questo significa che PHP supporta solo un insieme di 256 caratteri,
-  e quindi non offre un supporto nativo a Unicode. Vedere i
+ <simpara>
+  Una <type>string</type> è una sequenza di byte. Una stringa può contenere testo in
+  una codifica come UTF-8, ma il tipo string in sé non tiene traccia della
+  codifica né interpreta i byte come caratteri Unicode. Vedere i
   <link linkend="language.types.string.details">dettagli sul tipo
   string</link>.
- </para>
+ </simpara>
 
  <note>
   <simpara>
@@ -266,19 +266,25 @@ echo <<<END
    </example>
 
    <simpara>
-    Se l'identificatore di chiusura è indentato più di una qualsiasi riga del corpo,
-    verrà lanciato un <exceptionname>ParseError</exceptionname>:
+    Ogni riga non vuota del corpo dell'heredoc deve essere indentata almeno
+    quanto l'identificatore di chiusura. Altrimenti, viene lanciato un
+    <exceptionname>ParseError</exceptionname>.
    </simpara>
 
    <example>
-    <title>L'identificatore di chiusura non deve essere indentato più di una qualsiasi riga del corpo</title>
+    <title>Indentazione insufficiente nel corpo dell'heredoc</title>
+    <simpara>
+     I tre spazi prima di <literal>END</literal> impostano l'indentazione
+     minima per il corpo. La riga contenente <literal>b</literal>
+     ha solo due spazi iniziali.
+    </simpara>
     <programlisting role="php">
 <![CDATA[
 <?php
 echo <<<END
-  a
- b
-c
+   a
+  b
+   c
    END;
 ]]>
     </programlisting>
@@ -1326,78 +1332,100 @@ string(1) "b"
    stringhe.
   </para>
   <simpara>
-   Dato che PHP non impone una codifica specifica per le stringhe, ci si potrebbe
-   chiedere come siano codificate le stringhe letterali. Ad esempio, la stringa
-   <literal>"á"</literal> è equivalente a <literal>"\xE1"</literal> (ISO-8859-1),
-   <literal>"\xC3\xA1"</literal> (UTF-8, forma C),
-   <literal>"\x61\xCC\x81"</literal> (UTF-8, forma D) o a qualsiasi altra possibile
-   rappresentazione? La risposta è che la stringa sarà codificata nel modo in cui
-   è codificato il file dello script. Quindi, se lo script è scritto in
-   ISO-8859-1, la stringa sarà codificata in ISO-8859-1 e così via. Tuttavia,
-   questo non vale se Zend Multibyte è abilitato; in tal caso, lo script
-   può essere scritto in una codifica arbitraria (dichiarata esplicitamente o
-   rilevata) e poi convertito in una certa codifica interna, che è quindi
-   la codifica che verrà usata per le stringhe letterali.
-   Si noti che esistono alcuni vincoli sulla codifica dello script (o sulla
-   codifica interna, se Zend Multibyte è abilitato) – questo quasi sempre
-   significa che tale codifica dovrebbe essere un sovrainsieme compatibile di ASCII, come
-   UTF-8 o ISO-8859-1. Si noti, tuttavia, che le codifiche dipendenti dallo stato in cui
-   gli stessi valori di byte possono essere usati negli stati di shift iniziali e non iniziali
-   possono essere problematiche.
+   Per impostazione predefinita, il testo scritto direttamente in una stringa letterale ha la stessa
+   codifica del file sorgente. Ad esempio, in un file salvato come UTF-8,
+   <literal>"á"</literal> (U+00E1) è equivalente a
+   <literal>"\xC3\xA1"</literal>. In un file salvato come ISO-8859-1, lo
+   stesso letterale è equivalente a <literal>"\xE1"</literal>.
   </simpara>
-  <para>
-   Naturalmente, per essere utili, le funzioni che operano sul testo potrebbero dover
-   fare alcune ipotesi su come la stringa è codificata. Purtroppo, c'è
-   molta variazione su questo punto tra le funzioni di PHP:
-  </para>
+  <note>
+   <simpara>
+    UTF-8 è una scelta comune per i file sorgente PHP. Senza Zend Multibyte,
+    la codifica del sorgente deve essere compatibile con ASCII. Le codifiche dipendenti dallo stato
+    possono causare problemi se lo stesso byte ha significati diversi in stati
+    di shift diversi.
+   </simpara>
+   <simpara>
+    Se <link linkend="ini.zend.multibyte">Zend Multibyte</link> è abilitato,
+    PHP può convertire lo script dalla codifica dichiarata o rilevata in
+    una codifica interna. In tal caso, le stringhe letterali usano la codifica
+    interna.
+   </simpara>
+  </note>
+  <simpara>
+   La scelta della funzione determina come PHP interpreta i byte in una stringa.
+  </simpara>
   <itemizedlist>
    <listitem>
     <simpara>
-     Alcune funzioni assumono che la stringa sia codificata in una qualche (qualsiasi) codifica a singolo byte,
-     ma non hanno bisogno di interpretare quei byte come caratteri specifici.
-     È il caso, ad esempio, di <function>substr</function>,
-     <function>strpos</function>, <function>strlen</function> o
-     <function>strcmp</function>. Un altro modo di pensare a queste funzioni è
-     che operano su buffer di memoria, ovvero lavorano con byte e offset di
-     byte.
+     <function>strlen</function>, <function>substr</function>,
+     <function>strpos</function> e <function>strcmp</function> operano
+     sui byte. Ad esempio, un offset in byte passato a <function>substr</function>
+     può cadere nel mezzo di un carattere multibyte.
     </simpara>
    </listitem>
    <listitem>
     <simpara>
-     Altre funzioni ricevono la codifica della stringa come parametro oppure
-     assumono un valore predefinito quando non viene fornita. È il caso di
-     <function>htmlentities</function> e della maggior parte delle
-     funzioni dell'estensione <link linkend="book.mbstring">mbstring</link>.
+     <function>htmlentities</function> e molte funzioni dell'estensione
+     <link linkend="book.mbstring">mbstring</link> accettano una
+     codifica o usano un valore predefinito se viene omessa. Ad esempio,
+     <function>mb_strlen</function> conta i caratteri in UTF-8 e in altre
+     codifiche supportate.
     </simpara>
    </listitem>
    <listitem>
     <simpara>
-     Altre ancora usano il locale corrente (vedere <function>setlocale</function>), ma
-     operano byte per byte.
-    </simpara>
-   </listitem>
-   <listitem>
-    <simpara>
-     Infine, possono semplicemente assumere che la stringa usi una codifica specifica,
-     di solito UTF-8. È il caso della maggior parte delle funzioni dell'estensione
-     <link linkend="book.intl">intl</link> e dell'estensione
-     <link linkend="book.pcre">PCRE</link>
-     (in quest'ultimo caso, solo quando viene usato il modificatore <literal>u</literal>).
+     Molte funzioni dell'estensione <link linkend="book.intl">intl</link>
+     si aspettano UTF-8 e forniscono operazioni Unicode come il conteggio dei cluster
+     di grafemi. Anche l'estensione <link linkend="book.pcre">PCRE</link>
+     tratta il pattern e la stringa oggetto come UTF-8 quando viene usato il modificatore
+     <literal>u</literal>.
     </simpara>
    </listitem>
   </itemizedlist>
-
-  <para>
-   In definitiva, questo significa che scrivere programmi corretti che usano Unicode dipende dall'evitare
-   con attenzione le funzioni che non funzioneranno e che molto probabilmente
-   corromperanno i dati, usando invece le funzioni che si comportano correttamente,
-   generalmente quelle delle estensioni <link linkend="book.intl">intl</link> e
-   <link linkend="book.mbstring">mbstring</link>.
-   Tuttavia, usare funzioni in grado di gestire le codifiche Unicode è solo
-   l'inizio. A prescindere dalle funzioni fornite dal linguaggio, è essenziale
-   conoscere la specifica Unicode. Ad esempio, un programma che assume che esistano
-   solo maiuscole e minuscole fa un'ipotesi sbagliata.
-  </para>
+  <example>
+   <title>Conteggio di byte, code point Unicode e cluster di grafemi</title>
+   <simpara>
+    La lettera <literal>e</literal> seguita da un accento acuto combinante
+    forma un singolo cluster di grafemi. Questo esempio richiede le estensioni mbstring
+    e intl.
+   </simpara>
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+$text = "e\u{0301}";
+var_dump(strlen($text));
+var_dump(mb_strlen($text, "UTF-8"));
+var_dump(grapheme_strlen($text));
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+int(3)
+int(2)
+int(1)
+]]>
+   </screen>
+  </example>
+  <simpara>
+   Il locale è una questione separata. Ad esempio, <function>strcoll</function>,
+   deprecata a partire da PHP 8.6.0, confronta le stringhe usando il locale corrente
+   (vedere <function>setlocale</function>).
+   A partire da PHP 8.2.0, <function>strtolower</function> converte solo le lettere ASCII
+   e non dipende più dal locale. Per l'ordinamento di testo Unicode in base al
+   locale, l'estensione intl fornisce la classe
+   <classname>Collator</classname>, basata su ICU.
+  </simpara>
+  <simpara>
+   Anche con una codifica nota, lo stesso testo può avere rappresentazioni in byte
+   diverse. Ad esempio, in UTF-8, <literal>"\u{00E9}"</literal>
+   e <literal>"e\u{0301}"</literal> rappresentano entrambe <literal>é</literal>,
+   ma <function>strcmp</function> le distingue. Per convertire entrambe le
+   stringhe nella stessa forma di normalizzazione Unicode prima di confrontarle,
+   usare <methodname>Normalizer::normalize</methodname>.
+  </simpara>
  </sect2>
 </sect1><!-- end string -->
 

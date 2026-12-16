@@ -1,26 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: reghe Status: ready -->
+<!-- EN-Revision: 5dc2deaf9f59287a5a5e327b7de538a9ff3fddf2 Maintainer: reghe Status: ready -->
 <refentry xml:id="function.defined" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>defined</refname>
-  <refpurpose>Verifica se dato nome di una costante, essa esiste</refpurpose>
+  <refpurpose>Verifica se esiste una costante con il nome fornito</refpurpose>
  </refnamediv>
  
  <refsect1 role="description">
   &reftitle.description;
   <methodsynopsis>
    <type>bool</type><methodname>defined</methodname>
-   <methodparam><type>string</type><parameter>name</parameter></methodparam>
+   <methodparam><type>string</type><parameter>constant_name</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Verifica se la data costante esiste ed è definita.
+   Verifica se è definita una costante con il <parameter>constant_name</parameter>
+   fornito.
+  </para>
+  <para>
+   Questa funzione può essere usata anche con le <link
+   linkend="language.oop5.constants">costanti di classe</link> e con i <link
+   linkend="language.types.enumerations">case degli enum</link>.
   </para>
   <note>
    <para>
-    Se vuoi verificare che una variabile esista, usa <function>isset</function>
-    infatti <function>defined</function> si applica solo alle <link
-    linkend="language.constants">costanti</link>. Se vuoi verificare che una
-    funzione esista usa <function>function_exists</function>.
+    Per verificare se una variabile esiste, usare <function>isset</function>,
+    poiché <function>defined</function> si applica solo alle <link linkend="language.constants">costanti</link>. Per verificare se una
+    funzione esiste, usare <function>function_exists</function>.
    </para>
   </note>
  </refsect1>
@@ -30,11 +35,32 @@
   <para>
    <variablelist>
     <varlistentry>
-     <term><parameter>name</parameter></term>
+     <term><parameter>constant_name</parameter></term>
      <listitem>
       <para>
        Il nome della costante.
       </para>
+      <note>
+       <simpara>
+        <function>defined</function> accetta il nome come una normale
+        <type>string</type> e non lo risolve rispetto al
+        <link linkend="language.namespaces.dynamic">namespace</link> corrente: il nome
+        viene cercato nel namespace globale, quindi un nome non qualificato può
+        riferirsi silenziosamente a una costante diversa da quella a cui farebbe riferimento
+        lo stesso identificatore semplice.
+        Per verificare se una costante dichiarata in un namespace è definita, il
+        namespace deve far parte del nome, come in
+        <literal>defined('My\Namespace\MYCONST')</literal> o
+        <literal>defined(__NAMESPACE__ . '\MYCONST')</literal>.
+        Poiché il nome è una semplice stringa, gli alias introdotti dalle
+        istruzioni <literal>use</literal> e il prefisso
+        <literal>namespace\</literal> non vengono applicati ad esso.
+        In una stringa tra virgolette doppie i separatori di namespace devono essere sottoposti a escape,
+        come in <literal>"My\\Namespace\\MYCONST"</literal>.
+        La parte del nome relativa al namespace non distingue tra maiuscole e minuscole, mentre il nome della
+        costante sì.
+       </simpara>
+      </note>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -44,7 +70,7 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Ritorna &true; se la costante con nome specificato da <parameter>name</parameter>
+   Restituisce &true; se la costante indicata da <parameter>constant_name</parameter>
    è stata definita, &false; altrimenti.
   </para>
  </refsect1>
@@ -57,11 +83,45 @@
     <programlisting role="php">
 <![CDATA[
 <?php
-/* Notare l'uso degli apici.  Questo esempio controlla se la stringa
+
+/* Notare l'uso degli apici, è importante. Questo esempio verifica se la stringa
  * 'TEST' è il nome di una costante esistente TEST */
 if (defined('TEST')) {
     echo TEST;
 }
+
+
+interface bar {
+    const test = 'foobar!';
+}
+
+class foo {
+    const test = 'foobar!';
+}
+
+var_dump(defined('bar::test')); // bool(true)
+var_dump(defined('foo::test')); // bool(true)
+
+?>
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>Verifica dei case degli enum (a partire da PHP 8.1.0)</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+
+var_dump(defined('Suit::Hearts')); // bool(true)
+
 ?>
 ]]>
     </programlisting>
@@ -83,7 +143,6 @@ if (defined('TEST')) {
  </refsect1>
 
 </refentry>
-
 <!-- Keep this comment at the end of the file
 Local variables:
 mode: sgml

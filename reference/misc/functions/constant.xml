@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8669246db504c414a0c0224c359929435ea922be Maintainer: reghe Status: ready -->
+<!-- EN-Revision: 5dc2deaf9f59287a5a5e327b7de538a9ff3fddf2 Maintainer: reghe Status: ready -->
 <refentry xml:id="function.constant" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>constant</refname>
@@ -23,7 +23,8 @@
   </simpara>
   <simpara>
    Questa funzione può essere usata anche con le <link
-   linkend="language.oop5.constants">costanti di classe</link>.
+   linkend="language.oop5.constants">costanti di classe</link> e con i <link
+   linkend="language.types.enumerations">case degli enum</link>.
   </simpara>
  </refsect1>
 
@@ -37,6 +38,27 @@
       <para>
        Il nome della costante.
       </para>
+      <note>
+       <simpara>
+        <function>constant</function> accetta il nome come una normale
+        <type>string</type> e non lo risolve rispetto al
+        <link linkend="language.namespaces.dynamic">namespace</link> corrente: il nome
+        viene cercato nel namespace globale, quindi un nome non qualificato può
+        restituire silenziosamente una costante diversa da quella a cui farebbe riferimento
+        lo stesso identificatore semplice.
+        Per ottenere il valore di una costante dichiarata in un namespace, il
+        namespace deve far parte del nome, come in
+        <literal>constant('My\Namespace\MYCONST')</literal> o
+        <literal>constant(__NAMESPACE__ . '\MYCONST')</literal>.
+        Poiché il nome è una semplice stringa, gli alias introdotti dalle
+        istruzioni <literal>use</literal> e il prefisso
+        <literal>namespace\</literal> non vengono applicati ad esso.
+        In una stringa tra virgolette doppie i separatori di namespace devono essere sottoposti a escape,
+        come in <literal>"My\\Namespace\\MYCONST"</literal>.
+        La parte del nome relativa al namespace non distingue tra maiuscole e minuscole, mentre il nome della
+        costante sì.
+       </simpara>
+      </note>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -46,24 +68,47 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Ritorna il valore della costante o &null; se la costante non è 
-   definita.
+   Restituisce il valore della costante.
   </para>
  </refsect1>
 
  <refsect1 role="errors">
   &reftitle.errors;
   <para>
-   Un errore <constant>E_WARNING</constant> è generato se la
-   costante non è definita.
+   Se la costante non è definita, viene lanciata un'eccezione <classname>Error</classname>.
+   Prima di PHP 8.0.0, in quel caso veniva generato un errore di livello <constant>E_WARNING</constant>.
   </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Se la costante non è definita, <function>constant</function> ora lancia un'eccezione
+       <classname>Error</classname>; in precedenza veniva generato un <constant>E_WARNING</constant>
+       e veniva restituito &null;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
    <example>
-    <title>Esempio d'uso di <function>constant</function></title>
+    <title>Uso di <function>constant</function> con le costanti</title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -91,6 +136,28 @@ var_dump(constant('foo::'. $const)); // string(7) "foobar!"
 ]]>
     </programlisting>
    </example>
+   <example>
+    <title>Uso di <function>constant</function> con i case degli enum (a partire da PHP 8.1.0)</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+enum Suit
+{
+    case Hearts;
+    case Diamonds;
+    case Clubs;
+    case Spades;
+}
+
+$case = 'Hearts';
+
+var_dump(constant('Suit::'. $case)); // enum(Suit::Hearts)
+
+?>
+]]>
+    </programlisting>
+   </example>
   </para>
  </refsect1>
 
@@ -100,6 +167,7 @@ var_dump(constant('foo::'. $const)); // string(7) "foobar!"
    <simplelist>
     <member><function>define</function></member>
     <member><function>defined</function></member>
+    <member><function>get_defined_constants</function></member>
     <member>La sezione <link linkend="language.constants">Costanti</link></member>
    </simplelist>
   </para>

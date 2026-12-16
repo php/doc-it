@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 20c2abcc58470191542aaf3235acb7b495d8f359 Maintainer: pastore Status: ready -->
+<refentry xml:id="random-randomizer.getfloat" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Random\Randomizer::getFloat</refname>
+  <refpurpose>Ottiene un float selezionato in modo uniforme</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Random\\Randomizer">
+   <modifier>public</modifier> <type>float</type><methodname>Random\Randomizer::getFloat</methodname>
+   <methodparam><type>float</type><parameter>min</parameter></methodparam>
+   <methodparam><type>float</type><parameter>max</parameter></methodparam>
+   <methodparam choice="opt"><type>Random\IntervalBoundary</type><parameter>boundary</parameter><initializer><constant>Random\IntervalBoundary::ClosedOpen</constant></initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce un float equidistribuito, selezionato in modo uniforme da un intervallo richiesto.
+  </para>
+  <para>
+   A causa della precisione limitata, non tutti i numeri reali possono essere rappresentati esattamente come
+   un numero in virgola mobile.
+
+   Se un numero non può essere rappresentato esattamente, viene arrotondato al valore esatto
+   rappresentabile più vicino.
+
+   Inoltre, i float non sono ugualmente densi lungo tutta la retta dei numeri.
+
+   Poiché i float usano un esponente binario, la distanza tra due float
+   adiacenti raddoppia a ogni potenza di due.
+
+   In altre parole: il numero di float rappresentabili è lo stesso tra
+   <literal>1.0</literal> e <literal>2.0</literal>,
+   così come tra
+   <literal>2.0</literal> e <literal>4.0</literal>,
+   <literal>4.0</literal> e <literal>8.0</literal>,
+   <literal>8.0</literal> e <literal>16.0</literal>
+   e così via.
+  </para>
+  <para>
+   Per questo motivo, campionare casualmente un numero arbitrario nell'intervallo richiesto, ad esempio
+   dividendo due interi, potrebbe produrre una distribuzione con bias.
+
+   L'arrotondamento necessario farà sì che alcuni float vengano restituiti più spesso di
+   altri, specialmente intorno alle potenze di due, dove la densità dei float cambia.
+  </para>
+  <para>
+   <methodname>Random\Randomizer::getFloat</methodname> implementa un algoritmo che
+   restituisce un float selezionato in modo uniforme dal più grande insieme possibile di float esattamente
+   rappresentabili ed equidistribuiti nell'intervallo richiesto.
+
+   La distanza tra i float selezionabili (“dimensione del passo”) corrisponde alla distanza
+   tra i float con la densità più bassa, cioè la distanza tra i float
+   in corrispondenza dell'estremo dell'intervallo con il valore assoluto maggiore.
+
+   Ciò significa che non tutti i float rappresentabili in un determinato intervallo possono essere
+   restituiti se l'intervallo attraversa una o più potenze di due.
+
+   L'avanzamento inizia dall'estremo dell'intervallo con il valore assoluto maggiore
+   per garantire che i passi siano allineati con i float esattamente rappresentabili.
+  </para>
+  <para>
+   Gli estremi chiusi dell'intervallo saranno sempre inclusi nell'insieme dei float
+   selezionabili.
+
+   Pertanto, se la dimensione dell'intervallo non è un multiplo esatto della dimensione del passo e
+   l'estremo con il valore assoluto minore è un estremo chiuso, la distanza
+   tra quell'estremo e il float selezionabile più vicino sarà minore della
+   dimensione del passo.
+  </para>
+  <caution>
+   <para>
+    La post-elaborazione dei float restituiti probabilmente comprometterà l'equidistribuzione
+    uniforme, perché i float intermedi di un'operazione
+    matematica subiscono un arrotondamento implicito.
+
+    L'intervallo richiesto dovrebbe corrispondere il più possibile all'intervallo desiderato
+    e l'arrotondamento dovrebbe essere eseguito solo come operazione esplicita subito prima
+    di mostrare il numero selezionato a un utente.
+   </para>
+  </caution>
+  <refsect2>
+   <title>Spiegazione dell'Algoritmo Usando Valori di Esempio</title>
+   <para>
+    Per dare un esempio di come funziona l'algoritmo, si consideri una rappresentazione
+    in virgola mobile che usa una mantissa a 3 bit.
+
+    Questa rappresentazione è in grado di rappresentare 8 diversi valori in virgola
+    mobile tra potenze di due consecutive.
+
+    Ciò significa che tra
+    <literal>1.0</literal> e <literal>2.0</literal> tutti i passi di dimensione <literal>0.125</literal>
+    sono esattamente rappresentabili e che tra <literal>2.0</literal> e <literal>4.0</literal>
+    tutti i passi di dimensione <literal>0.25</literal> sono esattamente rappresentabili.
+
+    In realtà i float di PHP usano una mantissa a 52 bit e possono rappresentare 2<superscript>52</superscript>
+    valori diversi tra ogni potenza di due.
+
+    Ciò significa che
+    <simplelist><!-- This would benefit from type="inline" -->
+     <member><literal>1.0</literal></member>
+     <member><literal>1.125</literal></member>
+     <member><literal>1.25</literal></member>
+     <member><literal>1.375</literal></member>
+     <member><literal>1.5</literal></member>
+     <member><literal>1.625</literal></member>
+     <member><literal>1.75</literal></member>
+     <member><literal>1.875</literal></member>
+     <member><literal>2.0</literal></member>
+     <member><literal>2.25</literal></member>
+     <member><literal>2.5</literal></member>
+     <member><literal>2.75</literal></member>
+     <member><literal>3.0</literal></member>
+     <member><literal>3.25</literal></member>
+     <member><literal>3.5</literal></member>
+     <member><literal>3.75</literal></member>
+     <member><literal>4.0</literal></member>
+    </simplelist>
+    sono i float esattamente rappresentabili tra <literal>1.0</literal>
+    e <literal>4.0</literal>.
+   </para>
+   <para>
+    Si supponga ora che venga chiamata <code>$randomizer-&gt;getFloat(1.625, 2.5, IntervalBoundary::ClosedOpen)</code>,
+    cioè che venga richiesto un float casuale a partire da <literal>1.625</literal> fino a
+    <literal>2.5</literal> escluso.
+
+    L'algoritmo determina innanzitutto la dimensione del passo all'estremo con il valore assoluto
+    maggiore (<literal>2.5</literal>). La dimensione del passo a quell'estremo è <literal>0.25</literal>.
+   </para>
+   <para>
+    Si noti che la dimensione dell'intervallo richiesto è <literal>0.875</literal>, che
+    non è un multiplo esatto di <literal>0.25</literal>.
+
+    Se l'algoritmo iniziasse l'avanzamento dall'estremo inferiore <literal>1.625</literal>,
+    incontrerebbe <literal>2.125</literal>, che non è esattamente rappresentabile e
+    subirebbe un arrotondamento implicito.
+
+    Pertanto l'algoritmo inizia l'avanzamento dall'estremo superiore <literal>2.5</literal>.
+
+    I valori selezionabili sono:
+    <simplelist>
+     <member><literal>2.25</literal></member>
+     <member><literal>2.0</literal></member>
+     <member><literal>1.75</literal></member>
+     <member><literal>1.625</literal></member>
+    </simplelist>
+
+    <literal>2.5</literal> non è incluso, perché l'estremo superiore dell'intervallo
+    richiesto è un estremo aperto.
+
+    <literal>1.625</literal> è incluso, anche se la sua distanza dal valore più vicino
+    <literal>1.75</literal> è <literal>0.125</literal>, che è minore della
+    dimensione del passo di <literal>0.25</literal> determinata in precedenza.
+
+    Il motivo è che l'intervallo richiesto è chiuso all'estremo inferiore
+    (<literal>1.625</literal>) e gli estremi chiusi sono sempre inclusi.
+   </para>
+   <para>
+    Infine, l'algoritmo seleziona casualmente in modo uniforme uno dei quattro valori selezionabili
+    e lo restituisce.
+   </para>
+   <refsect3 xml:id="random-randomizer.getfloat.affine-transformation">
+    <title>Perché Dividere Due Interi Non Funziona</title>
+    <para>
+     Nell'esempio precedente, ci sono otto numeri in virgola mobile rappresentabili
+     in ogni sottointervallo delimitato da una potenza di due.
+
+     Per dare un esempio del perché dividere due interi non funzionerebbe bene per generare
+     un float casuale, si consideri che ci sono 16 numeri in virgola mobile equidistribuiti
+     nell'intervallo aperto a destra da <literal>0.0</literal> fino a
+     <literal>1.0</literal> escluso. Metà di essi sono gli otto valori esattamente rappresentabili
+     tra <literal>0.5</literal> e <literal>1.0</literal>, l'altra metà sono i
+     valori tra <literal>0.0</literal> e <literal>1.0</literal> con una dimensione del
+     passo di <literal>0.0625</literal>.
+
+     Questi possono essere generati facilmente dividendo un intero casuale compreso tra <literal>0</literal>
+     e <literal>15</literal> per <literal>16</literal>, ottenendo uno tra:
+
+     <simplelist>
+      <member><literal>0.0</literal></member>
+      <member><literal>0.0625</literal></member>
+      <member><literal>0.125</literal></member>
+      <member><literal>0.1875</literal></member>
+      <member><literal>0.25</literal></member>
+      <member><literal>0.3125</literal></member>
+      <member><literal>0.375</literal></member>
+      <member><literal>0.4375</literal></member>
+      <member><literal>0.5</literal></member>
+      <member><literal>0.5625</literal></member>
+      <member><literal>0.625</literal></member>
+      <member><literal>0.6875</literal></member>
+      <member><literal>0.75</literal></member>
+      <member><literal>0.8125</literal></member>
+      <member><literal>0.875</literal></member>
+      <member><literal>0.9375</literal></member>
+     </simplelist>
+    </para>
+    <para>
+     Questo float casuale potrebbe essere scalato all'intervallo aperto a destra da <literal>1.625</literal>
+     fino a <literal>2.5</literal> escluso, moltiplicandolo per la dimensione
+     dell'intervallo (<literal>0.875</literal>) e aggiungendo il minimo <literal>1.625</literal>.
+     Questa cosiddetta trasformazione affine produrrebbe i valori:
+
+     <simplelist>
+      <member><literal>1.625</literal> arrotondato a <literal>1.625</literal></member>
+      <member><literal>1.679</literal> arrotondato a <literal>1.625</literal></member>
+      <member><literal>1.734</literal> arrotondato a <literal>1.75</literal></member>
+      <member><literal>1.789</literal> arrotondato a <literal>1.75</literal></member>
+      <member><literal>1.843</literal> arrotondato a <literal>1.875</literal></member>
+      <member><literal>1.898</literal> arrotondato a <literal>1.875</literal></member>
+      <member><literal>1.953</literal> arrotondato a <literal>2.0</literal></member>
+      <member><literal>2.007</literal> arrotondato a <literal>2.0</literal></member>
+      <member><literal>2.062</literal> arrotondato a <literal>2.0</literal></member>
+      <member><literal>2.117</literal> arrotondato a <literal>2.0</literal></member>
+      <member><literal>2.171</literal> arrotondato a <literal>2.25</literal></member>
+      <member><literal>2.226</literal> arrotondato a <literal>2.25</literal></member>
+      <member><literal>2.281</literal> arrotondato a <literal>2.25</literal></member>
+      <member><literal>2.335</literal> arrotondato a <literal>2.25</literal></member>
+      <member><literal>2.390</literal> arrotondato a <literal>2.5</literal></member>
+      <member><literal>2.445</literal> arrotondato a <literal>2.5</literal></member>
+     </simplelist>
+
+     Si noti come l'estremo superiore <literal>2.5</literal> verrebbe restituito, nonostante
+     sia un estremo aperto e quindi escluso.
+
+     Si noti inoltre come <literal>2.0</literal> e <literal>2.25</literal> abbiano una probabilità
+     doppia di essere restituiti rispetto agli altri valori.
+    </para>
+   </refsect3>
+  </refsect2>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>min</parameter></term>
+     <listitem>
+      <para>
+       L'estremo inferiore dell'intervallo.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>max</parameter></term>
+     <listitem>
+      <para>
+       L'estremo superiore dell'intervallo.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>boundary</parameter></term>
+     <listitem>
+      <para>
+       Specifica se gli estremi dell'intervallo sono possibili valori restituiti.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Un float equidistribuito, selezionato in modo uniforme dall'intervallo specificato da <parameter>min</parameter>,
+   <parameter>max</parameter> e <parameter>boundary</parameter>.
+
+   Il fatto che <parameter>min</parameter> e <parameter>max</parameter> siano possibili valori restituiti dipende
+   dal valore di <parameter>boundary</parameter>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Se il valore di <parameter>min</parameter> non è finito (<function>is_finite</function>),
+     verrà lanciato un <classname>ValueError</classname>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Se il valore di <parameter>max</parameter> non è finito (<function>is_finite</function>),
+     verrà lanciato un <classname>ValueError</classname>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Se l'intervallo richiesto non contiene alcun valore,
+     verrà lanciato un <classname>ValueError</classname>.
+    </simpara>
+   </listitem>
+   &random.engineErrors;
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>Random\Randomizer::getFloat</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$randomizer = new \Random\Randomizer();
+
+// Si noti che la granularità della latitudine è doppia
+// rispetto a quella della longitudine.
+//
+// Per la latitudine il valore può essere sia -90 sia 90.
+// Per la longitudine il valore può essere 180, ma non -180, perché
+// -180 e 180 si riferiscono alla stessa longitudine.
+printf(
+    "Lat: %+.6f Lng: %+.6f",
+    $randomizer->getFloat(-90, 90, \Random\IntervalBoundary::ClosedClosed),
+    $randomizer->getFloat(-180, 180, \Random\IntervalBoundary::OpenClosed),
+);
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Lat: +69.244304 Lng: -53.548951
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Questo metodo implementa l'algoritmo γ-section pubblicato in
+    <link xlink:href="&url.random.gamma-section;">
+     Drawing Random Floating-Point Numbers from an Interval.
+     Frédéric Goualard, ACM Trans. Model. Comput. Simul., 32:3, 2022
+    </link>
+    per ottenere le proprietà comportamentali desiderate.
+   </para>
+  </note>
+  <caution>
+   <para>
+    L'underflow è intenzionalmente non gestito nell'algoritmo γ-section.
+    Ciò può comportare la restituzione di valori non corretti per gli intervalli con
+    estremi nell'intervallo subnormale dei numeri in virgola mobile, cioè
+    per estremi con un valore assoluto minore di circa
+    <literal>2<superscript>-1020</superscript></literal> (circa <literal>8.9e-308</literal>).
+   </para>
+  </caution>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>Random\Randomizer::nextFloat</methodname></member>
+   <member><methodname>Random\Randomizer::getInt</methodname></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!--Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

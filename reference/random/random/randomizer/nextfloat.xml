@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 05579435b4bc64657f0b8313a71b34a504fcb3a4 Maintainer: pastore Status: ready -->
+<refentry xml:id="random-randomizer.nextfloat" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>Random\Randomizer::nextFloat</refname>
+  <refpurpose>Ottiene un float dall'intervallo aperto a destra [0.0, 1.0)</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="Random\\Randomizer">
+   <modifier>public</modifier> <type>float</type><methodname>Random\Randomizer::nextFloat</methodname>
+   <void/>
+  </methodsynopsis>
+  <para>
+   Restituisce un float equidistribuito, selezionato in modo uniforme dall'intervallo
+   aperto a destra da <literal>0.0</literal> fino a
+   <literal>1.0</literal> escluso.
+  </para>
+
+  <para>
+   La probabilità che il float restituito si trovi in un determinato sottointervallo aperto a destra
+   è proporzionale alla dimensione del sottointervallo.
+
+   Ciò significa che la probabilità che un float sia <emphasis>minore di</emphasis> <literal>0.5</literal>
+   è del 50 %, uguale alla probabilità che un float sia <emphasis>almeno</emphasis> <literal>0.5</literal>.
+
+   Allo stesso modo, la probabilità che un float si trovi nell'intervallo aperto a destra da
+   <literal>0.2</literal> fino a <literal>0.25</literal> escluso è
+   esattamente del 5 %.
+  </para>
+
+  <para>
+   Questa proprietà rende facile sfruttare <methodname>Random\Randomizer::nextFloat</methodname>
+   per generare un booleano casuale con una determinata probabilità, verificando se il float restituito è
+   <emphasis>minore di</emphasis> una determinata probabilità.
+  </para>
+
+  <note>
+   <para>
+    Il dominio dei float che possono essere restituiti da <methodname>Random\Randomizer::nextFloat</methodname>
+    è identico a quello di <code>Randomizer::getFloat(0.0, 1.0, IntervalBoundary::ClosedOpen)</code>.
+   </para>
+
+   <para>
+    L'implementazione interna di <methodname>Random\Randomizer::nextFloat</methodname> è più
+    efficiente.
+   </para>
+  </note>
+
+  <caution>
+   <para>
+    Scalare il valore restituito a un intervallo diverso usando una moltiplicazione
+    o un'addizione (una cosiddetta trasformazione affine) potrebbe introdurre un bias
+    nel valore risultante, poiché i float non sono ugualmente densi lungo la retta
+    dei numeri. Poiché non tutti i valori possono essere rappresentati esattamente da un float, il
+    risultato della trasformazione affine potrebbe anche produrre valori al di fuori
+    dell'intervallo richiesto a causa dell'arrotondamento implicito.
+
+    Una <link linkend="random-randomizer.getfloat.affine-transformation">spiegazione approfondita</link>
+    dei problemi della trasformazione affine è fornita nella documentazione
+    di <methodname>Random\Randomizer::getFloat</methodname>.
+   </para>
+   <para>
+    Usare <methodname>Random\Randomizer::getFloat</methodname> per generare un
+    float casuale in un intervallo arbitrario. Usare <methodname>Random\Randomizer::getInt</methodname>
+    per generare un intero casuale in un intervallo arbitrario.
+   </para>
+  </caution>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  &no.function.parameters;
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Un float equidistribuito, selezionato in modo uniforme dall'intervallo aperto a destra (<literal>IntervalBoundary::ClosedOpen</literal>)
+   [0.0, 1.0).
+
+   <literal>0.0</literal> è un possibile valore restituito, <literal>1.0</literal> no.
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   &random.engineErrors;
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Esempio di <methodname>Random\Randomizer::nextFloat</methodname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$r = new \Random\Randomizer();
+
+// Il bool risultante sarà true con la probabilità specificata.
+$chance = 0.5;
+
+$bool = $r->nextFloat() < $chance;
+
+echo ($bool ? "Hai vinto" : "Hai perso"), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+Hai vinto
+]]>
+   </screen>
+  </example>
+
+  <example>
+   <title>Scalatura non corretta tramite una trasformazione affine</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+final class MaxEngine implements Random\Engine {
+    public function generate(): string {
+        return "\xff";
+    }
+}
+
+$randomizer = new \Random\Randomizer(new MaxEngine);
+
+$min = 3.5;
+$max = 4.5;
+
+// NON FARE QUESTO:
+//
+// Questo mostrerà 4.5, nonostante nextFloat() campioni da
+// un intervallo aperto a destra, che non restituirà mai 1.
+printf("Scalatura errata: %.17g", $randomizer->nextFloat() * ($max - $min) + $min);
+
+// Corretto:
+// $randomizer->getFloat($min, $max, \Random\IntervalBoundary::ClosedOpen);
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Scalatura errata: 4.5
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>Random\Randomizer::getFloat</methodname></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!--Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

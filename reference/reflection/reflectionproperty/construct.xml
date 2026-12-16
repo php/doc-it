@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c1aba02c4753e56b4ab5053a0ab5be8584cbf8bc Maintainer: pastore Status: ready -->
+<refentry xml:id="reflectionproperty.construct" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>ReflectionProperty::__construct</refname>
+  <refpurpose>Costruisce un oggetto ReflectionProperty</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <constructorsynopsis role="ReflectionProperty">
+   <modifier>public</modifier> <methodname>ReflectionProperty::__construct</methodname>
+   <methodparam><type class="union"><type>object</type><type>string</type></type><parameter>class</parameter></methodparam>
+   <methodparam><type>string</type><parameter>property</parameter></methodparam>
+  </constructorsynopsis>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>class</parameter></term>
+     <listitem>
+      <para>
+       Una stringa contenente il nome della classe su cui effettuare la reflection, oppure un oggetto.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>property</parameter></term>
+     <listitem>
+      <para>
+       Il nome della proprietà sottoposta a reflection.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   Il tentativo di ottenere o impostare i valori di proprietà di classe private o protette
+   comporterà il lancio di un'eccezione.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <methodname>ReflectionProperty::__construct</methodname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class Str
+{
+    public $length  = 5;
+}
+
+// Crea un'istanza della classe ReflectionProperty
+$prop = new ReflectionProperty('Str', 'length');
+
+// Stampa le informazioni di base
+printf(
+    "===> La proprietà%s%s%s%s '%s' (che è stata %s)\n" .
+    "     con i modificatori %s\n",
+        $prop->isPublic() ? ' public' : '',
+        $prop->isPrivate() ? ' private' : '',
+        $prop->isProtected() ? ' protected' : '',
+        $prop->isStatic() ? ' static' : '',
+        $prop->getName(),
+        $prop->isDefault() ? 'dichiarata in fase di compilazione' : 'creata in fase di esecuzione',
+        var_export(Reflection::getModifierNames($prop->getModifiers()), true)
+);
+
+// Crea un'istanza di Str
+$obj= new Str();
+
+// Ottiene il valore corrente
+printf("---> Il valore è: ");
+var_dump($prop->getValue($obj));
+
+// Cambia il valore
+$prop->setValue($obj, 10);
+printf("---> Impostando il valore a 10, il nuovo valore è: ");
+var_dump($prop->getValue($obj));
+
+// Esegue il dump dell'oggetto
+var_dump($obj);
+
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+===> La proprietà public 'length' (che è stata dichiarata in fase di compilazione)
+     con i modificatori array (
+  0 => 'public',
+)
+---> Il valore è: int(5)
+---> Impostando il valore a 10, il nuovo valore è: int(10)
+object(Str)#2 (1) {
+  ["length"]=>
+  int(10)
+}
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Ottenere il valore di proprietà private e protette usando la classe <classname>ReflectionProperty</classname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class Foo
+{
+    public $x = 1;
+    protected $y = 2;
+    private $z = 3;
+}
+
+$obj = new Foo;
+
+$prop = new ReflectionProperty('Foo', 'y');
+$prop->setAccessible(true);
+var_dump($prop->getValue($obj)); // int(2)
+
+$prop = new ReflectionProperty('Foo', 'z');
+$prop->setAccessible(true);
+var_dump($prop->getValue($obj)); // int(3)
+
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+int(2)
+int(3)
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>ReflectionProperty::getName</methodname></member>
+    <member><link linkend="language.oop5.decon.constructor">Costruttori</link></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

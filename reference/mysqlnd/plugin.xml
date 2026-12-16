@@ -1,0 +1,1437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 9598935f21bc472f22383fb989625f0b22785331 Maintainer: pastore Status: ready -->
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="mysqlnd.plugin">
+ <title>API dei plugin del MySQL Native Driver</title>
+ <simpara>
+  L'API dei plugin del MySQL Native Driver è una funzionalità del MySQL Native
+  Driver, o <literal>mysqlnd</literal>. I plugin di <literal>Mysqlnd</literal>
+  operano nel livello tra le applicazioni PHP e il server
+  MySQL. Ciò è paragonabile a MySQL Proxy. MySQL Proxy opera su un
+  livello tra qualsiasi applicazione client MySQL, ad esempio un'applicazione
+  PHP, e il server MySQL. I plugin di <literal>Mysqlnd</literal>
+  possono svolgere i tipici compiti di MySQL Proxy come il bilanciamento del carico,
+  il monitoraggio e le ottimizzazioni delle prestazioni. A causa della diversa
+  architettura e posizione, i plugin di <literal>mysqlnd</literal> non
+  hanno alcuni degli svantaggi di MySQL Proxy. Ad esempio, con i plugin,
+  non esiste un singolo punto di guasto, nessun server proxy dedicato da
+  distribuire e nessun nuovo linguaggio di programmazione da imparare (Lua).
+ </simpara>
+ <simpara>
+  Un plugin di <literal>mysqlnd</literal> può essere considerato un'estensione
+  di <literal>mysqlnd</literal>. I plugin possono intercettare la maggior parte delle
+  funzioni di <literal>mysqlnd</literal>. Le funzioni di <literal>mysqlnd</literal>
+  vengono chiamate dalle estensioni MySQL di PHP come
+  <literal>ext/mysql</literal>, <literal>ext/mysqli</literal> e
+  <literal>PDO_MYSQL</literal>. Di conseguenza, un plugin di
+  <literal>mysqlnd</literal> può intercettare tutte le chiamate fatte a queste
+  estensioni dall'applicazione client.
+ </simpara>
+ <simpara>
+  Anche le chiamate alle funzioni interne di <literal>mysqlnd</literal> possono essere
+  intercettate o sostituite. Non ci sono restrizioni alla manipolazione delle
+  tabelle delle funzioni interne di <literal>mysqlnd</literal>. È possibile
+  fare in modo che, quando determinate funzioni di <literal>mysqlnd</literal>
+  vengono chiamate dalle estensioni che usano
+  <literal>mysqlnd</literal>, la chiamata venga indirizzata alla funzione
+  appropriata nel plugin di <literal>mysqlnd</literal>. La possibilità di
+  manipolare in questo modo le tabelle delle funzioni interne di <literal>mysqlnd</literal>
+  consente la massima flessibilità ai plugin.
+ </simpara>
+ <simpara>
+  I plugin di <literal>Mysqlnd</literal> sono in effetti estensioni PHP, scritte
+  in C, che usano l'API dei plugin di <literal>mysqlnd</literal> (che è
+  integrata nel MySQL Native Driver, <literal>mysqlnd</literal>). I plugin
+  possono essere resi trasparenti al 100% per le applicazioni PHP. Non sono necessarie
+  modifiche alle applicazioni perché i plugin operano su un livello diverso. Si può
+  considerare che il plugin di <literal>mysqlnd</literal> operi in un
+  livello sotto <literal>mysqlnd</literal>.
+ </simpara>
+ <simpara>
+  L'elenco seguente rappresenta alcune possibili applicazioni dei
+  plugin di <literal>mysqlnd</literal>.
+ </simpara>
+ <itemizedlist>
+  <listitem>
+   <simpara>
+    Bilanciamento del carico
+   </simpara>
+   <itemizedlist>
+    <listitem>
+     <simpara>
+      Separazione di letture/scritture. Un esempio è l'estensione PECL/mysqlnd_ms
+      (Master Slave). Questa estensione separa le query di lettura/scrittura
+      per una configurazione con replica.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Failover
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Round-Robin, meno carico
+     </simpara>
+    </listitem>
+   </itemizedlist>
+  </listitem>
+  <listitem>
+   <simpara>
+    Monitoraggio
+   </simpara>
+   <itemizedlist>
+    <listitem>
+     <simpara>
+      Registrazione delle query
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Analisi delle query
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Verifica delle query. Un esempio è l'estensione PECL/mysqlnd_sip (SQL
+      Injection Protection). Questa estensione ispeziona le query
+      ed esegue solo quelle consentite secondo un insieme di regole.
+     </simpara>
+    </listitem>
+   </itemizedlist>
+  </listitem>
+  <listitem>
+   <simpara>
+    Prestazioni
+   </simpara>
+   <itemizedlist>
+    <listitem>
+     <simpara>
+      Caching. Un esempio è l'estensione
+      PECL/mysqlnd_qc (Query Cache).
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Limitazione del carico
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Sharding. Un esempio è l'estensione PECL/mysqlnd_mc (Multi
+      Connect). Questa estensione tenterà di suddividere uno statement SELECT
+      in n parti, usando SELECT ... LIMIT part_1, SELECT
+      LIMIT part_n. Invia le query a server MySQL distinti e
+      unisce il risultato sul client.
+     </simpara>
+    </listitem>
+   </itemizedlist>
+  </listitem>
+ </itemizedlist>
+ <simpara>
+  <emphasis role="bold">Plugin del MySQL Native Driver disponibili</emphasis>
+ </simpara>
+ <simpara>
+  Esistono già diversi plugin di mysqlnd disponibili. Tra
+  questi:
+ </simpara>
+ <itemizedlist>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_mc</emphasis> - Plugin Multi
+    Connect.
+   </simpara>
+  </listitem>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_ms</emphasis> - Plugin Master
+    Slave.
+   </simpara>
+  </listitem>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_qc</emphasis> - Plugin Query
+    Cache.
+   </simpara>
+  </listitem>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_pscache</emphasis> - Plugin Prepared
+    Statement Handle Cache.
+   </simpara>
+  </listitem>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_sip</emphasis> - Plugin SQL Injection
+    Protection.
+   </simpara>
+  </listitem>
+  <listitem>
+   <simpara>
+    <emphasis role="bold">PECL/mysqlnd_uh</emphasis> - Plugin User
+    Handler.
+   </simpara>
+  </listitem>
+ </itemizedlist>
+ <section xml:id="mysqlnd.plugin.mysql-proxy">
+  <title>Un confronto tra i plugin di mysqlnd e MySQL Proxy</title>
+  <simpara>
+   I plugin di <literal>Mysqlnd</literal> e MySQL Proxy sono tecnologie
+   diverse che usano approcci diversi. Entrambi sono strumenti validi per
+   risolvere una varietà di compiti comuni come il bilanciamento del carico, il monitoraggio
+   e il miglioramento delle prestazioni. Una differenza importante è che MySQL
+   Proxy funziona con tutti i client MySQL, mentre i plugin di
+   <literal>mysqlnd</literal> sono specifici per le applicazioni PHP.
+  </simpara>
+  <simpara>
+   Essendo un'estensione PHP, un plugin di <literal>mysqlnd</literal> viene
+   installato sul server dell'applicazione PHP, insieme al resto di PHP.
+   MySQL Proxy può essere eseguito sul server dell'applicazione PHP oppure può essere
+   installato su una macchina dedicata per gestire più server di applicazioni
+   PHP.
+  </simpara>
+  <simpara>
+   Distribuire MySQL Proxy sul server dell'applicazione ha due vantaggi:
+  </simpara>
+  <orderedlist>
+   <listitem>
+    <simpara>
+     Nessun singolo punto di guasto
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Facile da scalare orizzontalmente (scalabilità orizzontale, scalabilità per client)
+    </simpara>
+   </listitem>
+  </orderedlist>
+  <simpara>
+   MySQL Proxy (e i plugin di <literal>mysqlnd</literal>) possono risolvere
+   facilmente problemi che altrimenti avrebbero richiesto modifiche alle
+   applicazioni esistenti.
+  </simpara>
+  <simpara>
+   Tuttavia, MySQL Proxy presenta alcuni svantaggi:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     MySQL Proxy è un nuovo componente e una nuova tecnologia da padroneggiare e distribuire.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     MySQL Proxy richiede la conoscenza del linguaggio di scripting Lua.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+  <simpara>
+   MySQL Proxy può essere personalizzato programmando in C e Lua. Lua è il
+   linguaggio di scripting preferito di MySQL Proxy. Per la maggior parte degli esperti di PHP Lua
+   è un nuovo linguaggio da imparare. Un plugin di <literal>mysqlnd</literal> può
+   essere scritto in C. È anche possibile scrivere plugin in PHP usando
+   <link xlink:href="&url.pecl.package;mysqlnd_uh">PECL/mysqlnd_uh</link>.
+  </simpara>
+  <simpara>
+   MySQL Proxy viene eseguito come demone, un processo in background. MySQL Proxy può
+   ricordare le decisioni precedenti, poiché tutto lo stato può essere mantenuto. Tuttavia, un
+   plugin di <literal>mysqlnd</literal> è legato al ciclo di vita
+   di PHP basato sulle richieste. MySQL Proxy può anche condividere risultati calcolati
+   una sola volta tra più server di applicazioni. Un
+   plugin di <literal>mysqlnd</literal> dovrebbe memorizzare i dati in un
+   supporto persistente per poterlo fare. A questo scopo sarebbe necessario usare
+   un altro demone, come Memcache. Ciò dà a MySQL Proxy un
+   vantaggio in questo caso.
+  </simpara>
+  <simpara>
+   MySQL Proxy lavora sopra il wire protocol. Con MySQL Proxy occorre
+   analizzare ed effettuare il reverse engineering del protocollo client server di MySQL.
+   Le azioni sono limitate a quelle che possono essere ottenute manipolando il
+   protocollo di comunicazione. Se il wire protocol cambia (cosa che accade
+   molto raramente) anche gli script di MySQL Proxy dovrebbero essere modificati.
+  </simpara>
+  <simpara>
+   I plugin di <literal>Mysqlnd</literal> lavorano sopra l'API C, che
+   rispecchia il client <literal>libmysqlclient</literal>.
+   Questa API C è fondamentalmente un wrapper attorno al protocollo client server
+   di MySQL, o wire protocol, come viene talvolta chiamato. È possibile
+   intercettare tutte le chiamate all'API C. PHP fa uso dell'API C, quindi è possibile
+   agganciarsi a tutte le chiamate PHP, senza la necessità di programmare a livello
+   del wire protocol.
+  </simpara>
+  <simpara>
+   <literal>Mysqlnd</literal> implementa il wire protocol. I plugin possono
+   quindi analizzare, effettuare il reverse engineering, manipolare e persino sostituire il
+   protocollo di comunicazione. Tuttavia, di solito ciò non è necessario.
+  </simpara>
+  <simpara>
+   Poiché i plugin consentono di creare implementazioni che usano due livelli (API
+   C e wire protocol), hanno una flessibilità maggiore rispetto a MySQL
+   Proxy. Se un plugin di <literal>mysqlnd</literal> è implementato usando
+   l'API C, eventuali modifiche successive al wire protocol non richiedono
+   modifiche al plugin stesso.
+  </simpara>
+ </section>
+ <section xml:id="mysqlnd.plugin.obtaining">
+  <title>Ottenere l'API dei plugin di mysqlnd</title>
+  <simpara>
+   L'API dei plugin di <literal>mysqlnd</literal> fa semplicemente parte dell'estensione PHP
+   MySQL Native Driver, <literal>ext/mysqlnd</literal>.
+   Lo sviluppo dell'API dei plugin di <literal>mysqlnd</literal> è iniziato nel
+   dicembre 2009. Viene sviluppata come parte del repository dei sorgenti di PHP,
+   e come tale è disponibile al pubblico tramite Git o tramite
+   il download degli snapshot dei sorgenti.
+  </simpara>
+  <simpara>
+   Gli sviluppatori di plugin possono determinare la versione di
+   <literal>mysqlnd</literal> accedendo a <literal>MYSQLND_VERSION</literal>, che
+   è una stringa nel formato <quote>mysqlnd 8.3.17</quote>, oppure tramite
+   <literal>MYSQLND_VERSION_ID</literal>, che è un intero come
+   50007. Gli sviluppatori possono calcolare il numero di versione come segue:
+  </simpara>
+  <table xml:id="mysqlnd.plugin.version-id">
+   <title>Tabella di calcolo di MYSQLND_VERSION_ID</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Versione (parte)</entry>
+      <entry>Esempio</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Major*10000</entry>
+      <entry>5*10000 = 50000</entry>
+     </row>
+     <row>
+      <entry>Minor*100</entry>
+      <entry>0*100 = 0</entry>
+     </row>
+     <row>
+      <entry>Patch</entry>
+      <entry>7 = 7</entry>
+     </row>
+     <row>
+      <entry>MYSQLND_VERSION_ID</entry>
+      <entry>50007</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   Durante lo sviluppo, gli sviluppatori dovrebbero fare riferimento al
+   numero di versione di <literal>mysqlnd</literal> per i test di compatibilità e
+   di versione, poiché potrebbero verificarsi diverse iterazioni di <literal>mysqlnd</literal>
+   durante il ciclo di vita di un ramo di sviluppo di PHP con un
+   singolo numero di versione di PHP.
+  </simpara>
+ </section>
+ <section xml:id="mysqlnd.plugin.architecture">
+  <title>Architettura dei plugin del MySQL Native Driver</title>
+  <simpara>
+   Questa sezione fornisce una panoramica dell'architettura dei plugin
+   di <literal>mysqlnd</literal>.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Panoramica del MySQL Native Driver</emphasis>
+  </simpara>
+  <simpara>
+   Prima di sviluppare plugin di <literal>mysqlnd</literal>, è utile
+   sapere un po' come è organizzato <literal>mysqlnd</literal> stesso.
+   <literal>Mysqlnd</literal> è costituito dai seguenti moduli:
+  </simpara>
+  <table xml:id="mysqlnd.plugin.orgchart">
+   <title>L'organigramma di mysqlnd, per modulo</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Statistiche dei moduli</entry>
+      <entry>mysqlnd_statistics.c</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Connessione</entry>
+      <entry>mysqlnd.c</entry>
+     </row>
+     <row>
+      <entry>Resultset</entry>
+      <entry>mysqlnd_result.c</entry>
+     </row>
+     <row>
+      <entry>Metadati del resultset</entry>
+      <entry>mysqlnd_result_meta.c</entry>
+     </row>
+     <row>
+      <entry>Statement</entry>
+      <entry>mysqlnd_ps.c</entry>
+     </row>
+     <row>
+      <entry>Rete</entry>
+      <entry>mysqlnd_net.c</entry>
+     </row>
+     <row>
+      <entry>Wire protocol</entry>
+      <entry>mysqlnd_wireprotocol.c</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   <emphasis role="bold">Paradigma C orientato agli oggetti</emphasis>
+  </simpara>
+  <simpara>
+   A livello di codice, <literal>mysqlnd</literal> usa uno schema C per
+   implementare l'orientamento agli oggetti.
+  </simpara>
+  <simpara>
+   In C si usa una <literal>struct</literal> per rappresentare un oggetto.
+   I membri della struct rappresentano le proprietà dell'oggetto. I membri della struct
+   che puntano a funzioni rappresentano i metodi.
+  </simpara>
+  <simpara>
+   A differenza di altri linguaggi come C++ o Java, non ci sono regole
+   fisse sull'ereditarietà nel paradigma C orientato agli oggetti. Tuttavia,
+   ci sono alcune convenzioni da seguire che verranno
+   discusse più avanti.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Il ciclo di vita di PHP</emphasis>
+  </simpara>
+  <simpara>
+   Quando si considera il ciclo di vita di PHP ci sono due cicli di base:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Ciclo di avvio e arresto del motore di PHP
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Ciclo della richiesta
+    </simpara>
+   </listitem>
+  </itemizedlist>
+  <simpara>
+   Quando il motore di PHP si avvia chiama la funzione di inizializzazione
+   del modulo (MINIT) di ogni estensione registrata. Ciò consente a ogni
+   modulo di impostare variabili e allocare risorse che esisteranno per
+   tutta la durata del processo del motore di PHP. Quando il motore di PHP si
+   arresta chiama la funzione di arresto del modulo (MSHUTDOWN) di ogni
+   estensione.
+  </simpara>
+  <simpara>
+   Durante la sua vita il motore di PHP riceverà diverse
+   richieste. Ogni richiesta costituisce un altro ciclo di vita. A ogni
+   richiesta il motore di PHP chiamerà la funzione di inizializzazione della richiesta
+   di ogni estensione. L'estensione può eseguire qualsiasi impostazione di variabili e
+   allocazione di risorse necessaria per l'elaborazione della richiesta. Al termine del ciclo
+   della richiesta il motore chiama la funzione di arresto della richiesta (RSHUTDOWN)
+   di ogni estensione, in modo che l'estensione possa eseguire qualsiasi pulizia necessaria.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Come funziona un plugin</emphasis>
+  </simpara>
+  <simpara>
+   Un plugin di <literal>mysqlnd</literal> funziona intercettando le chiamate fatte
+   a <literal>mysqlnd</literal> dalle estensioni che usano
+   <literal>mysqlnd</literal>. Ciò si ottiene recuperando la
+   tabella delle funzioni di <literal>mysqlnd</literal>, salvandone una copia e
+   sostituendola con una tabella delle funzioni personalizzata, che chiama le funzioni
+   del plugin secondo necessità.
+  </simpara>
+  <simpara>
+   Il codice seguente mostra come viene sostituita la tabella delle funzioni
+   di <literal>mysqlnd</literal>:
+  </simpara>
+<programlisting>
+<![CDATA[
+/* un posto in cui memorizzare la tabella delle funzioni originale */
+struct st_mysqlnd_conn_methods org_methods;
+
+void minit_register_hooks(TSRMLS_D) {
+  /* tabella delle funzioni attiva */
+  struct st_mysqlnd_conn_methods * current_methods
+    = mysqlnd_conn_get_methods();
+
+  /* copia di backup della tabella delle funzioni originale */
+  memcpy(&org_methods, current_methods,
+    sizeof(struct st_mysqlnd_conn_methods);
+
+  /* installa i nuovi metodi */
+  current_methods->query = MYSQLND_METHOD(my_conn_class, query);
+}
+]]>
+</programlisting>
+  <simpara>
+   Le manipolazioni della tabella delle funzioni della connessione devono essere fatte durante
+   l'inizializzazione del modulo (MINIT). La tabella delle funzioni è una risorsa globale
+   condivisa. In un ambiente multi-thread, con una build TSRM, la
+   manipolazione di una risorsa globale condivisa durante l'elaborazione
+   della richiesta causerà quasi certamente conflitti.
+  </simpara>
+  <note>
+   <simpara>
+    Non usare alcuna logica a dimensione fissa quando si manipola la
+    tabella delle funzioni di <literal>mysqlnd</literal>: nuovi metodi potrebbero essere aggiunti
+    alla fine della tabella delle funzioni. La tabella delle funzioni potrebbe cambiare in
+    qualsiasi momento in futuro.
+   </simpara>
+  </note>
+  <simpara>
+   <emphasis role="bold">Chiamare i metodi del genitore</emphasis>
+  </simpara>
+  <simpara>
+   Se si salva una copia delle voci originali della tabella delle funzioni, è ancora
+   possibile chiamare le voci originali della tabella delle funzioni, cioè i metodi
+   del genitore.
+  </simpara>
+  <simpara>
+   In alcuni casi, come per
+   <literal>Connection::stmt_init()</literal>, è fondamentale chiamare il
+   metodo del genitore prima di qualsiasi altra attività nel metodo derivato.
+  </simpara>
+<programlisting>
+<![CDATA[
+MYSQLND_METHOD(my_conn_class, query)(MYSQLND *conn,
+  const char *query, unsigned int query_len TSRMLS_DC) {
+
+  php_printf("my_conn_class::query(query = %s)\n", query);
+
+  query = "SELECT 'query rewritten' FROM DUAL";
+  query_len = strlen(query);
+
+  return org_methods.query(conn, query, query_len); /* ritorna con una chiamata al genitore */
+}
+]]>
+</programlisting>
+  <simpara>
+   <emphasis role="bold">Estendere le proprietà</emphasis>
+  </simpara>
+  <simpara>
+   Un oggetto di <literal>mysqlnd</literal> è rappresentato da una struct C. Non
+   è possibile aggiungere un membro a una struct C in fase di esecuzione. Gli utenti degli
+   oggetti di <literal>mysqlnd</literal> non possono semplicemente aggiungere proprietà
+   agli oggetti.
+  </simpara>
+  <simpara>
+   È possibile aggiungere dati arbitrari (proprietà) a un
+   oggetto di <literal>mysqlnd</literal> usando una funzione appropriata della famiglia
+   <literal>mysqlnd_plugin_get_plugin_&lt;object&gt;_data()</literal>.
+   Quando alloca un oggetto, <literal>mysqlnd</literal> riserva
+   spazio alla fine dell'oggetto per contenere un puntatore <literal>void *</literal>
+   a dati arbitrari.
+   <literal>mysqlnd</literal> riserva spazio
+   per un puntatore <literal>void *</literal> per ogni plugin.
+  </simpara>
+  <simpara>
+   La tabella seguente mostra come calcolare la posizione del
+   puntatore per un plugin specifico:
+  </simpara>
+  <table xml:id="mysqlnd.plugin.pointercalc">
+   <title>Calcoli dei puntatori per mysqlnd</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Indirizzo di memoria</entry>
+      <entry>Contenuto</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>0</entry>
+      <entry>Inizio della struct C dell'oggetto mysqlnd</entry>
+     </row>
+     <row>
+      <entry>n</entry>
+      <entry>Fine della struct C dell'oggetto mysqlnd</entry>
+     </row>
+     <row>
+      <entry>n + (m x sizeof(void*))</entry>
+      <entry>void* ai dati dell'oggetto dell'm-esimo plugin</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   Se si prevede di creare sottoclassi di uno qualsiasi dei costruttori degli oggetti
+   di <literal>mysqlnd</literal>, cosa consentita, occorre tenerlo presente!
+  </simpara>
+  <simpara>
+   Il codice seguente mostra l'estensione delle proprietà:
+  </simpara>
+<programlisting>
+<![CDATA[
+/* qualsiasi dato che si desidera associare */
+typedef struct my_conn_properties {
+  unsigned long query_counter;
+} MY_CONN_PROPERTIES;
+
+/* id del plugin */
+unsigned int my_plugin_id;
+
+void minit_register_hooks(TSRMLS_D) {
+  /* ottiene un ID univoco del plugin */
+  my_plugin_id = mysqlnd_plugin_register();
+  /* omesso - vedere Extending Connection: methods */
+}
+
+static MY_CONN_PROPERTIES** get_conn_properties(const MYSQLND *conn TSRMLS_DC) {
+  MY_CONN_PROPERTIES** props;
+  props = (MY_CONN_PROPERTIES**)mysqlnd_plugin_get_plugin_connection_data(
+    conn, my_plugin_id);
+  if (!props || !(*props)) {
+    *props = mnd_pecalloc(1, sizeof(MY_CONN_PROPERTIES), conn->persistent);
+    (*props)->query_counter = 0;
+  }
+  return props;
+}
+]]>
+</programlisting>
+  <simpara>
+   Lo sviluppatore del plugin è responsabile della gestione della memoria
+   dei dati del plugin.
+  </simpara>
+  <simpara>
+   Per i dati del plugin si raccomanda l'uso dell'allocatore di memoria di <literal>mysqlnd</literal>.
+   Queste funzioni sono denominate secondo la convenzione:
+   <literal>mnd_*loc()</literal>. L'allocatore di <literal>mysqlnd</literal>
+   ha alcune funzionalità utili, come la possibilità di usare un
+   allocatore di debug in una build non di debug.
+  </simpara>
+  <table xml:id="mysqlnd.plugin.subclass">
+   <title>Quando e come creare sottoclassi</title>
+   <tgroup cols="4">
+    <thead>
+     <row>
+      <entry/>
+      <entry>Quando creare sottoclassi?</entry>
+      <entry>Ogni istanza ha la propria tabella delle funzioni privata?</entry>
+      <entry>Come creare sottoclassi?</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Connessione (MYSQLND)</entry>
+      <entry>MINIT</entry>
+      <entry>No</entry>
+      <entry>mysqlnd_conn_get_methods()</entry>
+     </row>
+     <row>
+      <entry>Resultset (MYSQLND_RES)</entry>
+      <entry>MINIT o successivamente</entry>
+      <entry>Sì</entry>
+      <entry>mysqlnd_result_get_methods() o manipolazione della tabella delle funzioni
+       dei metodi dell'oggetto</entry>
+     </row>
+     <row>
+      <entry>Metadati del resultset (MYSQLND_RES_METADATA)</entry>
+      <entry>MINIT</entry>
+      <entry>No</entry>
+      <entry>mysqlnd_result_metadata_get_methods()</entry>
+     </row>
+     <row>
+      <entry>Statement (MYSQLND_STMT)</entry>
+      <entry>MINIT</entry>
+      <entry>No</entry>
+      <entry>mysqlnd_stmt_get_methods()</entry>
+     </row>
+     <row>
+      <entry>Rete (MYSQLND_NET)</entry>
+      <entry>MINIT o successivamente</entry>
+      <entry>Sì</entry>
+      <entry>mysqlnd_net_get_methods() o manipolazione della tabella delle funzioni dei metodi dell'oggetto</entry>
+     </row>
+     <row>
+      <entry>Wire protocol (MYSQLND_PROTOCOL)</entry>
+      <entry>MINIT o successivamente</entry>
+      <entry>Sì</entry>
+      <entry>mysqlnd_protocol_get_methods() o manipolazione della tabella delle funzioni
+       dei metodi dell'oggetto</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   Non si devono manipolare le tabelle delle funzioni in nessun momento successivo a MINIT
+   se ciò non è consentito secondo la tabella precedente.
+  </simpara>
+  <simpara>
+   Alcune classi contengono un puntatore alla tabella delle funzioni dei metodi. Tutte
+   le istanze di una tale classe condivideranno la stessa tabella delle funzioni. Per
+   evitare il caos, in particolare in ambienti multi-thread, tali tabelle delle funzioni
+   devono essere manipolate solo durante MINIT.
+  </simpara>
+  <simpara>
+   Altre classi usano copie di una tabella delle funzioni condivisa globalmente. La
+   copia della tabella delle funzioni della classe viene creata insieme all'oggetto. Ogni
+   oggetto usa la propria tabella delle funzioni. Ciò offre due possibilità:
+   è possibile manipolare la tabella delle funzioni predefinita di un oggetto in MINIT e
+   si possono inoltre perfezionare i metodi di un oggetto senza influire
+   sulle altre istanze della stessa classe.
+  </simpara>
+  <simpara>
+   Il vantaggio dell'approccio con tabella delle funzioni condivisa sono le prestazioni.
+   Non è necessario copiare una tabella delle funzioni per ogni singolo oggetto.
+  </simpara>
+  <table xml:id="mysqlnd.plugin.constatus">
+   <title>Stato dei costruttori</title>
+   <tgroup cols="4">
+    <thead>
+     <row>
+      <entry>Tipo</entry>
+      <entry>Allocazione, costruzione, reset</entry>
+      <entry>Può essere modificato?</entry>
+      <entry>Chiamante</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Connessione (MYSQLND)</entry>
+      <entry>mysqlnd_init()</entry>
+      <entry>No</entry>
+      <entry>mysqlnd_connect()</entry>
+     </row>
+     <row>
+      <entry>Resultset(MYSQLND_RES)</entry>
+      <entry><simpara>
+        Allocazione:
+       </simpara>
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          Connection::result_init()
+         </simpara>
+        </listitem>
+       </itemizedlist>
+       <simpara>
+        Reset e reinizializzazione durante:
+       </simpara>
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          Result::use_result()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          Result::store_result
+         </simpara>
+        </listitem>
+       </itemizedlist></entry>
+      <entry>Sì, ma chiamare il genitore!</entry>
+      <entry><itemizedlist>
+        <listitem>
+         <simpara>
+          Connection::list_fields()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          Statement::get_result()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          Statement::prepare() (solo metadati)
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          Statement::resultMetaData()
+         </simpara>
+        </listitem>
+       </itemizedlist></entry>
+     </row>
+     <row>
+      <entry>Metadati del resultset (MYSQLND_RES_METADATA)</entry>
+      <entry>Connection::result_meta_init()</entry>
+      <entry>Sì, ma chiamare il genitore!</entry>
+      <entry>Result::read_result_metadata()</entry>
+     </row>
+     <row>
+      <entry>Statement (MYSQLND_STMT)</entry>
+      <entry>Connection::stmt_init()</entry>
+      <entry>Sì, ma chiamare il genitore!</entry>
+      <entry>Connection::stmt_init()</entry>
+     </row>
+     <row>
+      <entry>Rete (MYSQLND_NET)</entry>
+      <entry>mysqlnd_net_init()</entry>
+      <entry>No</entry>
+      <entry>Connection::init()</entry>
+     </row>
+     <row>
+      <entry>Wire protocol (MYSQLND_PROTOCOL)</entry>
+      <entry>mysqlnd_protocol_init()</entry>
+      <entry>No</entry>
+      <entry>Connection::init()</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   Si raccomanda vivamente di non sostituire completamente un
+   costruttore. I costruttori eseguono allocazioni di memoria. Le allocazioni
+   di memoria sono fondamentali per l'API dei plugin di <literal>mysqlnd</literal>
+   e per la logica degli oggetti di <literal>mysqlnd</literal>. Se non ci si
+   preoccupa degli avvertimenti e si insiste nell'agganciarsi ai costruttori,
+   si dovrebbe almeno chiamare il costruttore del genitore prima di fare qualsiasi cosa nel
+   proprio costruttore.
+  </simpara>
+  <simpara>
+   Nonostante tutti gli avvertimenti, può essere utile creare sottoclassi dei
+   costruttori. I costruttori sono il posto perfetto per modificare le
+   tabelle delle funzioni degli oggetti con tabelle degli oggetti non condivise, come
+   Resultset, Network, Wire Protocol.
+  </simpara>
+  <table xml:id="mysqlnd.plugin.deststatus">
+   <title>Stato dei distruttori</title>
+   <tgroup cols="3">
+    <thead>
+     <row>
+      <entry>Tipo</entry>
+      <entry>Il metodo derivato deve chiamare il genitore?</entry>
+      <entry>Distruttore</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Connessione</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>free_contents(), end_psession()</entry>
+     </row>
+     <row>
+      <entry>Resultset</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>free_result()</entry>
+     </row>
+     <row>
+      <entry>Metadati del resultset</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>free()</entry>
+     </row>
+     <row>
+      <entry>Statement</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>dtor(), free_stmt_content()</entry>
+     </row>
+     <row>
+      <entry>Rete</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>free()</entry>
+     </row>
+     <row>
+      <entry>Wire protocol</entry>
+      <entry>sì, dopo l'esecuzione del metodo</entry>
+      <entry>free()</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   I distruttori sono il posto appropriato per liberare le proprietà,
+   <literal>mysqlnd_plugin_get_plugin_<replaceable>&lt;object&gt;</replaceable>_data()</literal>.
+  </simpara>
+  <simpara>
+   I distruttori elencati potrebbero non essere equivalenti al metodo effettivo
+   di <literal>mysqlnd</literal> che libera l'oggetto stesso. Tuttavia,
+   sono il miglior posto possibile in cui agganciarsi e liberare i dati
+   del plugin. Come per i costruttori è possibile sostituire completamente i metodi,
+   ma ciò non è raccomandato. Se nella tabella precedente sono elencati più metodi,
+   occorrerà agganciarsi a tutti i metodi elencati
+   e liberare i dati del plugin in quello dei metodi che viene chiamato per primo da
+   <literal>mysqlnd</literal>.
+  </simpara>
+  <simpara>
+   Il metodo raccomandato per i plugin è semplicemente agganciarsi ai metodi,
+   liberare la memoria e chiamare l'implementazione del genitore immediatamente
+   dopo.
+  </simpara>
+ </section>
+ <section xml:id="mysqlnd.plugin.api">
+  <title>L'API dei plugin di mysqlnd</title>
+  <simpara>
+   Di seguito è riportato un elenco delle funzioni fornite
+   dall'API dei plugin di <literal>mysqlnd</literal>:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_register()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_count()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_get_plugin_connection_data()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_get_plugin_result_data()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_get_plugin_stmt_data()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_get_plugin_net_data()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_plugin_get_plugin_protocol_data()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_conn_get_methods()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_result_get_methods()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_result_meta_get_methods()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_stmt_get_methods()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_net_get_methods()
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     mysqlnd_protocol_get_methods()
+    </simpara>
+   </listitem>
+  </itemizedlist>
+  <simpara>
+   Non esiste una definizione formale di che cosa sia un plugin e di come funzioni
+   un meccanismo di plugin.
+  </simpara>
+  <simpara>
+   I componenti che si trovano spesso nei meccanismi di plugin sono:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Un gestore dei plugin
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Un'API dei plugin
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Servizi dell'applicazione (o moduli)
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     API dei servizi dell'applicazione (o API dei moduli)
+    </simpara>
+   </listitem>
+  </itemizedlist>
+  <simpara>
+   Il concetto di plugin di <literal>mysqlnd</literal> impiega queste funzionalità,
+   e gode inoltre di un'architettura aperta.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Nessuna restrizione</emphasis>
+  </simpara>
+  <simpara>
+   Un plugin ha pieno accesso al funzionamento interno di
+   <literal>mysqlnd</literal>. Non ci sono limiti di sicurezza o
+   restrizioni. Tutto può essere sovrascritto per implementare algoritmi amichevoli o
+   ostili. Si raccomanda di distribuire solo plugin provenienti da una
+   fonte attendibile.
+  </simpara>
+  <simpara>
+   Come discusso in precedenza, i plugin possono usare liberamente i puntatori. Questi
+   puntatori non sono limitati in alcun modo e possono puntare ai dati di un altro
+   plugin. Una semplice aritmetica degli offset può essere usata per leggere i dati di un altro
+   plugin.
+  </simpara>
+  <simpara>
+   Si raccomanda di scrivere plugin cooperativi e di
+   chiamare sempre il metodo del genitore. I plugin dovrebbero sempre cooperare
+   con <literal>mysqlnd</literal> stesso.
+  </simpara>
+  <table xml:id="mysqlnd.plugin.chaining">
+   <title>Problemi: un esempio di concatenamento e cooperazione</title>
+   <tgroup cols="3">
+    <thead>
+     <row>
+      <entry>Estensione</entry>
+      <entry>Puntatore mysqlnd.query()</entry>
+      <entry>stack delle chiamate se si chiama il genitore</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>ext/mysqlnd</entry>
+      <entry>mysqlnd.query()</entry>
+      <entry>mysqlnd.query</entry>
+     </row>
+     <row>
+      <entry>ext/mysqlnd_cache</entry>
+      <entry>mysqlnd_cache.query()</entry>
+      <entry><orderedlist>
+        <listitem>
+         <simpara>
+          mysqlnd_cache.query()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          mysqlnd.query
+         </simpara>
+        </listitem>
+       </orderedlist></entry>
+     </row>
+     <row>
+      <entry>ext/mysqlnd_monitor</entry>
+      <entry>mysqlnd_monitor.query()</entry>
+      <entry><orderedlist>
+        <listitem>
+         <simpara>
+          mysqlnd_monitor.query()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          mysqlnd_cache.query()
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          mysqlnd.query
+         </simpara>
+        </listitem>
+       </orderedlist></entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  <simpara>
+   In questo scenario, vengono caricati un plugin di cache (<literal>ext/mysqlnd_cache</literal>) e
+   uno di monitoraggio (<literal>ext/mysqlnd_monitor</literal>).
+   Entrambi creano sottoclassi di <literal>Connection::query()</literal>. La registrazione
+   dei plugin avviene in <literal>MINIT</literal> usando la logica
+   mostrata in precedenza. Per impostazione predefinita PHP chiama le estensioni in ordine
+   alfabetico. I plugin non sono a conoscenza l'uno dell'altro e non impostano dipendenze
+   tra estensioni.
+  </simpara>
+  <simpara>
+   Per impostazione predefinita i plugin chiamano l'implementazione del genitore del metodo
+   query nella loro versione derivata del metodo.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Riepilogo sulle estensioni PHP</emphasis>
+  </simpara>
+  <simpara>
+   Questo è un riepilogo di ciò che accade quando si usa un plugin di esempio,
+   <literal>ext/mysqlnd_plugin</literal>, che espone l'API C dei plugin di
+   <literal>mysqlnd</literal> a PHP:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Una qualsiasi applicazione PHP MySQL tenta di stabilire una connessione a
+     192.168.2.29
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     L'applicazione PHP userà <literal>ext/mysql</literal>,
+     <literal>ext/mysqli</literal> o <literal>PDO_MYSQL</literal>. Tutte
+     e tre le estensioni PHP MySQL usano <literal>mysqlnd</literal> per
+     stabilire la connessione a 192.168.2.29.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>Mysqlnd</literal> chiama il proprio metodo connect, di cui è stata
+     creata una sottoclasse da <literal>ext/mysqlnd_plugin</literal>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>ext/mysqlnd_plugin</literal> chiama l'hook nello spazio utente
+     <literal>proxy::connect()</literal> registrato dall'utente.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     L'hook nello spazio utente cambia l'IP dell'host della connessione da 192.168.2.29
+     a 127.0.0.1 e restituisce la connessione stabilita da
+     <literal>parent::connect()</literal>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>ext/mysqlnd_plugin</literal> esegue l'equivalente di
+     <literal>parent::connect(127.0.0.1)</literal> chiamando il
+     metodo originale di <literal>mysqlnd</literal> per stabilire una
+     connessione.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>ext/mysqlnd</literal> stabilisce una connessione e ritorna
+     a <literal>ext/mysqlnd_plugin</literal>.
+     Anche <literal>ext/mysqlnd_plugin</literal> ritorna.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Qualunque estensione PHP MySQL sia stata usata dall'applicazione,
+     riceve una connessione a 127.0.0.1. L'estensione PHP MySQL stessa
+     ritorna all'applicazione PHP. Il cerchio è chiuso.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </section>
+ <section xml:id="mysqlnd.plugin.developing">
+  <title>Primi passi nella creazione di un plugin di mysqlnd</title>
+  <simpara>
+   È importante ricordare che un plugin di <literal>mysqlnd</literal>
+   è esso stesso un'estensione PHP.
+  </simpara>
+  <simpara>
+   Il codice seguente mostra la struttura di base della funzione MINIT
+   che verrà usata nel tipico plugin di <literal>mysqlnd</literal>:
+  </simpara>
+<programlisting>
+<![CDATA[
+/* my_php_mysqlnd_plugin.c */
+
+ static PHP_MINIT_FUNCTION(mysqlnd_plugin) {
+  /* variabili globali, voci ini, risorse, classi */
+
+  /* registra il plugin di mysqlnd */
+  mysqlnd_plugin_id = mysqlnd_plugin_register();
+
+  conn_m = mysqlnd_get_conn_methods();
+  memcpy(org_conn_m, conn_m,
+    sizeof(struct st_mysqlnd_conn_methods));
+
+  conn_m->query = MYSQLND_METHOD(mysqlnd_plugin_conn, query);
+  conn_m->connect = MYSQLND_METHOD(mysqlnd_plugin_conn, connect);
+}
+]]>
+</programlisting>
+<programlisting>
+<![CDATA[
+/* my_mysqlnd_plugin.c */
+
+ enum_func_status MYSQLND_METHOD(mysqlnd_plugin_conn, query)(/* ... */) {
+  /* ... */
+}
+enum_func_status MYSQLND_METHOD(mysqlnd_plugin_conn, connect)(/* ... */) {
+  /* ... */
+}
+]]>
+</programlisting>
+  <simpara>
+   <emphasis role="bold">Analisi del compito: dal C allo spazio utente</emphasis>
+  </simpara>
+<programlisting>
+<![CDATA[
+ class proxy extends mysqlnd_plugin_connection {
+  public function connect($host, ...) { .. }
+}
+mysqlnd_plugin_set_conn_proxy(new proxy());
+]]>
+</programlisting>
+  <simpara>
+   Processo:
+  </simpara>
+  <orderedlist>
+   <listitem>
+    <simpara>
+     PHP: l'utente registra la callback del plugin
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     PHP: l'utente chiama una qualsiasi API PHP MySQL per connettersi a MySQL
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     C: ext/*mysql* chiama un metodo di mysqlnd
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     C: mysqlnd finisce in ext/mysqlnd_plugin
+    </simpara>
+   </listitem>
+   <listitem>
+    <para>
+     C: ext/mysqlnd_plugin
+     <orderedlist>
+      <listitem>
+       <simpara>
+        Chiama la callback nello spazio utente
+       </simpara>
+      </listitem>
+      <listitem>
+       <simpara>
+        O il metodo originale di <literal>mysqlnd</literal>, se la callback
+        nello spazio utente non è impostata
+       </simpara>
+      </listitem>
+     </orderedlist>
+    </para>
+   </listitem>
+  </orderedlist>
+  <simpara>
+   Occorre eseguire quanto segue:
+  </simpara>
+  <orderedlist>
+   <listitem>
+    <simpara>
+     Scrivere una classe "mysqlnd_plugin_connection" in C
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Accettare e registrare l'oggetto proxy tramite
+     "mysqlnd_plugin_set_conn_proxy()"
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Chiamare i metodi del proxy nello spazio utente dal C (ottimizzazione -
+     zend_interfaces.h)
+    </simpara>
+   </listitem>
+  </orderedlist>
+  <simpara>
+   I metodi degli oggetti nello spazio utente possono essere chiamati usando
+   <literal>call_user_function()</literal> oppure si può operare a un livello
+   più vicino allo Zend Engine e usare
+   <literal>zend_call_method()</literal>.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Ottimizzazione: chiamare metodi dal C usando zend_call_method</emphasis>
+  </simpara>
+  <simpara>
+   Il frammento di codice seguente mostra il prototipo della funzione
+   <literal>zend_call_method</literal>, tratto da
+   <filename>zend_interfaces.h</filename>.
+  </simpara>
+<programlisting>
+<![CDATA[
+ ZEND_API zval* zend_call_method(
+  zval **object_pp, zend_class_entry *obj_ce,
+  zend_function **fn_proxy, char *function_name,
+  int function_name_len, zval **retval_ptr_ptr,
+  int param_count, zval* arg1, zval* arg2 TSRMLS_DC
+);
+]]>
+</programlisting>
+  <simpara>
+   L'API Zend supporta solo due argomenti. Potrebbero servirne di più, ad esempio:
+  </simpara>
+<programlisting>
+<![CDATA[
+ enum_func_status (*func_mysqlnd_conn__connect)(
+  MYSQLND *conn, const char *host,
+  const char * user, const char * passwd,
+  unsigned int passwd_len, const char * db,
+  unsigned int db_len, unsigned int port,
+  const char * socket, unsigned int mysql_flags TSRMLS_DC
+);
+]]>
+</programlisting>
+  <simpara>
+   Per aggirare questo problema occorrerà creare una copia di
+   <literal>zend_call_method()</literal> e aggiungere la possibilità di passare
+   parametri aggiuntivi. Lo si può fare creando un insieme di
+   macro <literal>MY_ZEND_CALL_METHOD_WRAPPER</literal>.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Chiamare lo spazio utente di PHP</emphasis>
+  </simpara>
+  <simpara>
+   Questo frammento di codice mostra il metodo ottimizzato per chiamare una funzione
+   nello spazio utente dal C:
+  </simpara>
+<programlisting>
+<![CDATA[
+/* my_mysqlnd_plugin.c */
+
+MYSQLND_METHOD(my_conn_class,connect)(
+  MYSQLND *conn, const char *host /* ... */ TSRMLS_DC) {
+  enum_func_status ret = FAIL;
+  zval * global_user_conn_proxy = fetch_userspace_proxy();
+  if (global_user_conn_proxy) {
+    /* chiama il proxy nello spazio utente */
+    ret = MY_ZEND_CALL_METHOD_WRAPPER(global_user_conn_proxy, host, /*...*/);
+  } else {
+    /* oppure il metodo originale di mysqlnd = non fare nulla, essere trasparenti */
+    ret = org_methods.connect(conn, host, user, passwd,
+          passwd_len, db, db_len, port,
+          socket, mysql_flags TSRMLS_CC);
+  }
+  return ret;
+}
+]]>
+</programlisting>
+  <simpara>
+   <emphasis role="bold">Chiamare lo spazio utente: argomenti semplici</emphasis>
+  </simpara>
+<programlisting>
+<![CDATA[
+/* my_mysqlnd_plugin.c */
+
+ MYSQLND_METHOD(my_conn_class,connect)(
+  /* ... */, const char *host, /* ...*/) {
+  /* ... */
+  if (global_user_conn_proxy) {
+    /* ... */
+    zval* zv_host;
+    MAKE_STD_ZVAL(zv_host);
+    ZVAL_STRING(zv_host, host, 1);
+    MY_ZEND_CALL_METHOD_WRAPPER(global_user_conn_proxy, zv_retval, zv_host /*, ...*/);
+    zval_ptr_dtor(&zv_host);
+    /* ... */
+  }
+  /* ... */
+}
+]]>
+</programlisting>
+  <simpara>
+   <emphasis role="bold">Chiamare lo spazio utente: struct come argomenti</emphasis>
+  </simpara>
+<programlisting>
+<![CDATA[
+/* my_mysqlnd_plugin.c */
+
+MYSQLND_METHOD(my_conn_class, connect)(
+  MYSQLND *conn, /* ...*/) {
+  /* ... */
+  if (global_user_conn_proxy) {
+    /* ... */
+    zval* zv_conn;
+    ZEND_REGISTER_RESOURCE(zv_conn, (void *)conn, le_mysqlnd_plugin_conn);
+    MY_ZEND_CALL_METHOD_WRAPPER(global_user_conn_proxy, zv_retval, zv_conn, zv_host /*, ...*/);
+    zval_ptr_dtor(&zv_conn);
+    /* ... */
+  }
+  /* ... */
+}
+]]>
+</programlisting>
+  <simpara>
+   Il primo argomento di molti metodi di <literal>mysqlnd</literal> è un
+   "oggetto" C. Ad esempio, il primo argomento del metodo connect() è
+   un puntatore a <literal>MYSQLND</literal>. La struct MYSQLND
+   rappresenta un oggetto connessione di <literal>mysqlnd</literal>.
+  </simpara>
+  <simpara>
+   Il puntatore all'oggetto connessione di <literal>mysqlnd</literal> può essere
+   paragonato a un handle di file di I/O standard. Come un handle di file di I/O
+   standard, un oggetto connessione di <literal>mysqlnd</literal> deve essere collegato
+   allo spazio utente usando il tipo di variabile resource di PHP.
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Dal C allo spazio utente e ritorno</emphasis>
+  </simpara>
+<programlisting>
+<![CDATA[
+ class proxy extends mysqlnd_plugin_connection {
+  public function connect($conn, $host, ...) {
+    /* hook "pre" */
+    printf("Connessione all'host = '%s'\n", $host);
+    debug_print_backtrace();
+    return parent::connect($conn);
+  }
+
+  public function query($conn, $query) {
+    /* hook "post" */
+    $ret = parent::query($conn, $query);
+    printf("Query = '%s'\n", $query);
+    return $ret;
+  }
+}
+mysqlnd_plugin_set_conn_proxy(new proxy());
+]]>
+</programlisting>
+  <simpara>
+   Gli utenti PHP devono poter chiamare l'implementazione del genitore di un
+   metodo sovrascritto.
+  </simpara>
+  <simpara>
+   Grazie alla creazione di sottoclassi è possibile perfezionare solo i metodi
+   selezionati e si può scegliere di avere hook "pre" o "post".
+  </simpara>
+  <simpara>
+   <emphasis role="bold">Classe integrata: mysqlnd_plugin_connection::connect()</emphasis>
+  </simpara>
+<programlisting>
+<![CDATA[
+/*  my_mysqlnd_plugin_classes.c */
+
+ PHP_METHOD("mysqlnd_plugin_connection", connect) {
+  /* ... semplificato! ... */
+  zval* mysqlnd_rsrc;
+  MYSQLND* conn;
+  char* host; int host_len;
+  if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "rs",
+    &mysqlnd_rsrc, &host, &host_len) == FAILURE) {
+    RETURN_NULL();
+  }
+  ZEND_FETCH_RESOURCE(conn, MYSQLND* conn, &mysqlnd_rsrc, -1,
+    "Mysqlnd Connection", le_mysqlnd_plugin_conn);
+  if (PASS == org_methods.connect(conn, host, /* semplificato! */ TSRMLS_CC))
+    RETVAL_TRUE;
+  else
+    RETVAL_FALSE;
+}
+]]>
+</programlisting>
+ </section>
+</chapter>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

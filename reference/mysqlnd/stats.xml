@@ -1,0 +1,1634 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 20c2abcc58470191542aaf3235acb7b495d8f359 Maintainer: pastore Status: ready -->
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xi="http://www.w3.org/2001/XInclude" xml:id="mysqlnd.stats">
+ <title>Statistiche</title>
+
+ <para>
+  Il MySQL Native Driver include il supporto per la raccolta di statistiche sulla
+  comunicazione tra il client e il server. Le statistiche
+  raccolte sono di due tipi principali:
+  <itemizedlist>
+   <listitem>
+    <simpara>Statistiche del client</simpara>
+   </listitem>
+   <listitem>
+    <simpara>Statistiche della connessione</simpara>
+   </listitem>
+  </itemizedlist>
+ </para>
+ <para>
+  Quando si usa l'estensione <link linkend="book.mysqli">mysqli</link>,
+  queste statistiche possono essere ottenute tramite due chiamate API:
+  <itemizedlist>
+   <listitem>
+    <simpara><function>mysqli_get_client_stats</function></simpara>
+   </listitem>
+   <listitem>
+    <simpara><function>mysqli_get_connection_stats</function></simpara>
+   </listitem>
+  </itemizedlist>
+ </para>
+
+ <note>
+  <simpara>
+   Le statistiche vengono aggregate tra tutte le estensioni che usano il MySQL Native
+   Driver.
+   Ad esempio, se l'estensione <link linkend="book.mysqli">mysqli</link>
+   e il driver PDO MySQL sono entrambi configurati per usare MySQLnd,
+   allora le chiamate alle funzioni di <link linkend="book.mysqli">mysqli</link>
+   e le chiamate ai metodi di PDO influiranno sulle statistiche.
+  </simpara>
+  <simpara>
+   Non c'è modo di sapere quanto una determinata chiamata API di una qualsiasi estensione
+   compilata con il MySQL Native Driver abbia influito su una determinata
+   statistica.
+  </simpara>
+ </note>
+
+ <section xml:id="mysqlnd.stats.retrieve" annotations="chunk:false">
+  <title>Recupero delle statistiche</title>
+
+  <simpara>
+   Le statistiche del client possono essere recuperate chiamando la
+   funzione <function>mysqli_get_client_stats</function>.
+  </simpara>
+
+  <simpara>
+   Le statistiche della connessione possono essere recuperate chiamando la
+   funzione <function>mysqli_get_connection_stats</function>.
+  </simpara>
+
+  <simpara>
+   Entrambe le funzioni restituiscono un array associativo,
+   in cui il nome di una statistica è la chiave per i corrispondenti
+   dati statistici.
+  </simpara>
+ </section>
+
+ <section xml:id="mysqlnd.stats.statistics" annotations="chunk:false">
+  <title>Statistiche del MySQL Native Driver</title>
+  <simpara>
+   La maggior parte delle statistiche è associata a una connessione, ma alcune sono associate
+   al processo, nel qual caso ciò verrà indicato.
+   <!-- Process running the server? -->
+  </simpara>
+  <simpara>
+   Il MySQL Native Driver produce le seguenti statistiche:
+  </simpara>
+
+  <variablelist>
+   <title>Statistiche relative alla rete</title>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-sent">
+    <term><literal>bytes_sent</literal></term>
+    <listitem>
+     <simpara>
+      Numero di byte inviati da PHP al server MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received">
+    <term><literal>bytes_received</literal></term>
+    <listitem>
+     <simpara>
+      Numero di byte ricevuti dal server MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-sent">
+    <term><literal>packets_sent</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti inviati dal protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received">
+    <term><literal>packets_received</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti ricevuti dal protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.protocol-overhead-in">
+    <term><literal>protocol_overhead_in</literal></term>
+    <listitem>
+     <simpara>
+      Overhead in byte del protocollo client server di MySQL per il traffico in entrata.
+      Attualmente solo l'intestazione del pacchetto (4 byte) è considerata overhead.
+      <code>protocol_overhead_in = packets_received * 4</code>
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.protocol-overhead-out">
+    <term><literal>protocol_overhead_out</literal></term>
+    <listitem>
+     <simpara>
+      Overhead in byte del protocollo client server di MySQL per il traffico in uscita.
+      Attualmente solo l'intestazione del pacchetto (4 byte) è considerata overhead.
+      <code>protocol_overhead_out = packets_received * 4</code>
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-ok-packet">
+    <term><literal>bytes_received_ok_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti OK del protocollo client server di MySQL ricevuti.
+      I pacchetti OK possono contenere un messaggio di stato.
+      La lunghezza del messaggio di stato può variare e quindi la dimensione di un pacchetto
+      OK non è fissa.
+     </simpara>
+     <note>
+      <simpara>
+       La dimensione totale in byte include la dimensione del pacchetto di intestazione
+       (4 byte, vedere overhead del protocollo).
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-ok">
+    <term><literal>packets_received_ok</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti OK del protocollo client server di MySQL ricevuti.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-eof-packet">
+    <term><literal>bytes_received_eof_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti EOF del protocollo client server di MySQL ricevuti.
+      EOF può variare di dimensione a seconda della versione del server.
+      Inoltre, EOF può trasportare un messaggio di errore.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-eof">
+    <term><literal>packets_received_eof</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti EOF del protocollo client server di MySQL.
+     </simpara>
+     <simpara>
+      Come per le altre statistiche sui pacchetti, il numero di pacchetti verrà
+      incrementato anche se PHP non riceve il pacchetto previsto ma,
+      ad esempio, un messaggio di errore.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-rset-header-packet">
+    <term><literal>bytes_received_rset_header_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti di intestazione del result set del protocollo client server
+      di MySQL.
+      La dimensione dei pacchetti varia a seconda del payload
+      (<literal>LOAD LOCAL INFILE</literal>, <literal>INSERT</literal>,
+      <literal>UPDATE</literal>, <literal>SELECT</literal>, messaggio di errore).
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-rset-header">
+    <term><literal>packets_received_rset_header</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti di intestazione del result set del protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-rset-field-meta-packet">
+    <term><literal>bytes_received_rset_field_meta_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti di metadati del result set (informazioni sui campi)
+      del protocollo client server di MySQL.
+      Naturalmente la dimensione varia con i campi del result set.
+      Il pacchetto può anche trasportare un errore o un pacchetto EOF nel caso di
+      COM_LIST_FIELDS.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-rset-field-meta">
+    <term><literal>packets_received_rset_field_meta</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti di metadati del result set (informazioni sui campi)
+      del protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-rset-row-packet">
+    <term><literal>bytes_received_rset_row_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti di dati delle righe del result set del protocollo client server
+      di MySQL.
+      Il pacchetto può anche trasportare un errore o un pacchetto EOF.
+      È possibile calcolare il numero di pacchetti di errore ed EOF sottraendo
+      <literal>rows_fetched_from_server_normal</literal>
+      e <literal>rows_fetched_from_server_ps</literal>
+      da <literal>bytes_received_rset_row_packet</literal>.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-rset-row">
+    <term><literal>packets_received_rset_row</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti di dati delle righe del result set del protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-prepare-response-packet">
+    <term><literal>bytes_received_prepare_response_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti OK per l'inizializzazione dei prepared statement
+      del protocollo client server di MySQL (pacchetti di init dei prepared statement).
+      Il pacchetto può anche trasportare un errore.
+      La dimensione del pacchetto dipende dalla versione di MySQL.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-prepare-response">
+    <term><literal>packets_received_prepare_response</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti OK per l'inizializzazione dei prepared statement
+      del protocollo client server di MySQL (pacchetti di init dei prepared statement).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-change-user-packet">
+    <term><literal>bytes_received_change_user_packet</literal></term>
+    <listitem>
+     <simpara>
+      Dimensione totale in byte dei pacchetti COM_CHANGE_USER del protocollo client server di MySQL.
+      Il pacchetto può anche trasportare un errore o EOF.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.bytes-received-ok-packet')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-received-change-user">
+    <term><literal>packets_received_change_user</literal></term>
+    <listitem>
+     <simpara>
+      Numero di pacchetti COM_CHANGE_USER del protocollo client server di MySQL.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.packets-sent-command">
+    <term><literal>packets_sent_command</literal></term>
+    <listitem>
+     <simpara>
+      Numero di comandi del protocollo client server di MySQL inviati da PHP a MySQL.
+     </simpara>
+     <simpara>
+      Non c'è modo di sapere quali comandi specifici e quanti di
+      essi siano stati inviati.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-real-data_normal">
+    <term><literal>bytes_received_real_data_normal</literal></term>
+    <listitem>
+     <simpara>
+      Numero di byte di payload recuperati dal client PHP da
+      <literal>mysqlnd</literal> usando il protocollo testuale.
+     </simpara>
+     <simpara>
+      Questa è la dimensione dei dati effettivi contenuti nei result set che non
+      provengono da prepared statement e che sono stati recuperati dal client PHP.
+     </simpara>
+     <simpara>
+      Si noti che, sebbene un intero result set possa essere stato prelevato da MySQL
+      da <literal>mysqlnd</literal>, questa statistica conta solo i dati effettivi
+      prelevati da <literal>mysqlnd</literal> dal client PHP.
+     </simpara>
+     <para>
+      Un esempio di sequenza di codice che aumenterà il valore è il seguente:
+      <programlisting>
+<![CDATA[
+$mysqli = new mysqli();
+$res = $mysqli->query("SELECT 'abc'");
+$res->fetch_assoc();
+$res->close();
+]]>
+      </programlisting>
+      Ogni operazione di fetch aumenterà il valore.
+     </para>
+     <para>
+      Tuttavia, la statistica non verrà aumentata se il result set viene solo
+      messo in buffer sul client, ma non recuperato, come nell'esempio seguente:
+      <programlisting>
+<![CDATA[
+$mysqli = new mysqli();
+$res = $mysqli->query("SELECT 'abc'");
+$res->close();
+]]>
+      </programlisting>
+     </para>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bytes-received-real-data-ps">
+    <term><literal>bytes_received_real_data_ps</literal></term>
+    <listitem>
+     <simpara>
+      Numero di byte del payload recuperati dal client PHP da
+      <literal>mysqlnd</literal> usando il protocollo dei prepared statement.
+     </simpara>
+     <simpara>
+      Questa è la dimensione dei dati effettivi contenuti nei result set che
+      provengono da prepared statement e che sono stati recuperati dal client PHP.
+     </simpara>
+     <simpara>
+      Il valore non verrà aumentato se il result set non viene successivamente letto dal client PHP.
+     </simpara>
+     <simpara>
+      Si noti che, sebbene un intero result set possa essere stato prelevato da MySQL
+      da <literal>mysqlnd</literal>, questa statistica conta solo i dati effettivi
+      prelevati da <literal>mysqlnd</literal> dal client PHP.
+     </simpara>
+     <simpara>
+      Vedere anche <literal>bytes_received_real_data_normal</literal>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+
+  <variablelist>
+   <title>Statistiche relative ai result set</title>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.result-set-queries">
+    <term><literal>result_set_queries</literal></term>
+    <listitem>
+     <simpara>
+      Numero di query che hanno generato un result set.
+      Esempi di query che generano un result set:
+      <literal>SELECT</literal>, <literal>SHOW</literal>.
+     </simpara>
+     <simpara>
+      La statistica non verrà incrementata se si verifica un errore durante la lettura
+      del pacchetto di intestazione del result set dalla linea.
+     </simpara>
+     <note>
+      <simpara>
+       Questa statistica può essere usata come misura indiretta del numero di
+       query che PHP ha inviato a MySQL.
+       Ciò potrebbe aiutare a identificare un client che causa un carico elevato sul database.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.non-result-set-queries">
+    <term><literal>non_result_set_queries</literal></term>
+    <listitem>
+     <simpara>
+      Numero di query che non hanno generato un result set.
+      Esempi di query che non generano un result set:
+      <literal>INSERT</literal>, <literal>UPDATE</literal>, <literal>LOAD DATA</literal>.
+     </simpara>
+     <simpara>
+      La statistica non verrà incrementata se si verifica un errore durante la lettura
+      del pacchetto di intestazione del result set dalla linea.
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.result-set-queries')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.no-index-used">
+    <term><literal>no_index_used</literal></term>
+    <listitem>
+     <simpara>
+      Numero di query che hanno generato un result set ma non hanno usato un indice.
+      (Vedere anche l'opzione di avvio di mysqld <literal>--log-queries-not-using-indexes</literal>).
+     </simpara>
+     <note>
+      <simpara>
+       Queste query possono essere segnalate tramite un'eccezione chiamando
+       <code>mysqli_report(MYSQLI_REPORT_INDEX);</code>.
+       È possibile farle segnalare invece tramite un warning chiamando
+       <code>mysqli_report(MYSQLI_REPORT_INDEX ^ MYSQLI_REPORT_STRICT);</code>.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.bad-index-used">
+    <term><literal>bad_index_used</literal></term>
+    <listitem>
+     <simpara>
+      Numero di query che hanno generato un result set e non hanno usato un buon indice.
+      (Vedere anche l'opzione di avvio di mysqld <literal>--log-slow-queries</literal>).
+     </simpara>
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.no-index-used')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.slow-queries">
+    <term><literal>slow_queries</literal></term>
+    <listitem>
+     <simpara>
+      Statement SQL che hanno impiegato più di <literal>long_query_time</literal>
+      secondi per essere eseguiti e hanno richiesto l'esame di almeno
+      <literal>min_examined_row_limit</literal> righe.
+     </simpara>
+     <caution>
+      <simpara>
+       Non segnalato tramite <function>mysqli_report</function>.
+      </simpara>
+     </caution>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.buffered-sets">
+    <term><literal>buffered_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set con buffer restituiti da query normali
+      (cioè non tramite un prepared statement).
+     </simpara>
+     <para>
+      Esempi di chiamate API che metteranno in buffer i result set sul client:
+      <simplelist type="inline">
+       <member><function>mysqli_query</function></member>
+       <member><function>mysqli_store_result</function></member>
+       <member><function>mysqli_stmt_get_result</function></member>
+      </simplelist>
+     </para>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.unbuffered-sets">
+    <term><literal>unbuffered_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set senza buffer restituiti da query normali
+      (cioè non tramite un prepared statement).
+     </simpara>
+     <para>
+      Esempi di chiamate API che non metteranno in buffer i result set sul client:
+      <simplelist type="inline">
+       <member><function>mysqli_use_result</function></member>
+      </simplelist>
+     </para>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.ps-buffered-sets">
+    <term><literal>ps_buffered_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set con buffer restituiti da prepared statement.
+     </simpara>
+     <para>
+      Esempi di chiamate API che metteranno in buffer i result set sul client:
+      <simplelist type="inline">
+       <member><function>mysqli_stmt_store_result</function></member>
+      </simplelist>
+     </para>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.ps-unbuffered-sets">
+    <term><literal>ps_unbuffered_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set senza buffer restituiti da prepared statement.
+     </simpara>
+     <simpara>
+      Per impostazione predefinita i prepared statement sono senza buffer,
+      quindi la maggior parte dei prepared statement verrà conteggiata in questa statistica.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.flushed-normal-sets">
+    <term><literal>flushed_normal_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set restituiti da query normali
+      (cioè non tramite un prepared statement)
+      con dati non letti che sono stati scartati silenziosamente.
+     </simpara>
+
+     <note>
+      <simpara>
+       Lo scarto avviene solo con i result set senza buffer.
+      </simpara>
+      <simpara>
+       I result set senza buffer devono essere recuperati completamente prima che una nuova query possa
+       essere eseguita sulla connessione, altrimenti MySQL genererà un errore.
+       Se l'applicazione non recupera tutte le righe da un result set senza buffer,
+       mysqlnd recupera implicitamente il result set per liberare la linea.
+      </simpara>
+      <simpara>
+       Vedere anche <literal>rows_skipped_normal</literal>, <literal>rows_skipped_ps</literal>.
+      </simpara>
+      <para>
+       Alcune possibili cause di uno scarto implicito:
+       <itemizedlist>
+        <listitem>
+         <simpara>
+          Applicazione client difettosa
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          Il client ha smesso di leggere dopo aver trovato ciò che cercava
+          ma ha fatto calcolare a MySQL più record del necessario
+         </simpara>
+        </listitem>
+        <listitem>
+         <simpara>
+          L'applicazione client si è arrestata inaspettatamente
+         </simpara>
+        </listitem>
+       </itemizedlist>
+      </para>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.flushed-ps-sets">
+    <term><literal>flushed_ps_sets</literal></term>
+    <listitem>
+     <simpara>
+      Numero di result set da prepared statement
+      con dati non letti che sono stati scartati silenziosamente.
+     </simpara>
+
+     <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('mysqlnd.stats.statistics.flushed-normal-sets')/db:listitem/db:note)"/>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.ps-prepared-never-executed">
+    <term><literal>ps_prepared_never_executed</literal></term>
+    <listitem>
+     <simpara>
+      Numero di statement preparati ma mai eseguiti.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.ps-prepared-once-executed">
+    <term><literal>ps_prepared_once_executed</literal></term>
+    <listitem>
+     <simpara>
+      Numero di prepared statement eseguiti una sola volta.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-server-normal">
+    <term><literal>rows_fetched_from_server_normal</literal></term>
+    <term><literal>rows_fetched_from_server_ps</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe del result set recuperate dal server.
+      Ciò include le righe che non sono state lette dal client ma
+      erano state recuperate implicitamente a causa di result set senza buffer scartati.
+     </simpara>
+     <simpara>
+      Vedere anche <literal>packets_received_rset_row</literal>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-buffered-from-server-normal">
+    <term><literal>rows_buffered_from_client_normal</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe con buffer provenienti da una query normale.
+     </simpara>
+     <simpara>
+      Questo è il numero di righe che sono state recuperate da MySQL e messe in buffer sul client.
+     </simpara>
+     <para>
+      Esempi di query che metteranno in buffer i risultati:
+      <simplelist>
+       <member><function>mysqli_query</function></member>
+       <member><function>mysqli_store_result</function></member>
+      </simplelist>
+     </para>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-buffered-from-client-ps">
+    <term><literal>rows_buffered_from_client_ps</literal></term>
+    <listitem>
+     <simpara>
+      Come <literal>rows_buffered_from_client_normal</literal>
+      ma per i prepared statement.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-client-normal-buffered">
+    <term><literal>rows_fetched_from_client_normal_buffered</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe recuperate dal client da un result set con buffer
+      creato da una query normale.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-client-ps-buffered">
+    <term><literal>rows_fetched_from_client_ps_buffered</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe recuperate dal client da un result set con buffer
+      creato da un prepared statement.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-client-normal-unbuffered">
+    <term><literal>rows_fetched_from_client_normal_unbuffered</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe recuperate dal client da un result set senza buffer
+      creato da una query normale.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-client-ps-unbuffered">
+    <term><literal>rows_fetched_from_client_ps_unbuffered</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe recuperate dal client da un result set senza buffer
+      creato da un prepared statement.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-fetched-from-client-ps-cursor">
+    <term><literal>rows_fetched_from_client_ps_cursor</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di righe recuperate dal client da un cursore creato da un
+      prepared statement.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <!-- TODO: This seems to actually be supported, check and document -->
+   <varlistentry xml:id="mysqlnd.stats.statistics.rows-skipped-normal">
+    <term><literal>rows_skipped_normal</literal></term>
+    <term><literal>rows_skipped_ps</literal></term>
+    <listitem>
+     <simpara>
+      Riservato per uso futuro (attualmente non supportato).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.copy-on-write">
+    <term><literal>copy_on_write_saved</literal></term>
+    <term><literal>copy_on_write_performed</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Con mysqlnd, le variabili restituite dalle estensioni puntano nei buffer
+      interni dei risultati di rete di mysqlnd.
+      Se i dati non vengono modificati, i dati recuperati sono mantenuti una sola volta in memoria.
+      Tuttavia, qualsiasi modifica ai dati richiederà a mysqlnd di eseguire
+      un'operazione di copy-on-write.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.free-result">
+    <term><literal>explicit_free_result</literal></term>
+    <term><literal>implicit_free_result</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di connessione e di processo.
+     </simpara>
+     <simpara>
+      Numero totale di result set liberati.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-null">
+    <term><literal>proto_text_fetched_null</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_NULL</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-null">
+    <term><literal>proto_binary_fetched_null</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_NULL</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-bit">
+    <term><literal>proto_text_fetched_bit</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_BIT</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-bit">
+    <term><literal>proto_binary_fetched_bit</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_BIT</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-tinyint">
+    <term><literal>proto_text_fetched_tinyint</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TINY</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-tinyint">
+    <term><literal>proto_binary_fetched_tinyint</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TINY</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-short">
+    <term><literal>proto_text_fetched_short</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_SHORT</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-short">
+    <term><literal>proto_binary_fetched_short</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_SHORT</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-int24">
+    <term><literal>proto_text_fetched_int24</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_INT24</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-int24">
+    <term><literal>proto_binary_fetched_int24</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_INT24</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-int">
+    <term><literal>proto_text_fetched_int</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_LONG</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-int">
+    <term><literal>proto_binary_fetched_int</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_LONG</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-bigint">
+    <term><literal>proto_text_fetched_bigint</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_LONGLONG</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-bigint">
+    <term><literal>proto_binary_fetched_bigint</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_LONGLONG</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-decimal">
+    <term><literal>proto_text_fetched_decimal</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DECIMAL</literal> o <literal>MYSQL_TYPE_NEWDECIMAL</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-decimal">
+    <term><literal>proto_binary_fetched_decimal</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DECIMAL</literal> o <literal>MYSQL_TYPE_NEWDECIMAL</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-float">
+    <term><literal>proto_text_fetched_float</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_FLOAT</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-float">
+    <term><literal>proto_binary_fetched_float</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_FLOAT</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-double">
+    <term><literal>proto_text_fetched_double</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DOUBLE</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-double">
+    <term><literal>proto_binary_fetched_double</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DOUBLE</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-date">
+    <term><literal>proto_text_fetched_date</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DATE</literal> o <literal>MYSQL_TYPE_NEWDATE</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-date">
+    <term><literal>proto_binary_fetched_date</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DATE</literal> o <literal>MYSQL_TYPE_NEWDATE</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-year">
+    <term><literal>proto_text_fetched_year</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_YEAR</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-year">
+    <term><literal>proto_binary_fetched_year</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_YEAR</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-time">
+    <term><literal>proto_text_fetched_time</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TIME</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-time">
+    <term><literal>proto_binary_fetched_time</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TIME</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-datetime">
+    <term><literal>proto_text_fetched_datetime</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DATETIME</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-datetime">
+    <term><literal>proto_binary_fetched_datetime</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_DATETIME</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-timestamp">
+    <term><literal>proto_text_fetched_timestamp</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TIMESTAMP</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-timestamp">
+    <term><literal>proto_binary_fetched_timestamp</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TIMESTAMP</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-string">
+    <term><literal>proto_text_fetched_string</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_STRING</literal>, <literal>MYSQL_TYPE_VARSTRING</literal> o <literal>MYSQL_TYPE_VARCHAR</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-string">
+    <term><literal>proto_binary_fetched_string</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_STRING</literal>, <literal>MYSQL_TYPE_VARSTRING</literal> o <literal>MYSQL_TYPE_VARCHAR</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-blob">
+    <term><literal>proto_text_fetched_blob</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TINY_BLOB</literal>,
+      <literal>MYSQL_TYPE_MEDIUM_BLOB</literal>,
+      <literal>MYSQL_TYPE_LONG_BLOB</literal>,
+      o <literal>MYSQL_TYPE_BLOB</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-blob">
+    <term><literal>proto_binary_fetched_blob</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_TINY_BLOB</literal>,
+      <literal>MYSQL_TYPE_MEDIUM_BLOB</literal>,
+      <literal>MYSQL_TYPE_LONG_BLOB</literal>,
+      o <literal>MYSQL_TYPE_BLOB</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-enum">
+    <term><literal>proto_text_fetched_enum</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_ENUM</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-enum">
+    <term><literal>proto_binary_fetched_enum</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_ENUM</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-set">
+    <term><literal>proto_text_fetched_set</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_SET</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-set">
+    <term><literal>proto_binary_fetched_set</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_SET</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-geometry">
+    <term><literal>proto_text_fetched_geometry</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_GEOMETRY</literal>
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-geometry">
+    <term><literal>proto_binary_fetched_geometry</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_GEOMETRY</literal>
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-text-fetched-other">
+    <term><literal>proto_text_fetched_other</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne dei tipi
+      <literal>MYSQL_TYPE_<replaceable>*</replaceable></literal>
+      non elencati in precedenza
+      recuperate da una query normale (protocollo testuale di MySQL).
+     </simpara>
+     <note>
+      <simpara>
+       In teoria, dovrebbe essere sempre <literal>0</literal>.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.proto-binary-fetched-other">
+    <term><literal>proto_binary_fetched_other</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di colonne di tipo
+      <literal>MYSQL_TYPE_<replaceable>*</replaceable></literal>
+      non elencati in precedenza
+      recuperate da un prepared statement (protocollo binario di MySQL).
+     </simpara>
+     <note>
+      <simpara>
+       In teoria, dovrebbe essere sempre <literal>0</literal>.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+  </variablelist>
+
+  <variablelist>
+   <title>Statistiche relative alle connessioni</title>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.connect-success">
+    <term><literal>connect_success</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di tentativi di connessione riusciti.
+     </simpara>
+     <note>
+      <simpara>
+       <literal>connect_success</literal> contiene la somma dei tentativi di connessione
+       persistenti e non persistenti riusciti.
+       Pertanto, il numero di tentativi di connessione non persistenti riusciti
+       è <literal>connect_success - pconnect_success</literal>.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.pconnect-success">
+    <term><literal>pconnect_success</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di tentativi di connessione persistenti riusciti.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.connect-failure">
+    <term><literal>connect_failure</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di tentativi di connessione falliti.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.reconnect">
+    <term><literal>reconnect</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.active-connections">
+    <term><literal>active_connections</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Numero totale di connessioni attive, persistenti e non persistenti.
+     </simpara>
+     <note>
+      <simpara>
+       Il numero totale di connessioni non persistenti attive è
+       <literal>active_connections - active_persistent_connections</literal>.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.active-persistent-connections">
+    <term><literal>active_persistent_connections</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Numero totale di connessioni persistenti attive.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.explicit-close">
+    <term><literal>explicit_close</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di connessioni chiuse esplicitamente.
+     </simpara>
+     <example>
+      <title>Esempi di frammenti di codice che causano una chiusura esplicita</title>
+      <itemizedlist>
+       <listitem>
+        <programlisting>
+<![CDATA[
+$link = new mysqli(/* ... */);
+$link->close(/* ... */);
+]]>
+        </programlisting>
+       </listitem>
+       <listitem>
+        <programlisting>
+<![CDATA[
+$link = new mysqli(/* ... */);
+$link->connect(/* ... */);
+]]>
+        </programlisting>
+       </listitem>
+      </itemizedlist>
+     </example>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.implicit-close">
+    <term><literal>implicit_close</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di connessioni chiuse implicitamente.
+     </simpara>
+     <example>
+      <title>Esempi di frammenti di codice che causano una chiusura implicita</title>
+      <itemizedlist>
+       <listitem>
+        <programlisting>
+<![CDATA[
+$link = new mysqli(/* ... */);
+$link->real_connect(/* ... */);
+]]>
+        </programlisting>
+       </listitem>
+       <listitem>
+        <programlisting>
+         <code>unset($link)</code>
+        </programlisting>
+       </listitem>
+       <listitem>
+        <simpara>
+         Connessione persistente: la connessione nel pool è stata creata con
+         real_connect e potrebbero esserci opzioni sconosciute impostate; viene chiusa
+         implicitamente per evitare di restituire una connessione con opzioni sconosciute
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Connessione persistente: ping/change_user fallisce ed ext/mysqli
+         chiude la connessione
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Fine dell'esecuzione dello script: chiude le connessioni che non sono state
+         chiuse dall'utente
+        </simpara>
+       </listitem>
+      </itemizedlist>
+     </example>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.disconnect-close">
+    <term><literal>disconnect_close</literal></term>
+    <listitem>
+     <simpara>
+      Errori di connessione indicati dalla chiamata dell'API C
+      <literal>mysql_real_connect</literal> durante un tentativo di
+      stabilire una connessione.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.in-middle-of-command-close">
+    <term><literal>in_middle_of_command_close</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Una connessione è stata chiusa nel mezzo dell'esecuzione di un comando
+      (result set in sospeso non recuperati, dopo l'invio di una query e
+      prima del recupero di una risposta, durante il recupero dei dati, durante il
+      trasferimento di dati con LOAD DATA).
+     </simpara>
+     <warning>
+      <simpara>
+       A meno che non si usino query asincrone,
+       ciò dovrebbe accadere solo se l'applicazione PHP è terminata inaspettatamente
+       e PHP chiude automaticamente la connessione.
+      </simpara>
+     </warning>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.init-command-executed-count">
+    <term><literal>init_command_executed_count</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di esecuzioni del comando di inizializzazione.
+      Ad esempio: <code>mysqli_options(MYSQLI_INIT_COMMAND , $value)</code>.
+     </simpara>
+     <simpara>
+      Il numero di esecuzioni riuscite è
+      <literal>init_command_executed_count - init_command_failed_count</literal>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.init-command-failed-count">
+    <term><literal>init_command_failed_count</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di comandi di inizializzazione falliti.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+
+  <variablelist>
+   <title>Statistiche relative ai comandi <literal>COM_*</literal></title>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.com">
+    <term><literal>com_quit</literal></term>
+    <term><literal>com_init_db</literal></term>
+    <term><literal>com_query</literal></term>
+    <term><literal>com_field_list</literal></term>
+    <term><literal>com_create_db</literal></term>
+    <term><literal>com_drop_db</literal></term>
+    <term><literal>com_refresh</literal></term>
+    <term><literal>com_shutdown</literal></term>
+    <term><literal>com_statistics</literal></term>
+    <term><literal>com_process_info</literal></term>
+    <term><literal>com_connect</literal></term>
+    <term><literal>com_process_kill</literal></term>
+    <term><literal>com_debug</literal></term>
+    <term><literal>com_ping</literal></term>
+    <term><literal>com_time</literal></term>
+    <term><literal>com_delayed_insert</literal></term>
+    <term><literal>com_change_user</literal></term>
+    <term><literal>com_binlog_dump</literal></term>
+    <term><literal>com_table_dump</literal></term>
+    <term><literal>com_connect_out</literal></term>
+    <term><literal>com_register_slave</literal></term>
+    <term><literal>com_stmt_prepare</literal></term>
+    <term><literal>com_stmt_execute</literal></term>
+    <term><literal>com_stmt_send_long_data</literal></term>
+    <term><literal>com_stmt_close</literal></term>
+    <term><literal>com_stmt_reset</literal></term>
+    <term><literal>com_stmt_set_option</literal></term>
+    <term><literal>com_stmt_fetch</literal></term>
+    <term><literal>com_daemon</literal></term>
+    <listitem>
+     <simpara>
+      Numero totale di tentativi di inviare un determinato comando <literal>COM_*</literal>
+      da PHP a MySQL.
+     </simpara>
+     <simpara>
+      Le statistiche vengono incrementate dopo il controllo della linea e immediatamente
+      prima dell'invio del corrispondente pacchetto del protocollo client server di MySQL.
+     </simpara>
+     <caution>
+      <simpara>
+       Se MySQLnd non riesce a inviare il pacchetto sulla rete, le statistiche non verranno decrementate.
+       In caso di errore MySQLnd emette un warning PHP
+       <quote>Error while sending %s packet. PID=%d.</quote>
+      </simpara>
+     </caution>
+
+     <example>
+      <title>Esempi di utilizzo</title>
+      <itemizedlist>
+       <listitem>
+        <simpara>
+         Verificare se PHP invia determinati comandi a MySQL, ad esempio
+         verificare se un client invia <literal>COM_PROCESS_KILL</literal>
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Calcolare il numero medio di esecuzioni dei prepared statement
+         confrontando <literal>COM_EXECUTE</literal> con
+         <literal>COM_PREPARE</literal>
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Verificare se PHP ha eseguito statement SQL non preparati
+         controllando se <literal>COM_QUERY</literal> è zero
+        </simpara>
+       </listitem>
+       <listitem>
+        <simpara>
+         Identificare gli script PHP che eseguono un numero eccessivo di statement
+         SQL controllando <literal>COM_QUERY</literal> e
+         <literal>COM_EXECUTE</literal>
+        </simpara>
+       </listitem>
+      </itemizedlist>
+     </example>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+
+  <variablelist>
+   <title>Statistiche varie</title>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.stmt-close">
+    <term><literal>explicit_stmt_close</literal></term>
+    <term><literal>implicit_stmt_close</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Numero totale di prepared statement chiusi.
+     </simpara>
+     <note>
+      <simpara>
+       Un prepared statement viene sempre chiuso esplicitamente. L'unico caso in cui viene chiuso implicitamente è quando la sua preparazione fallisce.
+      </simpara>
+     </note>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.memory-management">
+    <term><literal>mem_emalloc_count</literal></term>
+    <term><literal>mem_emalloc_amount</literal></term>
+    <term><literal>mem_ecalloc_count</literal></term>
+    <term><literal>mem_ecalloc_amount</literal></term>
+    <term><literal>mem_realloc_count</literal></term>
+    <term><literal>mem_realloc_amount</literal></term>
+    <term><literal>mem_efree_count</literal></term>
+    <term><literal>mem_malloc_count</literal></term>
+    <term><literal>mem_malloc_amount</literal></term>
+    <term><literal>mem_calloc_count</literal></term>
+    <term><literal>mem_calloc_amount</literal></term>
+    <term><literal>mem_erealloc_count</literal></term>
+    <term><literal>mem_erealloc_amount</literal></term>
+    <term><literal>mem_free_count</literal></term>
+    <listitem>
+     <simpara>
+      Questa è una statistica con ambito a livello di processo.
+     </simpara>
+     <simpara>
+      Chiamate di gestione della memoria.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.command-buffer-too-small">
+    <term><literal>command_buffer_too_small</literal></term>
+    <!-- TODO: XInclude/sync description of INI setting
+     ini.mysqlnd.net-cmd-buffer-size with this statistic -->
+    <listitem>
+     <simpara>
+      Numero di estensioni del buffer dei comandi di rete durante l'invio di comandi da
+      PHP a MySQL.
+     </simpara>
+     <simpara>
+      MySQLnd alloca un buffer interno per comandi/rete di
+      <link linkend="ini.mysqlnd.net-cmd-buffer-size">mysqlnd.net_cmd_buffer_size</link>
+      byte per ogni connessione.
+     </simpara>
+     <simpara>
+      Se un comando del protocollo client server di MySQL,
+      ad es. <literal>COM_QUERY</literal> (query normale),
+      non entra nel buffer,
+      MySQLnd aumenterà la dimensione del buffer fino a quanto necessario per inviare il comando.
+      Ogni volta che il buffer viene esteso per una connessione
+      <literal>command_buffer_too_small</literal> verrà incrementato di uno.
+     </simpara>
+     <simpara>
+      Se MySQLnd deve aumentare il buffer oltre la sua dimensione iniziale di
+      <link linkend="ini.mysqlnd.net-cmd-buffer-size">mysqlnd.net_cmd_buffer_size</link>
+      byte per quasi ogni connessione,
+      si dovrebbe valutare di aumentare la dimensione predefinita per evitare
+      riallocazioni.
+     </simpara>
+    </listitem>
+   </varlistentry>
+
+   <varlistentry xml:id="mysqlnd.stats.statistics.connection-reused">
+    <term><literal>connection_reused</literal></term>
+    <listitem>
+     <simpara>
+      Il numero totale di volte in cui una connessione persistente è stata riutilizzata.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </section>
+</chapter>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

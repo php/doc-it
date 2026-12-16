@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-close" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_close</refname>
+  <refpurpose>Chiude una connessione Oracle</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>bool</type><type>null</type></type><methodname>oci_close</methodname>
+   <methodparam><type>resource</type><parameter>connection</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Annulla <parameter>connection</parameter>.  La connessione sottostante
+   al database viene chiusa se nessun'altra risorsa la sta usando e se
+   è stata creata con <function>oci_connect</function>
+   o <function>oci_new_connect</function>.
+  </para>
+  <para>
+   È consigliato chiudere le connessioni non più necessarie
+   perché ciò rende le risorse del database disponibili per altri utenti.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection</parameter></term>
+     <listitem>
+      <para>
+       Un identificativo di connessione Oracle restituito da
+       <function>oci_connect</function>, <function>oci_pconnect</function>
+       o <function>oci_new_connect</function>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce &null; quando <link linkend="ini.oci8.old-oci-close-semantics">oci8.old_oci_close_semantics</link> è abilitato,
+   o &true; altrimenti.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Chiusura di una connessione</title>
+   <para>
+    Le risorse associate a una connessione dovrebbero essere chiuse per garantire
+    che la connessione sottostante al database venga terminata correttamente e che le
+    risorse del database vengano rilasciate.
+   </para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT * FROM departments');
+$r = oci_execute($stid);
+oci_fetch_all($stid, $res);
+var_dump($res);
+
+// Libera l'identificativo dello statement quando si chiude la connessione
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Le connessioni al database non vengono chiuse finché non vengono chiusi tutti i riferimenti</title>
+   <para>
+    Il refcount interno di un identificativo di connessione deve essere zero
+    prima che la connessione sottostante al database venga chiusa.
+   </para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT * FROM departments');  // questo incrementa il refcount di $conn
+oci_execute($stid);
+oci_fetch_all($stid, $res);
+var_dump($res);
+
+oci_close($conn);
+
+// $conn non è più utilizzabile nello script, ma la connessione sottostante
+// al database viene mantenuta aperta finché $stid non viene liberato.
+var_dump($conn);  // visualizza NULL
+
+// Mentre PHP è in attesa, l'interrogazione della vista Oracle V$SESSION in una
+// finestra di terminale mostrerà che l'utente del database è ancora connesso.
+sleep(10);
+
+// Quando $stid viene liberato, la connessione al database viene chiusa fisicamente
+oci_free_statement($stid);  
+
+// Mentre PHP è in attesa, l'interrogazione della vista Oracle V$SESSION in una
+// finestra di terminale mostrerà che l'utente del database si è disconnesso.
+sleep(10);
+
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Chiusura di una connessione aperta più di una volta</title>
+   <para>
+     Quando le credenziali del database vengono riutilizzate, entrambe le connessioni devono essere chiuse
+     prima che la connessione sottostante al database venga chiusa.
+   </para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn1 = oci_connect('hr', 'welcome', 'localhost/XE');
+
+// L'uso delle stesse credenziali riutilizza la stessa connessione sottostante al database
+// Le modifiche effettuate su $conn1 senza commit saranno visibili in $conn2
+$conn2 = oci_connect('hr', 'welcome', 'localhost/XE');
+
+// Mentre PHP è in attesa, l'interrogazione della vista Oracle V$SESSION in una
+// finestra di terminale mostrerà che è connesso un solo utente del database.
+sleep(10);
+
+oci_close($conn1); // non chiude la connessione sottostante al database
+var_dump($conn1);  // visualizza NULL perché la variabile $conn1 non è più utilizzabile
+var_dump($conn2);  // mostra che $conn2 è ancora una risorsa di connessione valida
+
+?>
+]]>
+   </programlisting>
+  </example>
+
+  <example>
+   <title>Le connessioni vengono chiuse quando le variabili escono dallo scope</title>
+   <para>
+    Quando tutte le variabili che fanno riferimento a una connessione escono dallo scope e
+    vengono liberate da PHP, viene eseguito un rollback (se necessario) e la
+    connessione sottostante al database viene chiusa.
+   </para>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+function myfunc() {
+    $conn = oci_connect('hr', 'hrpwd', 'localhost/XE');
+    if (!$conn) {
+        $e = oci_error();
+        exit(htmlentities($e['message'], ENT_QUOTES));
+    }
+
+    $stid = oci_parse($conn, 'UPDATE mytab SET id = 100');
+    oci_execute($stid, OCI_NO_AUTO_COMMIT);
+    return "Terminato";
+}
+
+$r = myfunc();
+// A questo punto è stato eseguito un rollback e la connessione sottostante al database è stata rilasciata.
+
+print $r;  // visualizza il valore restituito dalla funzione "Terminato"
+
+?>
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Anche le variabili che hanno una dipendenza dall'identificativo di connessione,
+    come gli identificativi di statement restituiti
+    da <function>oci_parse</function>, devono essere liberate prima che la
+    connessione sottostante al database venga chiusa.
+   </para>
+  </note>
+  <note>
+   <para>
+    La funzione <function>oci_close</function> non chiude le
+    connessioni sottostanti al database create
+    con <function>oci_pconnect</function>.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>oci_connect</function></member>
+    <member><function>oci_free_statement</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-error" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_error</refname>
+  <refpurpose>Restituisce l'ultimo errore trovato</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>array</type><type>false</type></type><methodname>oci_error</methodname>
+   <methodparam choice="opt"><type class="union"><type>resource</type><type>null</type></type><parameter>connection_or_statement</parameter><initializer>&null;</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce l'ultimo errore trovato.
+  </para>
+  <para>
+   La funzione dovrebbe essere chiamata immediatamente dopo il verificarsi di un errore.
+   Gli errori vengono cancellati da uno statement eseguito con successo.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection_or_statement</parameter></term>
+     <listitem>
+      <para>
+       Per la maggior parte degli errori, <parameter>connection_or_statement</parameter> è
+       l'handle della risorsa passato alla chiamata di funzione non riuscita.
+       Per gli errori di connessione con <function>oci_connect</function>,
+       <function>oci_new_connect</function> o
+       <function>oci_pconnect</function> dovrebbe essere passato &null;.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Se non viene trovato alcun errore, <function>oci_error</function> restituisce
+   &false;. Altrimenti, <function>oci_error</function> restituisce le
+   informazioni sull'errore come array associativo.
+  </para>
+  <para>
+   <table>
+   <title>Descrizione dell'Array di <function>oci_error</function></title>
+
+    <tgroup cols="3">
+     <thead>
+      <row>
+       <entry>Chiave dell'array</entry>
+       <entry>Tipo</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry><literal>code</literal></entry>
+       <entry><type>int</type></entry>
+       <entry>
+         Il numero dell'errore Oracle.
+       </entry>
+      </row>
+      <row>
+       <entry><literal>message</literal></entry>
+       <entry><type>string</type></entry>
+       <entry>
+         Il testo dell'errore Oracle.
+       </entry>
+      </row>
+      <row>
+       <entry><literal>offset</literal></entry>
+       <entry><type>int</type></entry>
+       <entry>
+         La posizione in byte di un errore nello statement SQL.  Se non
+         c'era alcuno statement, questo valore è <literal>0</literal>
+       </entry>
+      </row>
+      <row>
+       <entry><literal>sqltext</literal></entry>
+       <entry><type>string</type></entry>
+       <entry>
+         Il testo dello statement SQL.  Se non c'era alcuno statement, questo è
+         una stringa vuota.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </table>
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0, PECL OCI8 3.0.0</entry>
+      <entry>
+       <parameter>connection_or_statement</parameter> ora è nullable.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Visualizzazione del messaggio di errore Oracle dopo un errore di connessione</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$conn = oci_connect("hr", "welcome", "localhost/XE");
+if (!$conn) {
+    $e = oci_error();   // Per gli errori di oci_connect non passare un handle
+    exit(htmlentities($e['message']));
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+   <para>
+   <example>
+    <title>Visualizzazione del messaggio di errore Oracle dopo un errore di parsing</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$stid = oci_parse($conn, "select ' from dual");  // si noti l'apice non corrispondente
+if (!$stid) {
+    $e = oci_error($conn);  // Per gli errori di oci_parse passare l'handle di connessione
+    exit(htmlentities($e['message']));
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Visualizzazione del messaggio di errore Oracle, dello statement problematico
+     e della posizione del problema di un errore di esecuzione</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$stid = oci_parse($conn, "select does_not_exist from dual");
+$r = oci_execute($stid);
+if (!$r) {
+    $e = oci_error($stid);  // Per gli errori di oci_execute passare l'handle dello statement
+    print htmlentities($e['message']);
+    print "\n<pre>\n";
+    print htmlentities($e['sqltext']);
+    printf("\n%".($e['offset']+1)."s", "^");
+    print  "\n</pre>\n";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

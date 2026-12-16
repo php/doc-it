@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: f9c4a68ef4f89e51e6d9b905ad3ddb6492386dd3 Maintainer: pastore Status: ready -->
+<chapter xml:id="phar.fileformat" xmlns="http://docbook.org/ns/docbook">
+ <title>Cosa rende un phar un phar e non un tar o uno zip?</title>
+ <section xml:id="phar.fileformat.ingredients" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>Ingredienti di tutti gli archivi Phar, indipendentemente dal formato di file</title>
+  <para>
+   Tutti gli archivi Phar contengono da tre a quattro sezioni:
+   <orderedlist>
+    <listitem>
+     <para>uno stub</para>
+    </listitem>
+    <listitem>
+     <para>un manifest che descrive il contenuto</para>
+    </listitem>
+    <listitem>
+     <para>il contenuto dei file</para>
+    </listitem>
+    <listitem>
+     <para>[facoltativa] una firma per verificare l'integrità del Phar (solo per il formato di file phar)</para>
+    </listitem>
+   </orderedlist>
+  </para>
+ </section>
+<section xml:id="phar.fileformat.stub" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Stub del file Phar</title>
+ <para>
+  Lo stub di un Phar è un semplice file PHP.  Il più piccolo stub possibile è il seguente:
+ </para>
+ <para>
+  <programlisting role="php">
+   <![CDATA[<?php __HALT_COMPILER();]]>
+  </programlisting>
+ </para>
+ <para>
+  Uno stub deve contenere almeno il token <literal>__HALT_COMPILER();</literal>
+  alla fine.  In genere, uno stub contiene funzionalità di caricamento
+  come queste:
+ </para>
+ <para>
+  <programlisting role="php">
+   <![CDATA[
+<?php
+Phar::mapPhar();
+include 'phar://myphar.phar/index.php';
+__HALT_COMPILER();
+   ]]>
+  </programlisting>
+ </para>
+ <para>
+  Non ci sono restrizioni sul contenuto di uno stub Phar, tranne il requisito
+  che si concluda con <literal>__HALT_COMPILER();</literal>.  Il tag PHP di chiusura
+  <literal><![CDATA[?>]]></literal> può essere incluso o omesso, ma non può esserci
+  più di 1 spazio tra il <literal>;</literal> e il tag di chiusura
+  <literal><![CDATA[?>]]></literal>, altrimenti l'estensione phar non sarà in grado
+  di elaborare il manifest dell'archivio Phar.
+ </para>
+ <para>
+  In un archivio phar basato su tar o zip, lo stub è memorizzato nel
+  file <literal>.phar/stub.php</literal>.  Lo stub predefinito per gli archivi
+  Phar basati su phar contiene circa 7k di codice per estrarre il contenuto
+  del phar ed eseguirlo.  Vedere <function>Phar::createDefaultStub</function>
+  per maggiori dettagli.
+ </para>
+ <para>
+  In un archivio phar basato su tar o zip, l'alias del phar è memorizzato nel
+  file <literal>.phar/alias.txt</literal> come testo semplice.
+ </para>
+ </section>
+ <section xml:id="phar.fileformat.comparison" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>Confronto diretto tra Phar, Tar e Zip</title>
+  <para>
+   Quali sono i pregi e i difetti dei tre formati di file supportati
+   dall'estensione phar?  Questa tabella cerca di rispondere a questa domanda.
+  <table>
+   <title>Matrice delle funzionalità: Phar vs. Tar vs. Zip</title>
+   <tgroup cols="4">
+    <thead>
+     <row>
+      <entry>Funzionalità</entry>
+      <entry>Phar</entry>
+      <entry>Tar</entry>
+      <entry>Zip</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>Formato di File Standard</entry>
+      <entry>No</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Può essere eseguito senza l'Estensione Phar
+       <link linkend="phar.fileformat.phartip">[1]</link>
+      </entry>
+      <entry>Sì</entry>
+      <entry>No</entry>
+      <entry>No</entry>
+     </row>
+     <row>
+      <entry>Compressione per singolo file</entry>
+      <entry>Sì</entry>
+      <entry>No</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Compressione dell'intero archivio</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>No</entry>
+     </row>
+     <row>
+      <entry>Validazione della firma dell'intero archivio</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Supporto delle applicazioni specifiche per il web</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Metadati per singolo file</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Metadati dell'intero Archivio</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Creazione/modifica dell'archivio
+       <link linkend="phar.fileformat.phartip2">[2]</link>
+      </entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Supporto completo di tutte le funzioni degli stream wrapper</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+     <row>
+      <entry>Può essere creato/modificato anche se phar.readonly=1
+       <link linkend="phar.fileformat.phartip3">[3]</link>
+      </entry>
+      <entry>No</entry>
+      <entry>Sì</entry>
+      <entry>Sì</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+  </para>
+  <para xml:id="phar.fileformat.phartip">
+   <tip>
+    <para>
+    [1] PHP può accedere direttamente al contenuto di un archivio Phar
+    senza l'estensione Phar solo se viene usato uno <literal>stub</literal>
+    che estrae il contenuto dell'archivio phar.  Lo stub
+    creato da <function>Phar::createDefaultStub</function> estrae
+    l'archivio phar ed esegue il suo contenuto da una directory temporanea
+    se non viene trovata alcuna estensione phar.
+    </para>
+   </tip>
+  </para>
+  <para xml:id="phar.fileformat.phartip2">
+   <tip>
+    <para>
+    [2] Qualsiasi accesso in scrittura richiede che <literal>phar.readonly</literal>
+    sia disabilitata in php.ini o direttamente dalla riga di comando.
+    </para>
+   </tip>
+  </para>
+  <para xml:id="phar.fileformat.phartip3">
+   <tip>
+    <para>
+    [3] Solo gli archivi tar e zip senza <literal>.phar</literal> nel
+    nome del file e senza uno stub eseguibile <literal>.phar/stub.php</literal>
+    possono essere creati se phar.readonly=1.
+    </para>
+   </tip>
+  </para>
+ </section>
+ <section xml:id="phar.fileformat.tar" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>Phar basati su tar</title>
+  <para>
+   Gli archivi basati sul formato di file tar seguono il più moderno formato di file
+   USTAR.  La struttura dell'header dei file tar li rende più efficienti
+   nell'accesso rispetto al formato di file zip, e quasi altrettanto efficienti del formato
+   di file phar.  I nomi dei file sono limitati a 255 byte, incluso
+   il percorso completo all'interno dell'archivio phar.  Non c'è alcun limite al numero di file
+   all'interno di un archivio phar basato su tar.  Questi archivi possono essere interamente compressi in
+   formato gzip o bzip2 ed essere comunque eseguiti dall'estensione Phar.
+  </para>
+  <para>
+   Il supporto per la lettura dei tarball nel formato di interscambio pax è limitato,
+   ma tutti gli header pax riconosciuti (attualmente, i typeflag <literal>x</literal> e
+   <literal>g</literal>) vengono ignorati senza avvisi.
+   Anche il supporto per gli Archivi Tar GNU è limitato;
+   attualmente, vengono risolti gli header <literal>././@LongLink</literal>.
+  </para>
+  <para>
+   Per comprimere un intero archivio, usare <function>Phar::compress</function>.
+   Per decomprimere un intero archivio, usare <function>Phar::decompress</function>.
+  </para>
+ </section>
+ <section xml:id="phar.fileformat.zip" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>Phar basati su zip</title>
+  <para>
+   Gli archivi basati sul formato di file zip supportano diverse funzionalità integrate nel
+   formato di file zip.  I metadati per singolo file e dell'intero archivio sono memorizzati nel
+   commento del file zip e nel commento dell'archivio zip come stringa serializzata.  I commenti
+   zip preesistenti verranno letti correttamente come stringa.  La lettura/scrittura con compressione per singolo file
+   è supportata con la compressione zlib DEFLATE, mentre l'accesso in lettura è supportato
+   con la compressione bzip2.  Non c'è alcun limite al numero di file
+   all'interno di un archivio phar basato su zip.  Le directory vuote sono memorizzate nell'archivio zip
+   come file con una barra finale, come <literal>my/directory/</literal>
+  </para>
+ </section>
+ <section xml:id="phar.fileformat.phar" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Formato di File Phar</title>
+ <para>
+  Il formato di file phar è letteralmente strutturato come stub/manifest/contenuto/firma, e
+  memorizza le informazioni fondamentali su ciò che è incluso nell'archivio phar nel suo
+  <literal>manifest</literal>.
+ </para>
+ <para>
+  Il manifest Phar è un formato altamente ottimizzato che consente di specificare per ogni singolo
+  file la compressione, i permessi e persino i metadati definiti
+  dall'utente, come l'utente o il gruppo del file.  Tutti i valori maggiori di 1 byte sono memorizzati
+  nell'ordine dei byte little-endian, ad eccezione della versione dell'API, che
+  per ragioni storiche è memorizzata come 3 nibble in ordine big-endian.
+ </para>
+ <para>
+  Tutti i flag non utilizzati sono riservati per un uso futuro e non devono essere usati
+  per memorizzare informazioni personalizzate.  Usare la funzionalità dei metadati per singolo file
+  per memorizzare informazioni personalizzate su file specifici.
+ </para>
+ <para>
+  Il formato di file di base del manifest di un archivio Phar è il seguente:
+ </para>
+ <para>
+ <table>
+  <title>Formato del manifest Phar globale</title>
+  <tgroup cols="2">
+   <thead>
+    <row>
+     <entry>Dimensione in byte</entry>
+     <entry>Descrizione</entry>
+    </row>
+   </thead>
+   <tbody>
+    <row>
+     <entry>4 byte</entry>
+     <entry>Lunghezza del manifest in byte (limite di 1 MB)</entry>
+    </row>
+    <row>
+     <entry>4 byte</entry>
+     <entry>Numero di file nel Phar</entry>
+    </row>
+    <row>
+     <entry>2 byte</entry>
+     <entry>Versione dell'API del manifest Phar (attualmente 1.0.0)</entry>
+    </row>
+    <row>
+     <entry>4 byte</entry>
+     <entry>Flag globali del Phar in forma di bitmap</entry>
+    </row>
+    <row>
+     <entry>4 byte</entry>
+     <entry>Lunghezza dell'alias del Phar</entry>
+    </row>
+    <row>
+     <entry>??</entry>
+     <entry>Alias del Phar (lunghezza basata sul campo precedente)</entry>
+    </row>
+    <row>
+     <entry>4 byte</entry>
+     <entry>Lunghezza dei metadati del Phar (<literal>0</literal> se assenti)</entry>
+    </row>
+    <row>
+     <entry>??</entry>
+     <entry>Metadati del Phar serializzati, memorizzati nel formato di <function>serialize</function></entry>
+    </row>
+    <row>
+     <entry>almeno 24 * il numero di voci, in byte</entry>
+     <entry>voci per ciascun file</entry>
+    </row>
+   </tbody>
+  </tgroup>
+ </table>
+ </para>
+</section>
+<section xml:id="phar.fileformat.flags" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Flag globali del Phar in forma di bitmap</title>
+ <para>
+  Ecco i flag in forma di bitmap attualmente riconosciuti dall'estensione Phar
+  per la bitmap globale dei flag del Phar:
+ </para>
+ <para>
+  <table>
+   <title>Valori di bitmap riconosciuti</title>
+   <tgroup cols="2">
+   <thead>
+    <row>
+     <entry>Valore</entry>
+     <entry>Descrizione</entry>
+    </row>
+    </thead>
+    <tbody>
+    <row>
+     <entry><literal>0x00010000</literal></entry>
+      <entry>Se impostato, questo Phar contiene una firma di verifica</entry>
+     </row>
+     <row>
+      <entry><literal>0x00001000</literal></entry>
+      <entry>
+       Se impostato, questo Phar contiene almeno 1 file
+       compresso con la compressione zlib DEFLATE
+      </entry>
+     </row>
+     <row>
+      <entry><literal>0x00002000</literal></entry>
+      <entry>
+       Se impostato, questo Phar contiene almeno 1 file
+       compresso con la compressione bzip2
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+ </para>
+</section>
+<section xml:id="phar.fileformat.manifestfile" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Definizione della voce di un file nel manifest Phar</title>
+ <para>
+  Ogni file nel manifest contiene le seguenti informazioni:
+ </para>
+ <para>
+  <table>
+   <title>Voce di un file nel Manifest Phar</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Dimensione in byte</entry>
+      <entry>Descrizione</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Lunghezza del nome del file in byte</entry>
+     </row>
+     <row>
+      <entry>??</entry>
+      <entry>Nome del file (lunghezza specificata nel campo precedente)</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Dimensione del file non compresso in byte</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Timestamp Unix del file</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Dimensione del file compresso in byte</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Checksum CRC32 del contenuto del file non compresso</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Flag specifici del File in forma di bitmap</entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>Lunghezza dei Metadati del File serializzati (<literal>0</literal> se assenti)</entry>
+     </row>
+     <row>
+      <entry>??</entry>
+      <entry>Metadati del File serializzati, memorizzati nel formato di <function>serialize</function></entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+ </para>
+ <para>
+  Si noti che, a partire dalla versione 1.1.1 dell'API, le directory vuote sono memorizzate come nomi di file
+  con una barra finale, come <literal>my/directory/</literal>
+ </para>
+ <para>
+  I valori di bitmap specifici del File riconosciuti sono:
+ </para>
+ <para>
+  <table>
+   <title>Valori di bitmap riconosciuti</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Valore</entry>
+      <entry>Descrizione</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry><literal>0x000001FF</literal></entry>
+      <entry>
+       Questi bit sono riservati alla definizione dei permessi specifici
+       di un file.  I permessi vengono usati per <function>fstat</function>
+       e possono essere usati per ricreare i permessi desiderati al momento dell'estrazione.
+      </entry>
+     </row>
+     <row>
+      <entry><literal>0x00001000</literal></entry>
+      <entry>
+       Se impostato, questo file è compresso con la compressione zlib DEFLATE
+      </entry>
+     </row>
+     <row>
+      <entry><literal>0x00002000</literal></entry>
+      <entry>
+       Se impostato, questo file è compresso con la compressione bzip2
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+ </para>
+</section>
+<section xml:id="phar.fileformat.signature" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Formato della Firma Phar</title>
+ <para>
+  Nei Phar che contengono una firma, la firma è sempre aggiunta alla
+  fine dell'archivio Phar, dopo il loader, il manifest e il contenuto dei file.
+  I formati di firma attualmente supportati sono MD5, SHA1, SHA256, SHA512
+  e OPENSSL.
+ </para>
+ <para>
+  <table>
+   <title>Formato della firma</title>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Lunghezza in byte</entry>
+      <entry>Descrizione</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>variabile</entry>
+      <entry>
+       La firma vera e propria: 20 byte per una firma SHA1,
+       16 byte per una firma MD5, 32 byte per una firma SHA256
+       e 64 byte per una firma SHA512. La lunghezza di una firma
+       OPENSSL dipende dalla dimensione della chiave privata.
+      </entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>
+       Flag della firma.  <literal>0x0001</literal> viene usato per
+       definire una firma MD5, <literal>0x0002</literal> viene usato
+       per definire una firma SHA1, <literal>0x0003</literal> viene usato
+       per definire una firma SHA256 e <literal>0x0004</literal> viene
+       usato per definire una firma SHA512.  Il supporto delle firme SHA256 e SHA512
+       è disponibile a partire dalla versione 1.1.0 dell'API.
+       <literal>0x0010</literal> viene usato per definire una firma OPENSSL,
+       disponibile a partire dalla versione 1.1.1 dell'API, se OpenSSL è disponibile.
+      </entry>
+     </row>
+     <row>
+      <entry>4 byte</entry>
+      <entry>
+       Valore magico <literal>GBMB</literal> usato per definire la presenza di una firma.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+ </para>
+</section>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

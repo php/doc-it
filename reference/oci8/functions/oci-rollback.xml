@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-rollback" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_rollback</refname>
+  <refpurpose>Esegue il rollback della transazione in sospeso del database</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>bool</type><methodname>oci_rollback</methodname>
+   <methodparam><type>resource</type><parameter>connection</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Annulla tutte le modifiche di cui non è stato eseguito il commit per la
+   <parameter>connection</parameter> Oracle e termina la transazione.  Rilascia
+   tutti i lock mantenuti.  Tutti i <literal>SAVEPOINTS</literal> di Oracle
+   vengono cancellati.
+  </para>
+  <para>
+   Una transazione inizia quando il primo statement SQL che modifica i dati
+   viene eseguito con <function>oci_execute</function> usando
+   il flag <constant>OCI_NO_AUTO_COMMIT</constant>.  Le ulteriori modifiche
+   ai dati effettuate da altri statement entrano a far parte della stessa
+   transazione.  Le modifiche ai dati effettuate in una transazione sono temporanee
+   finché non viene eseguito il commit o il rollback della transazione.  Gli altri utenti
+   del database non vedranno le modifiche finché non ne viene eseguito il commit.
+  </para>
+  <para>
+   Quando si inseriscono o si aggiornano dati, è consigliato usare le transazioni
+   per la coerenza dei dati relazionali e per motivi di prestazioni.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection</parameter></term>
+     <listitem>
+      <para>
+       Un identificativo di connessione Oracle, restituito da
+       <function>oci_connect</function>, <function>oci_pconnect</function>
+       o <function>oci_new_connect</function>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   &return.success;
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>oci_rollback</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+// Inserisce in più tabelle, eseguendo il rollback delle modifiche se si verifica un errore
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+
+$stid = oci_parse($conn, "INSERT INTO mysalary (id, name) VALUES (1, 'Chris')");
+
+// Il flag OCI_NO_AUTO_COMMIT indica a Oracle di non eseguire immediatamente il commit dell'INSERT
+$r = oci_execute($stid, OCI_NO_AUTO_COMMIT);
+if (!$r) {    
+    $e = oci_error($stid);
+    exit(htmlentities($e['message']));
+}
+
+$stid = oci_parse($conn, 'INSERT INTO myschedule (startday) VALUES (12)');
+$r = oci_execute($stid, OCI_NO_AUTO_COMMIT);
+if (!$r) {    
+    $e = oci_error($stid);
+    oci_rollback($conn);  // esegue il rollback delle modifiche a entrambe le tabelle
+    exit(htmlentities($e['message']));
+}
+
+// Esegue il commit delle modifiche a entrambe le tabelle
+$r = oci_commit($conn);
+if (!r) {
+    $e = oci_error($conn);
+    exit(htmlentities($e['message']));
+}
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Esempio di rollback a un <literal>SAVEPOINT</literal></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$stid = oci_parse($conn, 'UPDATE mytab SET id = 1111');
+oci_execute($stid, OCI_NO_AUTO_COMMIT);
+
+// Crea il savepoint
+$stid = oci_parse($conn, 'SAVEPOINT mysavepoint');
+oci_execute($stid, OCI_NO_AUTO_COMMIT);
+
+$stid = oci_parse($conn, 'UPDATE mytab SET id = 2222');
+oci_execute($stid, OCI_NO_AUTO_COMMIT);
+
+// Usa uno statement SQL esplicito per eseguire il rollback al savepoint
+$stid = oci_parse($conn, 'ROLLBACK TO SAVEPOINT mysavepoint');
+oci_execute($stid, OCI_NO_AUTO_COMMIT);
+
+oci_commit($conn);  // mytab ora ha l'id 1111
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Il rollback delle transazioni viene eseguito automaticamente quando si chiude la
+    connessione o quando lo script termina, a seconda di cosa avviene prima. È
+    necessario chiamare esplicitamente <function>oci_commit</function> per eseguire il commit
+    della transazione.
+   </para>
+   <para>
+    Qualsiasi chiamata a <function>oci_execute</function> che usi
+    la modalità <constant>OCI_COMMIT_ON_SUCCESS</constant> esplicitamente o per
+    impostazione predefinita eseguirà il commit di ogni precedente transazione di cui non è stato eseguito il commit.
+   </para>
+   <para>
+    Qualsiasi statement DDL Oracle, come <literal>CREATE</literal>
+    o <literal>DROP</literal>, eseguirà automaticamente il commit di ogni
+    transazione di cui non è stato eseguito il commit.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>oci_commit</function></member>
+    <member><function>oci_execute</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

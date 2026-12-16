@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: d8ddf09fe7499b5ed36d6a32233a361178b82d73 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: dff1c07c04f3428d69a95182a697cd102dc245e5 Maintainer: pastore Status: ready -->
   <sect1 xml:id="install.fpm.configuration" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
    <title>Configurazione</title>
    <para>
@@ -1095,10 +1095,21 @@ php_admin_value[memory_limit] = 32M
      sovrascriverà i valori di <filename>php.ini</filename> definiti in precedenza,
      ma aggiungerà invece il nuovo valore.
     </para>
-    <para>
+    <simpara>
+     Queste impostazioni si applicano all'intero pool, come fanno le voci di
+     <filename>php.ini</filename>, e non sono limitate dalla
+     <link linkend="configuration.changes.modes">modalità di modifica</link> di una
+     direttiva, anche se alcune direttive che vengono lette all'avvio di PHP non possono essere
+     modificate in questo modo. Le impostazioni definite con <literal>php_value</literal> e
+     <literal>php_flag</literal> possono comunque essere sovrascritte da un
+     <link linkend="configuration.file.per-user">file <filename>.user.ini</filename></link>
+     o con <function>ini_set</function>, se la modalità della direttiva lo consente.
+    </simpara>
+    <simpara>
      Le impostazioni definite con <literal>php_admin_value</literal> e <literal>php_admin_flag</literal>
-     non possono essere sovrascritte con <function>ini_set</function>.
-    </para>
+     non possono essere sovrascritte con <function>ini_set</function> o da un
+     file <filename>.user.ini</filename>.
+    </simpara>
     <para>
      Le impostazioni PHP possono essere definite nella configurazione del server web.
      <example>
@@ -1113,6 +1124,25 @@ fastcgi_param  PHP_ADMIN_VALUE "open_basedir=/var/www/htdocs";
 ]]>
       </programlisting>
      </example>
+     <note>
+      <simpara>
+       Come le impostazioni del pool, <literal>PHP_VALUE</literal> e
+       <literal>PHP_ADMIN_VALUE</literal> non sono limitate dalla modalità di modifica
+       di una direttiva. Un valore passato in <literal>PHP_VALUE</literal> può essere
+       sovrascritto da un file <filename>.user.ini</filename>, se la modalità della
+       direttiva lo consente e se non è stata impostata con
+       <literal>php_admin_value</literal> o <literal>PHP_ADMIN_VALUE</literal>.
+      </simpara>
+     </note>
+     <warning>
+      <simpara>
+       Un valore passato in <literal>PHP_VALUE</literal> o
+       <literal>PHP_ADMIN_VALUE</literal> sovrascrive il
+       <literal>php_admin_value</literal> del pool e rimane in vigore
+       per le richieste successive gestite dallo stesso processo worker. Una direttiva impostata
+       con <literal>PHP_ADMIN_VALUE</literal> rimane inoltre bloccata per tali richieste.
+      </simpara>
+     </warning>
      <caution>
       <para>
        Poiché queste impostazioni vengono passate a php-fpm come header fastcgi,

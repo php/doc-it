@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 603435cd84951fc720eded819c62ef2466d21b5c Maintainer: pastore Status: ready -->
+<!-- EN-Revision: e4aa219fa7c0ae80712d8d3cd8651e0e1286becf Maintainer: pastore Status: ready -->
 <reference xml:id="class.recursiveregexiterator" role="class" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xi="http://www.w3.org/2001/XInclude">
  <title>La classe RecursiveRegexIterator</title>
  <titleabbrev>RecursiveRegexIterator</titleabbrev>
@@ -12,6 +12,33 @@
    <para>
     Questo iteratore ricorsivo può filtrare un altro iteratore ricorsivo tramite un'espressione regolare.
    </para>
+   <simpara>
+    Quando un <classname>RecursiveRegexIterator</classname> filtra un
+    <classname>RecursiveDirectoryIterator</classname>, può scartare sia le directory
+    sia i file. Un <classname>RecursiveIteratorIterator</classname> che avvolge
+    il filtro salterà ogni directory scartata e tutto ciò che contiene.
+   </simpara>
+   <simpara>
+    Per trovare corrispondenze con i file a qualsiasi profondità, avvolgere il <classname>RecursiveIteratorIterator</classname>
+    in un <classname>RegexIterator</classname>, in modo che il filtro venga applicato alle
+    voci prodotte dall'attraversamento.
+   </simpara>
+   <example xml:id="recursiveregexiterator.example.filter-files">
+    <title>Trovare i file PHP in un albero di directory</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$directory = new RecursiveDirectoryIterator(__DIR__, FilesystemIterator::SKIP_DOTS);
+$files = new RecursiveIteratorIterator($directory);
+$phpFiles = new RegexIterator($files, '/\.php\z/', RegexIterator::MATCH, RegexIterator::USE_KEY);
+
+foreach ($phpFiles as $file) {
+    echo $file->getPathname(), PHP_EOL;
+}
+?>
+]]>
+    </programlisting>
+   </example>
   </section>
 <!-- }}} -->
 

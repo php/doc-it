@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 71e2b0bf1e4b147cf6142792d0a01a27be827d4a Maintainer: pastore Status: ready -->
+<!-- splitted from ./en/functions/pgsql.xml, last change in rev 1.2 -->
+<refentry xml:id="function.pg-send-prepare" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>pg_send_prepare</refname>
+  <refpurpose>Invia una richiesta di creazione di un prepared statement con i parametri forniti, senza attenderne il completamento</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>int</type><type>bool</type></type><methodname>pg_send_prepare</methodname>
+   <methodparam><type>PgSql\Connection</type><parameter>connection</parameter></methodparam>
+   <methodparam><type>string</type><parameter>statement_name</parameter></methodparam>
+   <methodparam><type>string</type><parameter>query</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+    Invia una richiesta di creazione di un prepared statement con i parametri forniti,
+    senza attenderne il completamento.
+  </para>
+  <para>
+    È una versione asincrona di <function>pg_prepare</function>: restituisce &true; se è riuscita a
+    inviare la richiesta e &false; in caso contrario. Dopo una chiamata riuscita, chiamare
+    <function>pg_get_result</function> per determinare se il server ha creato con successo il
+    prepared statement. I parametri della funzione vengono gestiti in modo identico a
+    <function>pg_prepare</function>. Come <function>pg_prepare</function>, non funziona
+    con le versioni di PostgreSQL precedenti alla 7.4.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection</parameter></term>
+     <listitem>
+      &pgsql.parameter.connection;
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>statement_name</parameter></term>
+     <listitem>
+      <para>
+       Il nome da assegnare al prepared statement.  Deve essere univoco per connessione.  Se viene specificato
+       "", viene creato uno statement senza nome, sovrascrivendo un eventuale
+       statement senza nome definito in precedenza.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>query</parameter></term>
+     <listitem>
+      <para>
+       L'istruzione SQL parametrizzata.  Deve contenere una sola istruzione.
+       (non sono consentite più istruzioni separate da punto e virgola.)  Se vengono usati
+       dei parametri, ci si riferisce a essi come $1, $2, ecc.
+      </para>
+      &pgsql.parameter.placeholders;
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce &true; in caso di successo, &false; o <literal>0</literal> in caso di fallimento.  Usare <function>pg_get_result</function>
+   per determinare il risultato della query.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     &pgsql.changelog.connection-object;
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Uso di <function>pg_send_prepare</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+  $dbconn = pg_connect("dbname=publisher") or die("Impossibile connettersi");
+
+  // Prepara una query per l'esecuzione
+  if (!pg_connection_busy($dbconn)) {
+    pg_send_prepare($dbconn, "my_query", 'SELECT * FROM shops WHERE name = $1');
+    $res1 = pg_get_result($dbconn);
+  }
+
+  // Esegue la query preparata.  Si noti che non è necessario effettuare in alcun modo
+  // l'escape della stringa "Joe's Widgets"
+  if (!pg_connection_busy($dbconn)) {
+    pg_send_execute($dbconn, "my_query", array("Joe's Widgets"));
+    $res2 = pg_get_result($dbconn);
+  }
+  
+  // Esegue la stessa query preparata, questa volta con un parametro diverso
+  if (!pg_connection_busy($dbconn)) {
+    pg_send_execute($dbconn, "my_query", array("Clothes Clothes Clothes"));
+    $res3 = pg_get_result($dbconn);
+  }
+  
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>pg_connect</function></member>
+    <member><function>pg_pconnect</function></member>
+    <member><function>pg_execute</function></member>
+    <member><function>pg_send_execute</function></member>
+    <member><function>pg_send_query_params</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

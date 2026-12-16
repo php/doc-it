@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 71e2b0bf1e4b147cf6142792d0a01a27be827d4a Maintainer: pastore Status: ready -->
+<!-- splitted from ./en/functions/pgsql.xml, last change in rev 1.2 -->
+<refentry xml:id="function.pg-query-params" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>pg_query_params</refname>
+  <refpurpose>Invia un comando al server e attende il risultato, con la possibilità di passare i parametri separatamente dal testo del comando SQL</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>PgSql\Result</type><type>false</type></type><methodname>pg_query_params</methodname>
+   <methodparam choice="opt"><type>PgSql\Connection</type><parameter>connection</parameter></methodparam>
+   <methodparam><type>string</type><parameter>query</parameter></methodparam>
+   <methodparam><type>array</type><parameter>params</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+    Invia un comando al server e attende il risultato, con la possibilità
+    di passare i parametri separatamente dal testo del comando SQL.
+  </para>
+  <para>
+    <function>pg_query_params</function> è simile a <function>pg_query</function>,
+    ma offre funzionalità aggiuntive: i valori dei
+    parametri possono essere specificati separatamente dalla stringa del comando vera e propria.
+  </para>
+  <para>
+    Se vengono usati dei parametri, ci si riferisce a essi nella
+    stringa <parameter>query</parameter> come $1, $2, ecc. Lo stesso parametro può
+    comparire più di una volta nella <parameter>query</parameter>; in tal caso verrà usato
+    lo stesso valore. <parameter>params</parameter> specifica i
+    valori effettivi dei parametri. Un valore &null; in questo array significa che il
+    parametro corrispondente è <literal>NULL</literal> SQL.
+  </para>
+  <para>
+    Il vantaggio principale di <function>pg_query_params</function> rispetto a <function>pg_query</function>
+    è che i valori dei parametri
+    possono essere separati dalla stringa <parameter>query</parameter>, evitando così la necessità di usare
+    virgolette ed escape, operazione noiosa e soggetta a errori. A differenza di <function>pg_query</function>,
+    <function>pg_query_params</function> consente al
+    massimo un comando SQL nella stringa fornita. (Può contenere punti e virgola,
+    ma non più di un comando non vuoto.)
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>connection</parameter></term>
+     <listitem>
+      &pgsql.parameter.connection-with-unspecified-default;
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>query</parameter></term>
+     <listitem>
+      <para>
+       L'istruzione SQL parametrizzata.  Deve contenere una sola istruzione.
+       (non sono consentite più istruzioni separate da punto e virgola.)  Se vengono usati
+       dei parametri, ci si riferisce a essi come $1, $2, ecc.
+      </para>
+      <para>
+       I valori forniti dall'utente dovrebbero essere sempre passati come parametri, non
+       interpolati nella stringa della query, dove costituiscono possibili
+       vettori di attacco di tipo <link linkend="security.database.sql-injection"> SQL injection</link>
+       e introducono bug durante la gestione di dati contenenti virgolette.
+       Se per qualche motivo non è possibile usare un parametro, assicurarsi che i valori
+       interpolati siano sottoposti a un <link  linkend="function.pg-escape-string">escape appropriato</link>.
+      </para>
+      &pgsql.parameter.placeholders;
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>params</parameter></term>
+     <listitem>
+      <para>
+        Un array di valori dei parametri da sostituire ai segnaposto $1, $2, ecc.
+        nella stringa della query preparata originale.  Il numero di elementi dell'array
+        deve corrispondere al numero di segnaposto.
+      </para>
+      <para>
+       I valori destinati ai campi <literal>bytea</literal> non sono supportati come
+       parametri. Usare invece <function>pg_escape_bytea</function> o le
+       funzioni per i large object.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+    Un'istanza di <classname>PgSql\Result</classname> in caso di successo, &return.falseforfailure;.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     &pgsql.changelog.return-result-object;
+     &pgsql.changelog.connection-object;
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+ 
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Uso di <function>pg_query_params</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Connessione a un database denominato "mary"
+$dbconn = pg_connect("dbname=mary");
+
+// Trova tutti i negozi denominati Joe's Widgets.  Si noti che non è necessario
+// effettuare l'escape di "Joe's Widgets"
+$result = pg_query_params($dbconn, 'SELECT * FROM shops WHERE name = $1', array("Joe's Widgets"));
+
+// Confronto con il solo uso di pg_query
+$str = pg_escape_string("Joe's Widgets");
+$result = pg_query($dbconn, "SELECT * FROM shops WHERE name = '{$str}'");
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>pg_query</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 0f14761ba340c6e49797706ac3f0cf1147d97253 Maintainer: lacatoire Status: ready -->
- <chapter xml:id="language.attributes" xmlns="http://docbook.org/ns/docbook">
+<!-- EN-Revision: c3020fde9f8101f72fec121f96873d7eb3e0f6a2 Maintainer: lacatoire Status: ready -->
+ <chapter xml:id="language.attributes" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>Attributi</title>
   <sect1 xml:id="language.attributes.overview">
    <title>Panoramica sugli attributi</title>
@@ -30,7 +30,7 @@
 
    <example>
     <title>Implementazione di metodi opzionali di un'interfaccia con gli Attributi</title>
-     <programlisting role="php">
+     <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 interface ActionHandler
@@ -111,17 +111,17 @@ executeAction($copyAction);
     costanti. È supportata sia la sintassi con argomenti posizionali che quella con argomenti nominati.
    </para>
 
-   <para>
-    I nomi degli attributi e i loro argomenti vengono risolti in una classe, e gli argomenti
-    vengono passati al suo costruttore quando un'istanza dell'attributo viene richiesta
+   <simpara>
+    Il nome di un attributo viene risolto in una classe, e gli argomenti vengono valutati e
+    passati al costruttore quando un'istanza dell'attributo viene richiesta
     tramite la Reflection API. Pertanto, è raccomandato introdurre una classe
     per ogni attributo.
-   </para>
+   </simpara>
 
    <example>
     <title>Sintassi degli Attributi</title>
 
-    <programlisting role="php">
+    <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 // a.php
@@ -172,13 +172,14 @@ class AnotherThing
   <sect1 xml:id="language.attributes.reflection">
    <title>Lettura degli Attributi con la Reflection API</title>
 
-   <para>
-    Per accedere agli attributi da classi, metodi, funzioni, parametri, proprietà
-    e costanti di classe, si utilizza il metodo <function>getAttributes</function> fornito
+   <simpara>
+    Per accedere agli attributi da classi, metodi, funzioni, parametri, proprietà,
+    costanti di classe e, a partire da PHP 8.5.0, costanti globali, si utilizza il metodo
+    <function>getAttributes</function> fornito
     dalla Reflection API. Questo metodo restituisce un array di istanze di <classname>ReflectionAttribute</classname>.
     Queste istanze possono essere interrogate per ottenere il nome dell'attributo, gli argomenti, e
     possono essere utilizzate per creare un'istanza dell'attributo rappresentato.
-   </para>
+   </simpara>
 
    <para>
     Separare la rappresentazione riflessa dell'attributo dalla sua istanza effettiva fornisce un maggiore
@@ -187,6 +188,22 @@ class AnotherThing
     <function>ReflectionAttribute::newInstance</function>, garantendo che la validazione degli argomenti
     avvenga in quel momento.
    </para>
+
+   <simpara>
+    Gli attributi di classe non vengono ereditati. La reflection di una sottoclasse non restituisce
+    gli attributi dichiarati sulla sua classe genitore, sulle sue interfacce o sui suoi trait.
+    Gli attributi di una proprietà, di un metodo o di una costante di classe vengono restituiti quando
+    si esegue la reflection di quel membro, inclusi i membri ereditati e quelli dei trait.
+   </simpara>
+
+   <simpara>
+    Un attributo dichiarato su un
+    <link linkend="language.oop5.decon.constructor.promotion">parametro promosso
+    del costruttore</link> viene restituito da <function>getAttributes</function> sia sul
+    <classname>ReflectionParameter</classname> sia sulla corrispondente
+    <classname>ReflectionProperty</classname>. Un attributo interno che
+    non può essere applicato a uno dei due viene restituito solo sull'altro.
+   </simpara>
 
    <example>
     <title>Lettura degli Attributi utilizzando la Reflection API</title>
@@ -222,7 +239,11 @@ function dumpAttributeData($reflection) {
 }
 
 dumpAttributeData(new ReflectionClass(Thing::class));
-/*
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
 string(11) "MyAttribute"
 array(1) {
   ["value"]=>
@@ -232,10 +253,8 @@ object(MyAttribute)#3 (1) {
   ["value"]=>
   int(1234)
 }
-*/
-
 ]]>
-    </programlisting>
+    </screen>
    </example>
 
    <para>
@@ -250,6 +269,21 @@ object(MyAttribute)#3 (1) {
     <programlisting role="php">
 <![CDATA[
 <?php
+#[Attribute]
+class MyAttribute
+{
+    public $value;
+
+    public function __construct($value)
+    {
+        $this->value = $value;
+    }
+}
+
+#[MyAttribute(value: 1234)]
+class Thing
+{
+}
 
 function dumpMyAttributeData($reflection) {
     $attributes = $reflection->getAttributes(MyAttribute::class);
@@ -280,7 +314,7 @@ dumpMyAttributeData(new ReflectionClass(Thing::class));
   <example>
    <title>Classe Attributo semplice</title>
 
-   <programlisting role="php">
+   <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 
@@ -305,7 +339,7 @@ class MyAttribute
   <example>
    <title>Utilizzo della specifica del target per limitare dove gli attributi possono essere usati</title>
 
-   <programlisting role="php">
+   <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 
@@ -335,6 +369,7 @@ class MyAttribute
     <member><constant>Attribute::TARGET_PROPERTY</constant></member>
     <member><constant>Attribute::TARGET_CLASS_CONSTANT</constant></member>
     <member><constant>Attribute::TARGET_PARAMETER</constant></member>
+    <member><constant>Attribute::TARGET_CONSTANT</constant></member>
     <member><constant>Attribute::TARGET_ALL</constant></member>
    </simplelist>
 
@@ -348,7 +383,7 @@ class MyAttribute
    <example>
     <title>Utilizzo di IS_REPEATABLE per permettere un attributo su una dichiarazione più volte</title>
 
-    <programlisting role="php">
+    <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
 

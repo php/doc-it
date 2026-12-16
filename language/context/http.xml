@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 3abd17e61d5022d503604cc06894254e3281acf5 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: lacatoire Status: ready -->
 
 <refentry xml:id="context.http" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
  <refnamediv>
@@ -15,7 +15,7 @@
   </para>
  </refsect1>
 
- <refsect1 role="options"><!-- {{{ -->
+ <refsect1 role="options">
   &reftitle.options;
   <para>
    <variablelist>
@@ -106,13 +106,13 @@
       <type>bool</type>
      </term>
      <listitem>
-      <para>
+      <simpara>
        Quando impostato a &true;, l'intero URI verrà utilizzato nella
        costruzione della richiesta (ad es.
-       <literal>GET http://www.example.com/path/to/file.html HTTP/1.0</literal>).
+       <literal>GET http://www.example.com/path/to/file.html HTTP/1.1</literal>).
        Sebbene questo sia un formato di richiesta non standard, alcuni
        server proxy lo richiedono.
-      </para>
+      </simpara>
       <para>
        Il valore predefinito è &false;.
       </para>
@@ -128,9 +128,14 @@
        Segue i reindirizzamenti dell'intestazione <literal>Location</literal>. Impostare a
        <literal>0</literal> per disabilitare.
       </para>
-      <para>
-       Il valore predefinito è <literal>1</literal>.
-      </para>
+      <simpara>
+       Quando questa opzione non è impostata, i reindirizzamenti vengono seguiti solo per i codici di risposta
+       <literal>300</literal>, <literal>301</literal>, <literal>302</literal>,
+       <literal>303</literal>, <literal>307</literal> e <literal>308</literal>.
+       Impostarla a <literal>1</literal> non è equivalente:
+       in tal caso viene seguita qualsiasi risposta che contenga un'intestazione <literal>Location</literal>,
+       qualunque sia il suo codice di risposta.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry xml:id="context.http.max-redirects">
@@ -157,10 +162,11 @@
       <para>
        Versione del protocollo HTTP.
       </para>
-      <para>
+      <simpara>
        Il valore predefinito è <literal>1.1</literal> a partire da PHP 8.0.0;
        nelle versioni precedenti il valore predefinito era <literal>1.0</literal>.
-      </para>
+       Impostare a <literal>1.0</literal> per inviare richieste HTTP/1.0.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry xml:id="context.http.timeout">
@@ -194,14 +200,54 @@
       </para>
      </listitem>
     </varlistentry>
+    <varlistentry xml:id="context.http.uri-parser-class">
+     <term>
+      <parameter>uri_parser_class</parameter>
+      <type>string</type> o <type>null</type>
+     </term>
+     <listitem>
+      <simpara>
+       La classe da utilizzare per il parsing degli URI. Quando è &null;, viene utilizzato il comportamento
+       precedente basato su <function>parse_url</function>. I valori accettati sono
+       <classname>Uri\Rfc3986\Uri</classname> (parser conforme a RFC 3986) e
+       <classname>Uri\WhatWg\Url</classname> (parser conforme allo standard URL WHATWG).
+       Le implementazioni personalizzate in spazio utente non sono supportate.
+      </simpara>
+      <simpara>
+       Il valore predefinito è &null;.
+      </simpara>
+     </listitem>
+    </varlistentry>
    </variablelist>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
- <refsect1 role="examples"><!-- {{{ -->
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       È stata aggiunta l'opzione <parameter>uri_parser_class</parameter>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
   &reftitle.examples;
   <para>
-   <example xml:id="context.http.example-post"><!-- {{{ -->
+   <example xml:id="context.http.example-post">
     <title>Recuperare una pagina e inviare dati POST</title>
     <programlisting role="php">
 <![CDATA[
@@ -229,10 +275,10 @@ $result = file_get_contents('http://example.com/submit.php', false, $context);
 ?>
 ]]>
     </programlisting>
-   </example><!-- }}} -->
+   </example>
   </para>
   <para>
-   <example xml:id="context.http.example-fetch-ignore-redirect"><!-- {{{ -->
+   <example xml:id="context.http.example-fetch-ignore-redirect">
     <title>Ignorare i reindirizzamenti ma recuperare intestazioni e contenuto</title>
     <programlisting role="php">
 <![CDATA[
@@ -261,9 +307,25 @@ fclose($stream);
 ?>
 ]]>
     </programlisting>
-   </example><!-- }}} -->
+   </example>
   </para>
- </refsect1><!-- }}} -->
+  <example xml:id="context.http.example-protocol-version">
+   <title>Inviare richieste HTTP/1.0</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$context = stream_context_create([
+    'http' => [
+        'protocol_version' => 1.0,
+    ],
+]);
+
+$result = file_get_contents('http://example.com/', false, $context);
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
 
  <refsect1 role="notes">
   &reftitle.notes;

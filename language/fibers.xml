@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 376d3f9c2ef7fcd64d8b8503d552013acefb8b5b Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 663736258bebf8419e88daad4b78f0651e1c1ded Maintainer: lacatoire Status: ready -->
 <chapter xml:id="language.fibers" xmlns="http://docbook.org/ns/docbook">
  <title>Fiber</title>
 
@@ -25,11 +25,10 @@
    (ovvero, che chiama <methodname>Fiber::suspend</methodname>) non ha bisogno di cambiare il proprio tipo di ritorno, a differenza di una funzione che utilizza
    &yield; che deve restituire un'istanza di <classname>Generator</classname>.
   </para>
-  <para>
-   Le fiber possono essere sospese in qualsiasi chiamata di funzione, incluse quelle chiamate dall'interno della VM PHP, come le funzioni
-   fornite a <function>array_map</function> o i metodi chiamati da &foreach; su un
-   oggetto <classname>Iterator</classname>.
-  </para>
+  <simpara>
+   Le fiber possono essere sospese anche nelle callback passate ad <function>array_map</function>
+   o nei metodi chiamati da &foreach; su un oggetto <classname>Iterator</classname>.
+  </simpara>
   <para>
    Una volta sospesa, l'esecuzione della fiber può essere ripresa con qualsiasi valore utilizzando <methodname>Fiber::resume</methodname>
    o lanciando un'eccezione nella fiber utilizzando <methodname>Fiber::throw</methodname>. Il valore viene restituito
@@ -37,13 +36,19 @@
   </para>
   <note>
    <simpara>
+    A partire da PHP 8.2.0, il tentativo di cambiare fiber mentre PHP esegue un gestore
+    di segnali registrato con <function>pcntl_signal</function> o una callback di tick
+    registrata con <function>register_tick_function</function> lancia
+    un <exceptionname>FiberError</exceptionname>.
+   </simpara>
+   <simpara>
     Prima di PHP 8.4.0, il cambio di fiber durante l'esecuzione di un
     <link linkend="language.oop5.decon.destructor">distruttore</link> di oggetto non era
     consentito.
    </simpara>
   </note>
 
-  <example xml:id="language.fiber.example.basic"><!-- {{{ -->
+  <example xml:id="language.fiber.example.basic">
    <title>Utilizzo di base</title>
    <programlisting role="php">
     <![CDATA[
@@ -68,7 +73,7 @@ Value from fiber suspending: fiber
 Value used to resume fiber: test
 ]]>
    </screen>
-  </example><!-- }}} -->
+  </example>
 
  </simplesect>
 

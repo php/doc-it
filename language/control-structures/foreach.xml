@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: ba7093cf7f30dbcd301c62536ac7ef8664d891f4 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 0d9947f2b1f0997cd8ddf80227b632dd5d3f2f92 Maintainer: lacatoire Status: ready -->
 <sect1 xml:id="control-structures.foreach" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>foreach</title>
  <?phpdoc print-version-for="foreach"?>
  <para>
   Il costrutto <literal>foreach</literal> fornisce un modo semplice per
-  iterare su <type>array</type> e oggetti <interfacename>Traversable</interfacename>.
+  iterare su <type>array</type> e oggetti.
   <literal>foreach</literal> genererà un errore se utilizzato con
   una variabile contenente un tipo di dato diverso o con una variabile non inizializzata.
   <informalexample>
@@ -26,7 +26,7 @@ foreach (iterable_expression as $key => $value) {
   </informalexample>
  </para>
  <simpara>
-  La prima forma attraversa l'iterabile dato da
+  La prima forma attraversa il valore dato da
   <literal>iterable_expression</literal>. Ad ogni iterazione, il valore
   dell'elemento corrente viene assegnato a <literal>$value</literal>.
  </simpara>
@@ -40,7 +40,9 @@ foreach (iterable_expression as $key => $value) {
   e <function>key</function>.
  </simpara>
  <simpara>
-  È possibile
+  Per impostazione predefinita, un oggetto viene attraversato scorrendo le proprietà
+  <link linkend="language.oop5.visibility">visibili</link> dallo scope
+  corrente. È possibile
   <link linkend="language.oop5.iterations">personalizzare l'iterazione degli oggetti</link>.
  </simpara>
 
@@ -50,26 +52,26 @@ foreach (iterable_expression as $key => $value) {
 <![CDATA[
 <?php
 
-/* Esempio: solo valore */
+echo "Solo valore\n";
 $array = [1, 2, 3, 17];
 
 foreach ($array as $value) {
-    echo "Current element of \$array: $value.\n";
+    echo "Elemento corrente di \$array: $value.\n";
 }
 
-/* Esempio: chiave e valore */
+echo "\n\nChiave e valore:\n";
 $array = [
-    "one" => 1,
-    "two" => 2,
-    "three" => 3,
-    "seventeen" => 17
+    "uno" => 1,
+    "due" => 2,
+    "tre" => 3,
+    "diciassette" => 17
 ];
 
 foreach ($array as $key => $value) {
-    echo "Key: $key => Value: $value\n";
+    echo "Chiave: $key => Valore: $value\n";
 }
 
-/* Esempio: array multidimensionali chiave-valore */
+echo "\n\nArray multidimensionali chiave-valore:\n";
 $grid = [];
 $grid[0][0] = "a";
 $grid[0][1] = "b";
@@ -78,17 +80,48 @@ $grid[1][1] = "z";
 
 foreach ($grid as $y => $row) {
     foreach ($row as $x => $value) {
-        echo "Value at position x=$x and y=$y: $value\n";
+        echo "Valore alla posizione x=$x e y=$y: $value\n";
     }
 }
 
-/* Esempio: array dinamici */
+echo "\n\nArray dinamici:\n";
 foreach (range(1, 5) as $value) {
     echo "$value\n";
 }
-?>
 ]]>
   </programlisting>
+  &example.outputs;
+  <screen>
+<![CDATA[
+Solo valore
+Elemento corrente di $array: 1.
+Elemento corrente di $array: 2.
+Elemento corrente di $array: 3.
+Elemento corrente di $array: 17.
+
+
+Chiave e valore:
+Chiave: uno => Valore: 1
+Chiave: due => Valore: 2
+Chiave: tre => Valore: 3
+Chiave: diciassette => Valore: 17
+
+
+Array multidimensionali chiave-valore:
+Valore alla posizione x=0 e y=0: a
+Valore alla posizione x=1 e y=0: b
+Valore alla posizione x=0 e y=1: y
+Valore alla posizione x=1 e y=1: z
+
+
+Array dinamici:
+1
+2
+3
+4
+5
+]]>
+  </screen>
  </example>
  <note>
   <para>
@@ -112,7 +145,7 @@ foreach (range(1, 5) as $value) {
     <simpara>
      Si noti che la
      <link linkend="language.types.array.syntax.destructuring">destrutturazione degli array</link>
-     tramite <literal>[]</literal> è possibile solo a partire da PHP 7.1.0
+     tramite <literal>[]</literal> è possibile solo a partire da PHP 7.1.0.
     </simpara>
    </note>
   </para>
@@ -139,12 +172,13 @@ foreach ($array as [$a, $b]) {
 foreach ($array as list($a, $b)) {
     echo "A: $a; B: $b\n";
 }
-?>
 ]]>
     </programlisting>
     &example.outputs;
     <screen>
 <![CDATA[
+A: 1; B: 2
+A: 3; B: 4
 A: 1; B: 2
 A: 3; B: 4
 ]]>
@@ -174,7 +208,6 @@ foreach ($array as [, , $c]) {
     // $a e $b vengono saltati
     echo "$c\n";
 }
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -205,7 +238,6 @@ $array = [
 foreach ($array as [$a, $b, $c]) {
     echo "A: $a; B: $b; C: $c\n";
 }
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -238,15 +270,30 @@ foreach ($arr as &$value) {
     $value = $value * 2;
 }
 // $arr è ora [2, 4, 6, 8]
+var_dump($arr);
 unset($value); // interrompe il riferimento con l'ultimo elemento
-?>
 ]]>
     </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+array(4) {
+  [0]=>
+  int(2)
+  [1]=>
+  int(4)
+  [2]=>
+  int(6)
+  [3]=>
+  &int(8)
+}
+]]>
+    </screen>
    </informalexample>
   </para>
   <warning>
    <simpara>
-    Il riferimento a un <literal>$value</literal> dell'ultimo elemento dell'array
+    Un riferimento al <literal>$value</literal> dell'ultimo elemento dell'array
     rimane anche dopo il ciclo <literal>foreach</literal>. Si raccomanda
     di distruggerlo usando <function>unset</function>.
     Altrimenti, si verificherà il seguente comportamento:
@@ -260,25 +307,48 @@ foreach ($arr as &$value) {
     $value = $value * 2;
 }
 // $arr è ora [2, 4, 6, 8]
+var_dump($arr);
 
 // senza unset($value), $value è ancora un riferimento all'ultimo elemento: $arr[3]
 
+echo "\nUn altro ciclo:\n";
 foreach ($arr as $key => $value) {
     // $arr[3] verrà aggiornato con ogni valore di $arr...
-    echo "{$key} => {$value} ";
-    print_r($arr);
+    echo "{$key} => {$value}\n";
 }
 // ...fino a quando il penultimo valore verrà copiato sull'ultimo
-?>
+var_dump($arr);
 ]]>
     </programlisting>
     &example.outputs;
     <screen>
 <![CDATA[
-0 => 2 Array ( [0] => 2, [1] => 4, [2] => 6, [3] => 2 )
-1 => 4 Array ( [0] => 2, [1] => 4, [2] => 6, [3] => 4 )
-2 => 6 Array ( [0] => 2, [1] => 4, [2] => 6, [3] => 6 )
-3 => 6 Array ( [0] => 2, [1] => 4, [2] => 6, [3] => 6 )
+array(4) {
+  [0]=>
+  int(2)
+  [1]=>
+  int(4)
+  [2]=>
+  int(6)
+  [3]=>
+  &int(8)
+}
+
+Un altro ciclo:
+0 => 2
+1 => 4
+2 => 6
+3 => 6
+array(4) {
+  [0]=>
+  int(2)
+  [1]=>
+  int(4)
+  [2]=>
+  int(6)
+  [3]=>
+  &int(6)
+}
 ]]>
     </screen>
    </informalexample>
@@ -290,10 +360,19 @@ foreach ($arr as $key => $value) {
 <?php
 foreach ([1, 2, 3, 4] as &$value) {
     $value = $value * 2;
+    echo $value . "\n";
 }
-?>
 ]]>
    </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+2
+4
+6
+8
+]]>
+   </screen>
   </example>
  </sect2>
 

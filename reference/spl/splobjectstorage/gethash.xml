@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 4ffb5959dfd98113b38b5342ce35e9068f494a19 Maintainer: pastore Status: ready -->
+<refentry xml:id="splobjectstorage.gethash" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>SplObjectStorage::getHash</refname>
+  <refpurpose>
+   Calcola un identificatore univoco per gli oggetti contenuti
+  </refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="SplObjectStorage">
+   <modifier>public</modifier> <type>string</type><methodname>SplObjectStorage::getHash</methodname>
+   <methodparam><type>object</type><parameter>object</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Questo metodo calcola un identificatore per gli oggetti aggiunti a un
+   oggetto <classname>SplObjectStorage</classname>.
+  </para>
+  <para>
+   L'implementazione in <classname>SplObjectStorage</classname> restituisce
+   lo stesso valore di <function>spl_object_hash</function>.
+  </para>
+  <para>
+   L'oggetto storage non conterrà mai più di un oggetto con lo stesso identificatore.
+   Può quindi essere usato per implementare un insieme (una raccolta di valori univoci)
+   in cui l'univocità di un oggetto è determinata dall'univocità
+   del valore restituito da questa funzione.
+  </para>
+
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>object</parameter></term>
+    <listitem>
+     <para>
+      L'oggetto di cui calcolare l'identificatore.
+     </para>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Una <type>string</type> con l'identificatore calcolato.
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   Viene lanciata una <classname>RuntimeException</classname> quando il valore
+   restituito non è una <type>string</type>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>SplObjectStorage::getHash</function></title>
+<programlisting role="php">
+<![CDATA[
+<?php
+class OneSpecimenPerClassStorage extends SplObjectStorage {
+    public function getHash(object $object): string {
+        return get_class($object);
+    }
+}
+class A {}
+
+$s = new OneSpecimenPerClassStorage;
+$o1 = new stdClass;
+$o2 = new stdClass;
+$o3 = new A;
+
+$s[$o1] = 1;
+//$o2 è considerato uguale a $o1, quindi il valore viene sostituito
+$s[$o2] = 2;
+$s[$o3] = 3;
+
+//questi sono considerati uguali agli oggetti precedenti,
+//quindi possono essere usati per accedere ai valori memorizzati con essi
+$p1 = new stdClass;
+$p2 = new A;
+echo $s[$p1], "\n";
+echo $s[$p2], "\n";
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+2
+3
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>spl_object_hash</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

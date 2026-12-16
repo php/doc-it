@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: a0877c4de2611af5307ae03854bf7d2a68574977 Maintainer: pastore Status: ready -->
+
+<chapter xml:id="session.upload-progress" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Avanzamento dell'Upload nelle Sessioni</title>
+
+ <simpara>
+  Quando l'opzione INI
+  <link linkend="ini.session.upload-progress.enabled">session.upload_progress.enabled</link>
+  è abilitata, PHP è in grado di tenere traccia dell'avanzamento dell'upload dei
+  singoli file che vengono caricati.
+  Questa informazione non è particolarmente utile per la richiesta di upload
+  stessa, ma durante l'upload del file un'applicazione può inviare una richiesta POST
+  a un endpoint separato (ad esempio tramite <acronym>XHR</acronym>) per verificare lo
+  stato.
+ </simpara>
+ <para>
+  L'avanzamento dell'upload sarà disponibile nella superglobale <varname>$_SESSION</varname>
+  quando un upload è in corso, e quando si invia tramite POST una variabile con
+  lo stesso nome del valore impostato per l'opzione INI
+  <link linkend="ini.session.upload-progress.name">session.upload_progress.name</link>.
+  Quando PHP rileva richieste POST di questo tipo,
+  popola un array in
+  <varname>$_SESSION</varname>, il cui indice è la concatenazione dei valori delle opzioni INI
+  <link linkend="ini.session.upload-progress.prefix">session.upload_progress.prefix</link>
+  e
+  <link linkend="ini.session.upload-progress.name">session.upload_progress.name</link>.
+  La chiave viene in genere recuperata
+  leggendo queste impostazioni INI, ossia
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$key = ini_get("session.upload_progress.prefix") . $_POST[ini_get("session.upload_progress.name")];
+var_dump($_SESSION[$key]);
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <simpara>
+  È anche possibile <emphasis>annullare</emphasis> l'upload del file attualmente in
+  corso, impostando la chiave <literal>$_SESSION[$key]["cancel_upload"]</literal> a
+  &true;.
+  Quando si caricano più file nella stessa richiesta, questo annullerà solo
+  l'upload del file attualmente in corso e gli upload dei file in attesa, ma non
+  rimuoverà gli upload completati con successo.
+  Quando un upload viene annullato in questo modo, la chiave <literal>error</literal>
+  dell'array <varname>$_FILES</varname> verrà impostata a
+  <constant>UPLOAD_ERR_EXTENSION</constant>.
+ </simpara>
+ <simpara>
+  Le opzioni INI
+  <link linkend="ini.session.upload-progress.freq">session.upload_progress.freq</link>
+  e
+  <link linkend="ini.session.upload-progress.min-freq">session.upload_progress.min_freq</link>
+  controllano la frequenza con cui le informazioni sull'avanzamento dell'upload vengono
+  ricalcolate.
+  Con valori ragionevoli per queste due impostazioni, l'overhead di questa
+  funzionalità è quasi inesistente.
+ </simpara>
+ <para>
+  <example>
+   <title>Informazioni di esempio</title>
+   <simpara>
+    Esempio della struttura dell'array di avanzamento dell'upload.
+   </simpara>
+   <programlisting role="html" xml:id="session.upload-progress.example-form">
+<![CDATA[
+<form action="upload.php" method="POST" enctype="multipart/form-data">
+ <input type="hidden" name="<?php echo ini_get("session.upload_progress.name"); ?>" value="123" />
+ <input type="file" name="file1" />
+ <input type="file" name="file2" />
+ <input type="submit" />
+</form>
+]]>
+   </programlisting>
+   <simpara>
+    I dati memorizzati nella sessione avranno questo aspetto:
+   </simpara>
+   <programlisting role="php" xml:id="session.upload-progress.example-array">
+<![CDATA[
+<?php
+$_SESSION["upload_progress_123"] = array(
+ "start_time" => 1234567890,   // L'ora della richiesta
+ "content_length" => 57343257, // Lunghezza del contenuto POST
+ "bytes_processed" => 453489,  // Quantità di byte ricevuti ed elaborati
+ "done" => false,              // true quando il gestore POST ha terminato, con successo o meno
+ "files" => array(
+  0 => array(
+   "field_name" => "file1",       // Nome del campo <input/>
+   // I seguenti 3 elementi sono uguali a quelli in $_FILES
+   "name" => "foo.avi",
+   "tmp_name" => "/tmp/phpxxxxxx",
+   "error" => 0,
+   "done" => true,                // True quando il gestore POST ha finito di gestire questo file
+   "start_time" => 1234567890,    // Quando è iniziata l'elaborazione di questo file
+   "bytes_processed" => 57343250, // Numero di byte ricevuti ed elaborati per questo file
+  ),
+  // Un altro file, il cui upload non è terminato, nella stessa richiesta
+  1 => array(
+   "field_name" => "file2",
+   "name" => "bar.avi",
+   "tmp_name" => NULL,
+   "error" => 0,
+   "done" => false,
+   "start_time" => 1234567899,
+   "bytes_processed" => 54554,
+  ),
+ )
+);
+]]>
+   </programlisting>
+  </example>
+ </para>
+ <warning>
+  <simpara>
+   Affinché questo funzioni correttamente, il buffering delle richieste del server web deve essere
+   disabilitato, altrimenti PHP potrebbe vedere l'upload del file solo una volta completato. È noto che server
+   come Nginx bufferizzano le richieste più grandi.
+  </simpara>
+ </warning>
+ <caution>
+  <simpara>
+   Le informazioni sull'avanzamento dell'upload vengono scritte nella sessione prima dell'esecuzione
+   di qualsiasi script. Ciò significa che i gestori di sessioni dell'utente non vengono mai usati per le
+   informazioni sull'avanzamento dell'upload, poiché non c'è alcun codice che possa aver impostato
+   come gestore di sessioni un gestore dell'utente chiamando
+   <function>session_set_save_handler</function>.
+  </simpara>
+  <simpara>
+   A partire da PHP 8.2.36, 8.3.37, 8.4.28, 8.5.13 e 8.6.0, la maggior parte delle impostazioni INI
+   delle sessioni non può essere cambiata a runtime mentre
+   <link linkend="ini.session.upload-progress.enabled">session.upload_progress.enabled</link>
+   è abilitata. Per i dettagli, vedere tale impostazione.
+  </simpara>
+ </caution>
+
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+

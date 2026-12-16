@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: e2f2172bf114599926878017ab2dce356956fa9e Maintainer: pastore Status: ready -->
+<appendix xml:id="outcontrol.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  &reftitle.examples;
+
+  <section xml:id="outcontrol.examples.basic">
+  <title>Uso di base</title>
+  <para>
+   <example>
+    <title>Esempio di Controllo dell'Output</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+ob_start();
+echo "Ciao\n";
+
+setcookie("nomecookie", "daticookie");
+
+ob_end_flush();
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   Nell'esempio precedente, l'output di <function>echo</function>
+   verrebbe memorizzato nel buffer di output fino alla chiamata a
+   <function>ob_end_flush</function>. Nel frattempo,
+   la chiamata a <function>setcookie</function> ha memorizzato con successo un
+   cookie senza causare errori. (Normalmente gli header non possono essere inviati
+   al browser dopo che i dati sono già stati inviati.)
+  </para>
+ </section>
+
+  <section xml:id="outcontrol.examples.rewrite">
+  <title>Uso della riscrittura dell'output</title>
+  <para>
+   A partire da PHP 7.1.0, <function>output_add_rewrite_var</function> e <function>output_reset_rewrite_vars</function> usano un buffer di output dedicato, ovvero non usano il buffer di output di <link linkend="ini.session.use-trans-sid">trans sid</link>.
+  </para>
+  <para>
+   <example>
+    <title>Esempio di riscrittura dell'output</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Questo codice funziona con PHP 7.1.0, 7.0.10, 5.6.25 e successivi.
+
+// HTTP_HOST è l'host di destinazione predefinito. Impostato manualmente per far funzionare il codice di esempio.
+$_SERVER['HTTP_HOST'] = 'php.net';
+
+// Il riscrittore dell'output riscrive solo form. Aggiunge a=href.
+// I tag possono essere specificati come nome_tag=attributo_url, ad esempio img=src,iframe=src
+// Non sono consentiti spazi tra le impostazioni.
+// Il tag form è un tag speciale che aggiunge un input nascosto.
+ini_set('url_rewriter.tags','a=href,form=');
+var_dump(ini_get('url_rewriter.tags'));
+
+// Questo viene aggiunto all'URL e al form
+output_add_rewrite_var('test', 'valore');
+?>
+<a href="//php.net/index.php?bug=1234">bug1234</a>
+<form action="https://php.net/?bug=1234&edit=1" method="post">
+ <input type="text" name="title" />
+</form>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+<a href="//php.net/?bug=1234&test=valore">bug1234</a>
+<form action="https://php.net/?bug=1234&edit=1" method="post"><input type="hidden" name="test" value="valore" />
+ <input type="text" name="title" />
+</form>
+]]>
+    </screen>
+   </example>
+  </para>
+  <para>
+   A partire da PHP 7.1.0, le funzioni di riscrittura dell'output hanno le proprie impostazioni INI, <link linkend="ini.url-rewriter.tags">url_rewriter.tags</link> e <link linkend="ini.url-rewriter.hosts">url_rewriter.hosts</link>.
+  </para>
+ </section>
+
+</appendix>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+

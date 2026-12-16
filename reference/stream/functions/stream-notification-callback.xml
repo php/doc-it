@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 561e36d646b8e48dc53a910234ee9f30cba147d0 Maintainer: pastore Status: ready -->
+
+<refentry xml:id="function.stream-notification-callback" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>stream_notification_callback</refname>
+  <refpurpose>Una funzione callback per il parametro di contesto <literal>notification</literal></refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description"><!-- {{{ -->
+  &reftitle.description;
+  <methodsynopsis>
+   <type>void</type><methodname><replaceable>stream_notification_callback</replaceable></methodname>
+   <methodparam><type>int</type><parameter>notification_code</parameter></methodparam>
+   <methodparam><type>int</type><parameter>severity</parameter></methodparam>
+   <methodparam><type class="union"><type>string</type><type>null</type></type><parameter>message</parameter></methodparam>
+   <methodparam><type>int</type><parameter>message_code</parameter></methodparam>
+   <methodparam><type>int</type><parameter>bytes_transferred</parameter></methodparam>
+   <methodparam><type>int</type><parameter>bytes_max</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Una funzione <type>callable</type>, usata dal
+   <link linkend="context.params.notification">parametro di contesto notification</link>,
+   chiamata durante un evento.
+  </para>
+  <note>
+   <para>
+    Questa <emphasis>non</emphasis> è una funzione reale, ma solo un prototipo di come la funzione dovrebbe
+    essere.
+   </para>
+  </note>
+ </refsect1><!-- }}} -->
+ 
+ <refsect1 role="parameters"><!-- {{{ -->
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>notification_code</parameter></term>
+     <listitem>
+      <para>
+       Una delle costanti di notifica <constant>STREAM_NOTIFY_<replaceable>*</replaceable></constant>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>severity</parameter></term>
+     <listitem>
+      <para>
+       Una delle costanti di notifica <constant>STREAM_NOTIFY_SEVERITY_<replaceable>*</replaceable></constant>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>message</parameter></term>
+     <listitem>
+      <para>
+       Passato se è disponibile un messaggio descrittivo per l'evento.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>message_code</parameter></term>
+     <listitem>
+      <para>
+       Passato se è disponibile un codice di messaggio descrittivo per l'evento.
+      </para>
+      <para>
+       Il significato di questo valore dipende dallo specifico wrapper in uso.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>bytes_transferred</parameter></term>
+     <listitem>
+      <para>
+       Se applicabile, <parameter>bytes_transferred</parameter> verrà
+       valorizzato.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>bytes_max</parameter></term>
+     <listitem>
+      <para>
+       Se applicabile, <parameter>bytes_max</parameter> verrà
+       valorizzato.
+      </para>
+     </listitem>
+    </varlistentry>
+
+   </variablelist>
+  </para>
+ </refsect1><!-- }}} -->
+ 
+ <refsect1 role="returnvalues"><!-- {{{ -->
+  &reftitle.returnvalues;
+  <para>
+   &return.void;
+  </para>
+ </refsect1><!-- }}} -->
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.3.0</entry>
+      <entry>
+       È stato implementato il supporto per <constant>STREAM_NOTIFY_COMPLETED</constant>;
+       le versioni precedenti di PHP non attivavano mai questa notifica.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples"><!-- {{{ -->
+  &reftitle.examples;
+  <para>
+   <example xml:id="stream-notification-callback.example.basic"><!-- {{{ -->
+    <title>Esempio di <function>stream_notification_callback</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function stream_notification_callback($notification_code, $severity, $message, $message_code, $bytes_transferred, $bytes_max) {
+
+    switch($notification_code) {
+        case STREAM_NOTIFY_RESOLVE:
+        case STREAM_NOTIFY_AUTH_REQUIRED:
+        case STREAM_NOTIFY_COMPLETED:
+        case STREAM_NOTIFY_FAILURE:
+        case STREAM_NOTIFY_AUTH_RESULT:
+            var_dump($notification_code, $severity, $message, $message_code, $bytes_transferred, $bytes_max);
+            /* Ignora */
+            break;
+
+        case STREAM_NOTIFY_REDIRECTED:
+            echo "Reindirizzamento a: ", $message;
+            break;
+
+        case STREAM_NOTIFY_CONNECT:
+            echo "Connesso...";
+            break;
+
+        case STREAM_NOTIFY_FILE_SIZE_IS:
+            echo "Dimensione del file ottenuta: ", $bytes_max;
+            break;
+
+        case STREAM_NOTIFY_MIME_TYPE_IS:
+            echo "Tipo MIME trovato: ", $message;
+            break;
+
+        case STREAM_NOTIFY_PROGRESS:
+            echo "Avanzamento in corso, scaricati ", $bytes_transferred, " finora";
+            break;
+    }
+    echo "\n";
+}
+
+$ctx = stream_context_create();
+stream_context_set_params($ctx, array("notification" => "stream_notification_callback"));
+
+file_get_contents("http://php.net/contact", false, $ctx);
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+Connesso...
+Tipo MIME trovato: text/html; charset=utf-8
+Reindirizzamento a: http://no.php.net/contact
+Connesso...
+Dimensione del file ottenuta: 0
+Tipo MIME trovato: text/html; charset=utf-8
+Reindirizzamento a: http://no.php.net/contact.php
+Connesso...
+Dimensione del file ottenuta: 4589
+Tipo MIME trovato: text/html;charset=utf-8
+Avanzamento in corso, scaricati 0 finora
+Avanzamento in corso, scaricati 0 finora
+Avanzamento in corso, scaricati 0 finora
+Avanzamento in corso, scaricati 1440 finora
+Avanzamento in corso, scaricati 2880 finora
+Avanzamento in corso, scaricati 4320 finora
+Avanzamento in corso, scaricati 5760 finora
+Avanzamento in corso, scaricati 6381 finora
+Avanzamento in corso, scaricati 7002 finora
+]]>
+    </screen>
+   </example><!-- }}} -->
+  </para>
+  <para>
+   <example xml:id="stream-notification-callback.example.download"><!-- {{{ -->
+    <title>Semplice barra di avanzamento per un client di download da riga di comando</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+function usage($argv) {
+    echo "Utilizzo:\n";
+    printf("\tphp %s <http://example.com/file> <localfile>\n", $argv[0]);
+    exit(1);
+}
+
+function stream_notification_callback($notification_code, $severity, $message, $message_code, $bytes_transferred, $bytes_max) {
+    static $filesize = null;
+
+    switch($notification_code) {
+    case STREAM_NOTIFY_RESOLVE:
+    case STREAM_NOTIFY_AUTH_REQUIRED:
+    case STREAM_NOTIFY_COMPLETED:
+    case STREAM_NOTIFY_FAILURE:
+    case STREAM_NOTIFY_AUTH_RESULT:
+        /* Ignora */
+        break;
+
+    case STREAM_NOTIFY_REDIRECTED:
+        echo "Reindirizzamento a: ", $message, "\n";
+        break;
+
+    case STREAM_NOTIFY_CONNECT:
+        echo "Connesso...\n";
+        break;
+
+    case STREAM_NOTIFY_FILE_SIZE_IS:
+        $filesize = $bytes_max;
+        echo "Dimensione del file: ", $filesize, "\n";
+        break;
+
+    case STREAM_NOTIFY_MIME_TYPE_IS:
+        echo "Tipo MIME: ", $message, "\n";
+        break;
+
+    case STREAM_NOTIFY_PROGRESS:
+        if ($bytes_transferred > 0) {
+            if (!isset($filesize)) {
+                printf("\rDimensione del file sconosciuta.. %2d kb completati..", $bytes_transferred/1024);
+            } else {
+                $length = (int) (($bytes_transferred/$filesize)*100);
+                printf("\r[%-100s] %d%% (%2d/%2d kb)", str_repeat("=", $length). ">", $length, ($bytes_transferred/1024), $filesize/1024);
+            }
+        }
+        break;
+    }
+}
+
+isset($argv[1], $argv[2]) or usage($argv);
+
+$ctx = stream_context_create();
+stream_context_set_params($ctx, array("notification" => "stream_notification_callback"));
+
+$fp = fopen($argv[1], "r", false, $ctx);
+if (is_resource($fp) && file_put_contents($argv[2], $fp)) {
+    echo "\nFatto!\n";
+    exit(0);
+}
+
+$err = error_get_last();
+echo "\nErrrrrorre..\n", $err["message"], "\n";
+exit(1);
+?>
+]]>
+    </programlisting>
+    <para>
+     Eseguendo l'esempio precedente con:
+     <literal>php -n fetch.php
+     http://no2.php.net/get/php-5-LATEST.tar.bz2/from/this/mirror
+     php-latest.tar.bz2</literal> verrà prodotto un output simile al seguente:
+    </para>
+    <screen>
+<![CDATA[
+Connesso...
+Tipo MIME: text/html; charset=utf-8
+Reindirizzamento a: http://no2.php.net/distributions/php-5.2.5.tar.bz2
+Connesso...
+Dimensione del file: 7773024
+Tipo MIME: application/octet-stream
+[========================================>                                                           ] 40% (3076/7590 kb)
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1><!-- }}} -->
+
+ <refsect1 role="seealso"><!-- {{{ -->
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><xref linkend="context.params" /></member>
+   </simplelist>
+  </para>
+ </refsect1><!-- }}} -->
+
+</refentry>
+ 
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+

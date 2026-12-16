@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 3029ea26912442db35e9bdf6956ea1a0ed4b1089 Maintainer: pastore Status: ready -->
+<!-- splitted from ./en/functions/network.xml, last change in rev 1.18 -->
+<refentry xml:id="function.stream-set-timeout" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>stream_set_timeout</refname>
+  <refpurpose>Imposta il periodo di timeout su uno stream</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>bool</type><methodname>stream_set_timeout</methodname>
+   <methodparam><type>resource</type><parameter>stream</parameter></methodparam>
+   <methodparam><type>int</type><parameter>seconds</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>microseconds</parameter><initializer>0</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Imposta il valore di timeout su <parameter>stream</parameter>,
+   espresso come somma di <parameter>seconds</parameter> e
+   <parameter>microseconds</parameter>. 
+  </para>
+  <para>
+   Quando lo stream va in timeout, la chiave 'timed_out' dell'array restituito da
+   <function>stream_get_meta_data</function> viene impostata a &true;, sebbene non
+   venga generato alcun errore/avviso.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>stream</parameter></term>
+     <listitem>
+      <para>
+       Lo stream di destinazione.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>seconds</parameter></term>
+     <listitem>
+      <para>
+       La parte in secondi del timeout da impostare.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>microseconds</parameter></term>
+     <listitem>
+      <para>
+       La parte in microsecondi del timeout da impostare.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   &return.success;
+   Ad esempio, la funzione restituisce &false; se <parameter>stream</parameter>
+   non supporta i timeout, come nel caso di un file regolare.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>stream_set_timeout</function></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$fp = fsockopen("www.example.com", 80);
+if (!$fp) {
+    echo "Impossibile aprire\n";
+} else {
+
+    fwrite($fp, "GET / HTTP/1.1\r\nHost: www.example.com\r\nConnection: close\r\n\r\n");
+    stream_set_timeout($fp, 2);
+    $res = fread($fp, 2000);
+
+    $info = stream_get_meta_data($fp);
+    fclose($fp);
+
+    if ($info['timed_out']) {
+        echo 'Connessione scaduta!';
+    } else {
+        echo $res;
+    }
+
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+ 
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Questa funzione non è utilizzabile con operazioni avanzate come
+    <function>stream_socket_recvfrom</function>; usare invece
+    <function>stream_select</function> con il parametro timeout.
+   </para>
+  </note>
+  <para>
+   Questa funzione era chiamata in precedenza
+   <function>set_socket_timeout</function> e successivamente
+   <function>socket_set_timeout</function>, ma questo uso è deprecato.
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><function>fsockopen</function></member>
+   <member><function>fopen</function></member>
+  </simplelist>
+ </refsect1>
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

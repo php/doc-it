@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-fetch-all" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_fetch_all</refname>
+  <refpurpose>Recupera più righe da una query in un array bidimensionale</refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>int</type><methodname>oci_fetch_all</methodname>
+   <methodparam><type>resource</type><parameter>statement</parameter></methodparam>
+   <methodparam><type>array</type><parameter role="reference">output</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>offset</parameter><initializer>0</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>limit</parameter><initializer>-1</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>flags</parameter><initializer>OCI_FETCHSTATEMENT_BY_COLUMN | OCI_ASSOC</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Recupera più righe da una query in un array bidimensionale.
+   Per impostazione predefinita, vengono restituite tutte le righe.
+  </para>
+  <para>
+   Questa funzione può essere chiamata una sola volta per ogni query eseguita
+   con <function>oci_execute</function>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>statement</parameter></term>
+     <listitem>
+       &oci.arg.statement.id;
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>output</parameter></term>
+     <listitem>
+      <para>
+       La variabile che conterrà le righe restituite.
+      </para>
+      <para>
+        Le colonne LOB vengono restituite come stringhe, laddove Oracle supporta
+        la conversione.
+      </para>
+      <para>
+        Vedere <function>oci_fetch_array</function> per maggiori informazioni
+        su come vengono recuperati i dati e i tipi.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>offset</parameter></term>
+     <listitem>
+      <para>
+       Il numero di righe iniziali da scartare durante il recupero del
+       risultato. Il valore predefinito è 0, quindi vengono restituite le righe
+       dalla prima in poi.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>limit</parameter></term>
+     <listitem>
+      <para>
+       Il numero di righe da restituire.  Il valore predefinito è -1, che significa restituire
+       tutte le righe da <parameter>offset</parameter> + 1 in poi.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>flags</parameter></term>
+     <listitem>
+      <para>
+       Il parametro <parameter>flags</parameter> indica la struttura
+       dell'array e se dovrebbero essere usati array associativi.
+       <table>
+        <title>Modalità della Struttura dell'Array di <function>oci_fetch_all</function></title>
+        <tgroup cols="2">
+         <thead>
+          <row>
+           <entry>Costante</entry>
+           <entry>Descrizione</entry>
+          </row>
+         </thead>
+         <tbody>
+          <row>
+           <entry><constant>OCI_FETCHSTATEMENT_BY_ROW</constant></entry>
+           <entry>L'array esterno conterrà un sotto-array per ogni riga
+           della query.</entry>
+          </row>
+          <row>
+           <entry><constant>OCI_FETCHSTATEMENT_BY_COLUMN</constant></entry>
+           <entry>L'array esterno conterrà un sotto-array per ogni colonna
+           della query. Questa è l'impostazione predefinita.</entry>
+          </row>
+         </tbody>
+        </tgroup>
+       </table>
+      </para>
+      <para>
+        Gli array possono essere indicizzati per intestazione di colonna o numericamente.
+        Verrà restituita una sola modalità di indicizzazione.
+       <table>
+        <title>Modalità di Indicizzazione dell'Array di <function>oci_fetch_all</function></title>
+        <tgroup cols="2">
+         <thead>
+          <row>
+           <entry>Costante</entry>
+           <entry>Descrizione</entry>
+          </row>
+         </thead>
+         <tbody>
+          <row>
+           <entry><constant>OCI_NUM</constant></entry>
+           <entry>Vengono usati indici numerici per l'array di ogni colonna.</entry>
+          </row>
+          <row>
+           <entry><constant>OCI_ASSOC</constant></entry>
+           <entry>Vengono usati indici associativi per l'array di ogni
+           colonna. Questa è l'impostazione predefinita.</entry>
+          </row>
+         </tbody>
+        </tgroup>
+       </table>
+      </para>
+      <para>
+       Usare l'operatore di addizione &quot;+&quot; per scegliere una combinazione
+       di modalità della struttura e dell'indicizzazione dell'array.
+      </para>
+      <para>
+       I nomi di colonna predefiniti di Oracle, che non distinguono tra maiuscole e minuscole, avranno
+       chiavi dell'array in maiuscolo.  I nomi di colonna che distinguono tra maiuscole e minuscole avranno
+       chiavi dell'array che usano l'esatta combinazione di maiuscole e minuscole della colonna.
+       Usare <function>var_dump</function>
+       su <parameter>output</parameter> per verificare la combinazione di maiuscole e minuscole appropriata
+       da usare per ogni query.
+      </para>
+      <para>
+        Le query che hanno più di una colonna con lo stesso nome
+        dovrebbero usare gli alias di colonna.  Altrimenti solo una delle colonne
+        apparirà in un array associativo.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce il numero di righe in <parameter>output</parameter>, che
+   può essere 0 o più.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>oci_fetch_all</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT POSTAL_CODE, CITY FROM locations WHERE ROWNUM < 3');
+oci_execute($stid);
+
+$nrows = oci_fetch_all($stid, $res);
+
+echo "$nrows righe recuperate<br>\n";
+var_dump($res);
+
+// L'output di var_dump è:
+//    2 righe recuperate
+//    array(2) {
+//      ["POSTAL_CODE"]=>
+//      array(2) {
+//        [0]=>
+//        string(6) "00989x"
+//        [1]=>
+//        string(6) "10934x"
+//      }
+//      ["CITY"]=>
+//      array(2) {
+//        [0]=>
+//        string(4) "Roma"
+//        [1]=>
+//        string(6) "Venice"
+//      }
+//    }
+
+// Visualizza i risultati in modo leggibile
+echo "<table border='1'>\n";
+foreach ($res as $col) {
+    echo "<tr>\n";
+    foreach ($col as $item) {
+        echo "    <td>".($item !== null ? htmlentities($item, ENT_QUOTES) : "")."</td>\n";
+    }
+    echo "</tr>\n";
+}
+echo "</table>\n";
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Esempio di <function>oci_fetch_all</function> con <constant>OCI_FETCHSTATEMENT_BY_ROW</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT POSTAL_CODE, CITY FROM locations WHERE ROWNUM < 3');
+oci_execute($stid);
+
+$nrows = oci_fetch_all($stid, $res, null, null, OCI_FETCHSTATEMENT_BY_ROW);
+
+echo "$nrows righe recuperate<br>\n";
+var_dump($res);
+
+// L'output è:
+//    2 righe recuperate
+//    array(2) {
+//      [0]=>
+//      array(2) {
+//        ["POSTAL_CODE"]=>
+//        string(6) "00989x"
+//        ["CITY"]=>
+//        string(4) "Roma"
+//      }
+//      [1]=>
+//      array(2) {
+//        ["POSTAL_CODE"]=>
+//        string(6) "10934x"
+//        ["CITY"]=>
+//        string(6) "Venice"
+//      }
+//    }
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_all</function> con <constant>OCI_NUM</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT POSTAL_CODE, CITY FROM locations WHERE ROWNUM < 3');
+oci_execute($stid);
+
+$nrows = oci_fetch_all($stid, $res, null, null, OCI_FETCHSTATEMENT_BY_ROW + OCI_NUM);
+
+echo "$nrows righe recuperate<br>\n";
+var_dump($res);
+
+// L'output è:
+//    2 righe recuperate
+//    array(2) {
+//      [0]=>
+//      array(2) {
+//        [0]=>
+//        string(6) "00989x"
+//        [1]=>
+//        string(4) "Roma"
+//      }
+//      [1]=>
+//      array(2) {
+//        [0]=>
+//        string(6) "10934x"
+//        [1]=>
+//        string(6) "Venice"
+//      }
+//    }
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+     L'uso di <parameter>offset</parameter> è molto inefficiente.  Tutte le
+     righe da saltare sono incluse nel result set
+     restituito dal database a PHP.  Vengono poi scartate.  È
+     più efficiente usare SQL per limitare l'offset e l'intervallo di
+     righe nella query.  Vedere <function>oci_fetch_array</function> per
+     un esempio.
+   </para>
+  </note>
+  <note>
+   <para>
+    Le query che restituiscono un grande numero di righe possono essere più efficienti
+    in termini di memoria se viene usata una funzione di recupero di una singola riga
+    come <function>oci_fetch_array</function>.
+   </para>
+  </note>
+  <note>
+   &oci.use.setprefetch;
+  </note>
+  <note>
+   <para>
+    Non restituirà righe dagli Implicit Result Set di Oracle Database
+    12<emphasis>c</emphasis>.  Usare invece
+    <function>oci_fetch_array</function>.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>oci_fetch</function></member>
+    <member><function>oci_fetch_array</function></member>
+    <member><function>oci_fetch_assoc</function></member>
+    <member><function>oci_fetch_object</function></member>
+    <member><function>oci_fetch_row</function></member>
+    <member><function>oci_set_prefetch</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

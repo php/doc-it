@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: pastore Status: ready -->
+<chapter xml:id="stream.examples">
+ &reftitle.examples;
+ <para>
+  <example>
+   <title>Utilizzo di <function>file_get_contents</function>
+    per recuperare dati da più sorgenti</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+/* Legge il file locale da /home/bar */
+$localfile = file_get_contents("/home/bar/foo.txt");
+
+/* Identico al precedente, indicando esplicitamente lo schema FILE */
+$localfile = file_get_contents("file:///home/bar/foo.txt");
+
+/* Legge il file remoto da www.example.com usando HTTP */
+$httpfile  = file_get_contents("http://www.example.com/foo.txt");
+
+/* Legge il file remoto da www.example.com usando HTTPS */
+$httpsfile = file_get_contents("https://www.example.com/foo.txt");
+
+/* Legge il file remoto da ftp.example.com usando FTP */
+$ftpfile   = file_get_contents("ftp://user:pass@ftp.example.com/foo.txt");
+
+/* Legge il file remoto da ftp.example.com usando FTPS */
+$ftpsfile  = file_get_contents("ftps://user:pass@ftp.example.com/foo.txt");
+?>
+]]>
+   </programlisting>
+  </example>
+ </para>
+ <para>
+  <example>
+   <title>Effettuare una richiesta POST a un server https</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+/* Invia una richiesta POST a https://secure.example.com/form_action.php
+* Include gli elementi del form denominati "foo" e "bar" con valori fittizi
+*/
+
+$sock = fsockopen("ssl://secure.example.com", 443, $errno, $errstr, 30);
+if (!$sock) die("$errstr ($errno)\n");
+
+$data = "foo=" . urlencode("Valore per Foo") . "&bar=" . urlencode("Valore per Bar");
+
+fwrite($sock, "POST /form_action.php HTTP/1.1\r\n");
+fwrite($sock, "Host: secure.example.com\r\n");
+fwrite($sock, "Connection: close\r\n");
+fwrite($sock, "Content-type: application/x-www-form-urlencoded\r\n");
+fwrite($sock, "Content-length: " . strlen($data) . "\r\n");
+fwrite($sock, "Accept: */*\r\n");
+fwrite($sock, "\r\n");
+fwrite($sock, $data);
+
+$headers = "";
+while ($str = trim(fgets($sock, 4096)))
+$headers .= "$str\n";
+
+echo "\n";
+
+$body = "";
+while (!feof($sock))
+$body .= fgets($sock, 4096);
+
+fclose($sock);
+?>
+]]>
+   </programlisting>
+  </example>
+ </para>
+ <para>
+  <example>
+   <title>Scrivere dati in un file compresso</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+/* Crea un file compresso contenente una stringa arbitraria
+* Il file può essere riletto usando lo stream compress.zlib o semplicemente
+* decompresso dalla riga di comando usando 'gzip -d foo-bar.txt.gz'
+*/
+$fp = fopen("compress.zlib://foo-bar.txt.gz", "wb");
+if (!$fp) die("Impossibile creare il file.");
+
+fwrite($fp, "Questo è un test.\n");
+
+fclose($fp);
+?>
+]]>
+   </programlisting>
+  </example>
+ </para>
+
+ <section xml:id="stream.streamwrapper.example-1">
+  <title>Esempio di classe registrata come wrapper di stream</title>
+  <para>
+   L'esempio seguente implementa un gestore del protocollo var:// che consente
+   l'accesso in lettura/scrittura a una variabile globale specificata usando le funzioni
+   standard per gli stream del filesystem come <function>fread</function>. Il protocollo var://
+   implementato di seguito, dato l'URL "var://foo", leggerà/scriverà i dati
+   da/in $GLOBALS["foo"].
+  </para>
+  <para>
+   <example>
+    <title>Uno stream per leggere/scrivere variabili globali</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class VariableStream {
+    var $position;
+    var $varname;
+
+    function stream_open($path, $mode, $options, &$opened_path)
+    {
+        $url = parse_url($path);
+        $this->varname = $url["host"];
+        $this->position = 0;
+
+        return true;
+    }
+
+    function stream_read($count)
+    {
+        $ret = substr($GLOBALS[$this->varname], $this->position, $count);
+        $this->position += strlen($ret);
+        return $ret;
+    }
+
+    function stream_write($data)
+    {
+        $left = substr($GLOBALS[$this->varname], 0, $this->position);
+        $right = substr($GLOBALS[$this->varname], $this->position + strlen($data));
+        $GLOBALS[$this->varname] = $left . $data . $right;
+        $this->position += strlen($data);
+        return strlen($data);
+    }
+
+    function stream_tell()
+    {
+        return $this->position;
+    }
+
+    function stream_eof()
+    {
+        return $this->position >= strlen($GLOBALS[$this->varname]);
+    }
+
+    function stream_seek($offset, $whence)
+    {
+        switch ($whence) {
+            case SEEK_SET:
+                if ($offset < strlen($GLOBALS[$this->varname]) && $offset >= 0) {
+                     $this->position = $offset;
+                     return true;
+                } else {
+                     return false;
+                }
+                break;
+
+            case SEEK_CUR:
+                if ($offset >= 0) {
+                     $this->position += $offset;
+                     return true;
+                } else {
+                     return false;
+                }
+                break;
+
+            case SEEK_END:
+                if (strlen($GLOBALS[$this->varname]) + $offset >= 0) {
+                     $this->position = strlen($GLOBALS[$this->varname]) + $offset;
+                     return true;
+                } else {
+                     return false;
+                }
+                break;
+
+            default:
+                return false;
+        }
+    }
+
+    function stream_metadata($path, $option, $var) 
+    {
+        if($option == STREAM_META_TOUCH) {
+            $url = parse_url($path);
+            $varname = $url["host"];
+            if(!isset($GLOBALS[$varname])) {
+                $GLOBALS[$varname] = '';
+            }
+            return true;
+        }
+        return false;
+    }
+}
+
+stream_wrapper_register("var", "VariableStream")
+    or die("Registrazione del protocollo non riuscita");
+
+$myvar = "";
+
+$fp = fopen("var://myvar", "r+");
+
+fwrite($fp, "riga1\n");
+fwrite($fp, "riga2\n");
+fwrite($fp, "riga3\n");
+
+rewind($fp);
+while (!feof($fp)) {
+    echo fgets($fp);
+}
+fclose($fp);
+var_dump($myvar);
+
+?>
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+riga1
+riga2
+riga3
+string(18) "riga1
+riga2
+riga3
+"
+]]>
+    </screen>
+   </example>
+  </para>
+ </section>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+

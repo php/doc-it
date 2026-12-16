@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: e47f1ba769f318c3b0247105e113f4eb6b79821f Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 90f5163181b7310841f8766a8f19cd93df395721 Maintainer: pastore Status: ready -->
  <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Garbage Collection</title>
 
@@ -354,17 +354,17 @@ a: (refcount=2, is_ref=1)=array (
     nell'articolo <link xlink:href="&url.gc-paper;">Concurrent Cycle Collection in Reference Counted Systems</link>
     che affronta tale problema.
    </simpara>
-   <para>
+   <simpara>
     Una spiegazione completa di come funziona l'algoritmo andrebbe leggermente oltre
     lo scopo di questa sezione, ma qui ne vengono spiegate le basi. Prima di tutto,
     è necessario stabilire alcune regole di base. Se un refcount viene incrementato, lo zval è
     ancora in uso e quindi non è garbage. Se il refcount viene decrementato e
     raggiunge zero, lo zval può essere liberato. Ciò significa che i cicli di garbage possono
     essere creati solo quando un refcount viene decrementato a un valore diverso da zero.
-    In secondo luogo, in un ciclo di garbage, è possibile scoprire quali parti sono
-    garbage verificando se è possibile decrementare il loro refcount di
-    uno, e poi verificando quali zval hanno un refcount pari a zero.
-   </para>
+    Per cercare i cicli di garbage, l'algoritmo sottrae temporaneamente i
+    riferimenti interni al grafo che sta esaminando, poi verifica i refcount
+    risultanti.
+   </simpara>
    <para>
      <mediaobject>
       <alt>Algoritmo di garbage collection</alt>
@@ -381,10 +381,11 @@ a: (refcount=2, is_ref=1)=array (
     il buffer delle radici è pieno il meccanismo di raccolta si avvia per tutti i
     diversi zval al suo interno. Si veda il passo A nella figura precedente.
    </para>
-   <para>
-    Nel passo B, l'algoritmo esegue una ricerca in profondità su tutte le possibili radici
-    per decrementare di uno il refcount di ogni zval che trova, assicurandosi di non
-    decrementare due volte il refcount dello stesso zval (marcandoli come "grigi"). Nel
+   <simpara>
+    Nel passo B, l'algoritmo esegue una ricerca in profondità a partire da tutte le possibili radici.
+    Marca ogni nodo visitato come "grigio", in modo che i suoi riferimenti in uscita vengano
+    elaborati una sola volta. Per ogni riferimento di cui la ricerca tiene conto, decrementa
+    di uno il refcount del nodo di destinazione, anche se questo è già grigio. Nel
     passo C, l'algoritmo esegue di nuovo una ricerca in profondità da ogni nodo radice,
     per verificare nuovamente il refcount di ogni zval. Se trova che il refcount è
     zero, lo zval viene marcato come "bianco" (blu nella figura). Se è maggiore di
@@ -393,7 +394,7 @@ a: (refcount=2, is_ref=1)=array (
     passo (D), l'algoritmo percorre il buffer delle radici rimuovendo da esso le radici zval
     e, nel frattempo, verifica quali zval sono stati marcati come "bianchi" nel
     passo precedente. Ogni zval marcato come "bianco" verrà liberato.
-   </para>
+   </simpara>
    <para>
     Ora che si ha una comprensione di base di come funziona l'algoritmo, si
     vedrà come questo si integra con PHP. Per default, il garbage

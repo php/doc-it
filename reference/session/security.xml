@@ -1,0 +1,782 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: d76fc0dd7572cca4bad76dd23f54da79367ed49b Maintainer: pastore Status: ready -->
+
+<chapter xml:id="session.security" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Sessioni e Sicurezza</title>
+ <para>
+  Link esterni: <link xlink:href="&url.session-fixation;">Session fixation</link>
+ </para>
+ <para>
+  La gestione delle sessioni HTTP rappresenta il cuore della sicurezza web.
+  Si <emphasis>dovrebbero</emphasis> adottare tutte le possibili misure di mitigazione
+  per garantire che le sessioni siano protette.
+  Gli sviluppatori dovrebbero inoltre abilitare/usare le misure di sicurezza applicabili.
+ </para>
+
+  <sect1 xml:id="features.session.security.management">
+   <title>Nozioni di base sulla Gestione delle Sessioni</title>
+
+   <sect2 xml:id="features.session.security.management.basic">
+    <title>Sicurezza delle Sessioni</title>
+
+    <para>
+     Il modulo delle sessioni non può garantire che le informazioni memorizzate
+     in una sessione siano visualizzate solo dall'utente che ha creato la sessione.
+     Sono necessarie misure aggiuntive per proteggere la riservatezza
+     della sessione, a seconda del valore a essa associato.
+    </para>
+
+    <para>
+     L'importanza dei dati trasportati nella sessione deve essere
+     valutata e si possono adottare ulteriori protezioni; questo in genere
+     ha un prezzo, come una minore comodità per l'utente.
+     Ad esempio, per proteggere gli utenti da una semplice tattica di ingegneria sociale,
+     è necessario abilitare <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>.
+     In tal caso, i cookie devono essere abilitati
+     incondizionatamente sul lato client, altrimenti le sessioni non funzioneranno.
+    </para>
+
+    <para>
+     Esistono diversi modi in cui un ID di sessione esistente può essere divulgato a
+     terzi. Ad esempio iniezioni JavaScript, ID di sessione negli URL,
+     sniffing dei pacchetti, accesso fisico al dispositivo, ecc.
+     Un ID di sessione divulgato consente a terzi di accedere a tutte le
+     risorse associate a uno specifico ID. In primo luogo, gli URL che contengono
+     ID di sessione. Se sono presenti link a un sito o a una risorsa esterni,
+     l'URL che include l'ID di sessione potrebbe essere memorizzato nei log dei referrer
+     del sito esterno. In secondo luogo, un attaccante più attivo potrebbe mettersi in ascolto
+     del traffico di rete. Se questo non è cifrato, gli ID di sessione viaggeranno
+     in chiaro sulla rete. La soluzione è implementare
+     SSL/TLS sul server e renderlo obbligatorio per gli utenti.
+     Per una maggiore sicurezza si dovrebbe usare HSTS.
+   </para>
+
+   <note>
+    <simpara>
+     Nemmeno HTTPS può proteggere i dati riservati in ogni momento.
+     Ad esempio, le vulnerabilità CRIME e Beast possono consentire a un
+     attaccante di leggere i dati. Inoltre, si noti che molte reti impiegano
+     proxy MITM HTTPS a scopo di audit.
+     Anche gli attaccanti possono configurare un proxy di questo tipo.
+    </simpara>
+   </note>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.non-adaptive-session">
+   <title>Gestione delle Sessioni Non Adattiva</title>
+
+   <simpara>
+    A partire da PHP 8.6.0, il gestore delle sessioni di PHP è non adattivo per impostazione predefinita,
+    poiché <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+    è abilitato per impostazione predefinita. Un gestore delle sessioni adattivo comporta rischi aggiuntivi.
+   </simpara>
+
+   <para>
+    Quando <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link> è abilitato,
+    e il gestore di salvataggio delle sessioni lo supporta,
+    un ID di sessione non inizializzato viene rifiutato e ne viene creato uno nuovo.
+    Questo impedisce un attacco che costringe gli utenti a usare un ID di sessione noto.
+    Un attaccante può pubblicare link o inviare email che contengono l'ID di sessione.
+    Ad esempio, per <literal>http://example.com/page.php?PHPSESSID=123456789</literal>, se
+    <link linkend="ini.session.use-trans-sid">session.use_trans_sid</link>
+    è abilitato, la vittima avvierà una sessione usando l'ID di sessione fornito
+    dall'attaccante.
+    <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+    mitiga questo rischio.
+   </para>
+
+   <warning>
+    <simpara>
+     Anche i gestori di salvataggio definiti dall'utente possono supportare la modalità strict delle sessioni
+     implementando la validazione dell'ID di sessione. Tutti i gestori di salvataggio definiti dall'utente
+     dovrebbero implementare la validazione dell'ID di sessione.
+    </simpara>
+   </warning>
+
+   <para>
+    Il cookie dell'ID di sessione può essere impostato con gli attributi domain, path, httponly,
+    secure e, a partire da PHP 7.3, SameSite.
+    <!-- Not exactly sure what the meaning here is - girgias -->
+    Esiste una precedenza definita dai browser.
+    Sfruttando tale precedenza, un attaccante può impostare un ID di sessione che
+    potrebbe essere usato in modo permanente. L'uso di
+    <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>
+    non risolve questo problema.
+    <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+    mitiga questo rischio. Con
+    <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>=On,
+    l'ID di sessione non inizializzato verrà rifiutato.
+   </para>
+
+   <note>
+    <simpara>
+     Anche se
+     <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+     mitiga il rischio della gestione delle sessioni adattiva, un attaccante può costringere
+     gli utenti a usare un ID di sessione inizializzato che è stato creato da un attaccante.
+     Ad esempio tramite un'iniezione JavaScript.
+     Questo attacco può essere mitigato dalle raccomandazioni di questo manuale.
+    </simpara>
+
+    <simpara>
+     Seguendo questo manuale, gli sviluppatori dovrebbero abilitare
+     <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>,
+     usare una gestione delle sessioni basata su timestamp, e rigenerare gli ID di sessione usando
+     <function>session_regenerate_id</function> con le procedure raccomandate.
+     Se gli sviluppatori seguono tutto quanto sopra, un ID di sessione generato da un attaccante
+     verrà prima o poi eliminato.
+    </simpara>
+
+    <simpara>
+     Quando si verifica un accesso a una sessione obsoleta, gli sviluppatori dovrebbero salvare tutti
+     i dati delle sessioni attive dell'utente, poiché queste informazioni saranno rilevanti
+     per un'eventuale indagine successiva. L'utente dovrebbe essere disconnesso forzatamente
+     da tutte le sessioni, ossia gli si dovrebbe richiedere di autenticarsi nuovamente.
+     Questo impedisce agli attaccanti di abusare delle sessioni rubate.
+    </simpara>
+   </note>
+
+   <warning>
+    <simpara>
+     L'accesso a una sessione obsoleta non indica necessariamente un attacco.
+     Una rete instabile e/o l'eliminazione immediata della sessione attiva
+     porteranno utenti legittimi a usare sessioni obsolete.
+    </simpara>
+   </warning>
+
+   <para>
+    A partire da PHP 7.1.0, è stata aggiunta <function>session_create_id</function>.
+    Questa funzione può essere impiegata per accedere in modo efficiente a tutte le sessioni attive di un utente
+    anteponendo l'ID dell'utente agli ID di sessione. Con questa configurazione, abilitare
+    <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+    è fondamentale. In caso contrario, utenti malintenzionati possono impostare
+    un ID di sessione malevolo per altri utenti.
+   </para>
+
+   <note>
+    <simpara>
+     Gli utenti di versioni precedenti a PHP 7.1.0 <emphasis>dovrebbero</emphasis> usare
+     un <acronym>CSPRNG</acronym>, ad esempio <filename>/dev/urandom</filename>, o
+     <function>random_bytes</function> e le funzioni di hash per generare
+     un nuovo ID di sessione. <function>session_create_id</function> dispone
+     del rilevamento delle collisioni e genera un ID di sessione in base alle
+     impostazioni INI della sessione.
+     È preferibile usare <function>session_create_id</function>.
+    </simpara>
+   </note>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.session-id-regeneration">
+   <title>Rigenerazione dell'ID di Sessione</title>
+
+   <para>
+    <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+    è una buona mitigazione, ma non è sufficiente. Per la sicurezza delle sessioni, gli sviluppatori devono usare
+    anche <function>session_regenerate_id</function>.
+   </para>
+
+   <para>
+    La rigenerazione dell'ID di sessione riduce il rischio di furto degli ID di sessione, pertanto
+    <function>session_regenerate_id</function> deve essere chiamata periodicamente.
+    Ad esempio, rigenerare l'ID di sessione ogni 15 minuti per i contenuti sensibili dal punto di vista della sicurezza.
+    Anche nel caso in cui un ID di sessione venga rubato, sia la sessione dell'utente
+    legittimo sia quella dell'attaccante scadranno.
+    In altre parole, l'accesso da parte dell'utente o dell'attaccante
+    genererà un errore di accesso a una sessione obsoleta.
+   </para>
+
+   <para>
+    Gli ID di sessione <emphasis>devono</emphasis> essere rigenerati quando i privilegi dell'utente
+    vengono elevati, ad esempio dopo l'autenticazione.
+    <function>session_regenerate_id</function> deve essere chiamata prima di
+    impostare le informazioni di autenticazione in <varname>$_SESSION</varname>.
+    (<function>session_regenerate_id</function> salva automaticamente i dati di sessione
+    correnti per salvare timestamp/ecc. nella sessione corrente.)
+    Assicurarsi che solo la nuova sessione contenga il flag di autenticazione.
+   </para>
+
+   <para>
+    Gli sviluppatori <emphasis>non devono</emphasis> fare affidamento sulla scadenza dell'ID di sessione tramite
+    <link linkend="ini.session.gc-maxlifetime">session.gc_maxlifetime</link>.
+    Gli attaccanti possono accedere periodicamente all'ID di sessione di una vittima per impedirne la
+    scadenza e continuare a sfruttarlo, inclusa una sessione autenticata.
+   </para>
+
+   <para>
+     Gli sviluppatori devono invece implementare una gestione dei dati di sessione basata su timestamp.
+   </para>
+
+   <warning>
+    <simpara>
+     Sebbene il gestore delle sessioni possa gestire i timestamp in modo trasparente,
+     questa funzionalità non è implementata. I vecchi dati di sessione devono essere conservati fino al GC.
+     Allo stesso tempo, gli sviluppatori devono assicurarsi che i dati delle sessioni obsolete
+     vengano rimossi. Tuttavia, non devono rimuovere immediatamente i dati delle sessioni attive.
+     Ossia, <code>session_regenerate_id(true);</code> e
+     <function>session_destroy</function> non devono mai essere chiamate insieme per una sessione attiva.
+     Questo può sembrare contraddittorio, ma è un requisito obbligatorio.
+    </simpara>
+   </warning>
+
+   <para>
+    <function>session_regenerate_id</function> <emphasis>non</emphasis>
+    elimina le sessioni scadute per impostazione predefinita.
+    Le sessioni autenticate obsolete potrebbero essere ancora utilizzabili.
+    Gli sviluppatori devono impedire che le sessioni scadute vengano usate da chiunque.
+    Devono vietare essi stessi l'accesso ai dati delle sessioni obsolete usando i timestamp.
+   </para>
+
+   <warning>
+    <simpara>
+     La rimozione improvvisa di una sessione attiva produce effetti collaterali indesiderati.
+     Le sessioni possono svanire quando ci sono connessioni concorrenti all'applicazione
+     web e/o la rete è instabile.
+    </simpara>
+    <simpara>
+     I potenziali accessi malevoli non sono rilevabili con la rimozione improvvisa delle sessioni attive.
+    </simpara>
+    <simpara>
+     Invece di eliminare immediatamente le sessioni scadute, gli sviluppatori devono impostare una
+     scadenza a breve termine (timestamp) in <varname>$_SESSION</varname>,
+     e vietare essi stessi l'accesso ai dati di sessione.
+    </simpara>
+    <simpara>
+     Gli sviluppatori non devono vietare l'accesso ai vecchi dati di sessione immediatamente dopo
+     <function>session_regenerate_id</function>. L'accesso deve essere vietato in un
+     momento successivo. Ad esempio, qualche secondo dopo per le reti stabili, come una rete cablata,
+     e qualche minuto dopo per le reti instabili, come quelle dei cellulari o il Wi-Fi.
+    </simpara>
+    <simpara>
+     Se un utente accede a una sessione obsoleta (sessione scaduta), l'accesso dovrebbe essere negato.
+     Si raccomanda inoltre di rimuovere lo stato di autenticazione da tutte le sessioni
+     dell'utente, poiché è probabile che si tratti di un attacco.
+    </simpara>
+   </warning>
+
+   <para>
+    L'uso corretto di <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>
+    e <function>session_regenerate_id</function> può causare un DoS personale con
+    cookie non eliminabili impostati dagli attaccanti. In questo caso, gli sviluppatori possono invitare gli utenti
+    a rimuovere i cookie e avvisarli che potrebbero essere interessati da un problema di sicurezza.
+    Gli attaccanti possono impostare cookie malevoli tramite un'applicazione web vulnerabile,
+    un plugin del browser esposto/malevolo, un dispositivo fisicamente compromesso, ecc.
+   </para>
+
+   <warning>
+    <simpara>
+     Non si deve fraintendere il rischio di DoS.
+     <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>=On
+     è obbligatorio per la sicurezza generale degli ID di sessione! Si consiglia a tutti i siti di abilitare
+     <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>.
+    </simpara>
+    <simpara>
+     Il DoS può verificarsi solo quando l'account è sotto attacco. Una vulnerabilità a iniezioni
+     JavaScript in un'applicazione ne rappresenta la causa più comune.
+    </simpara>
+   </warning>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.session-data-deletion">
+   <title>Eliminazione dei Dati di Sessione</title>
+
+   <para>
+    I dati delle sessioni obsolete devono essere inaccessibili ed eliminati.
+    L'attuale modulo delle sessioni non gestisce bene questo aspetto.
+   </para>
+
+   <para>
+    I dati delle sessioni obsolete dovrebbero essere rimossi il prima possibile.
+    Tuttavia, le sessioni attive non devono essere rimosse istantaneamente.
+    Per soddisfare questi requisiti, gli sviluppatori devono implementare essi stessi una gestione
+    dei dati di sessione basata su timestamp.
+   </para>
+
+   <para>
+    Impostare e gestire il timestamp di scadenza in $_SESSION.
+    Vietare l'accesso ai dati delle sessioni scadute.
+    Quando viene rilevato un accesso ai dati di una sessione obsoleta, si consiglia di rimuovere ogni
+    stato di autenticazione dalle sessioni dell'utente e di costringerlo ad autenticarsi nuovamente.
+    L'accesso ai dati di una sessione obsoleta può rappresentare un attacco.
+    Per ottenere questo, gli sviluppatori devono tenere traccia di tutte le sessioni attive di ogni utente.
+   </para>
+
+   <note>
+    <simpara>
+     L'accesso a una sessione obsoleta può verificarsi anche a causa di una rete instabile
+     e/o di un accesso concorrente al sito web.
+     Ad esempio, il server ha provato a impostare un nuovo ID di sessione tramite un cookie, ma il pacchetto
+     Set-Cookie potrebbe non aver raggiunto il client a causa della perdita della connessione.
+     Una connessione può emettere un nuovo ID di sessione tramite <function>session_regenerate_id</function>,
+     ma un'altra connessione concorrente potrebbe non aver ancora ricevuto il nuovo ID di sessione.
+     Pertanto, gli sviluppatori devono vietare l'accesso alla sessione obsoleta in un momento successivo.
+     Ossia, la gestione delle sessioni basata su timestamp è obbligatoria.
+    </simpara>
+   </note>
+
+   <para>
+    In sintesi, i dati di sessione non devono essere distrutti con
+    <function>session_regenerate_id</function> né con <function>session_destroy</function>,
+    ma si devono usare i timestamp per controllare l'accesso ai dati di sessione.
+    Si deve lasciare che <function>session_gc</function> rimuova i dati obsoleti dalla memorizzazione dei dati di sessione.
+   </para>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.session-locking">
+   <title>Sessioni e Lock</title>
+
+   <para>
+    Per impostazione predefinita, i dati di sessione vengono bloccati per evitare race condition.
+    Il lock è obbligatorio per mantenere coerenti i dati di sessione tra le richieste.
+   </para>
+
+   <para>
+    Tuttavia, il lock delle sessioni può essere sfruttato dagli attaccanti per eseguire attacchi DoS.
+    Per mitigare il rischio di un attacco DoS tramite il lock delle sessioni, si devono ridurre al minimo i lock.
+    Si devono usare sessioni di sola lettura quando non è necessario aggiornare i dati di sessione.
+    Si può usare l'opzione 'read_and_close' con <function>session_start</function>.
+    <code>session_start(['read_and_close'=>1]);</code>
+    La sessione va chiusa il prima possibile dopo l'aggiornamento di $_SESSION
+    usando <function>session_commit</function>.
+   </para>
+
+   <para>
+    L'attuale modulo delle sessioni <emphasis>non</emphasis>
+    rileva alcuna modifica di $_SESSION quando la sessione è inattiva.
+    È responsabilità dello sviluppatore non modificare $_SESSION quando
+    la sessione è inattiva.
+   </para>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.active-sessions">
+   <title>Sessioni Attive</title>
+
+   <para>
+    Gli sviluppatori dovrebbero tenere traccia di tutte le sessioni attive di ogni utente.
+    E notificare agli utenti quante sono le sessioni attive, da quale IP (e area),
+    da quanto tempo sono attive, ecc.
+    PHP non ne tiene traccia. Si presume che lo facciano gli sviluppatori.
+   </para>
+
+   <para>
+    Esistono vari modi per implementarlo.
+    Una possibile implementazione consiste nel configurare un database che tenga traccia
+    dei dati richiesti e memorizzi tutte le informazioni rilevanti.
+    Poiché i dati di sessione sono soggetti al GC, gli sviluppatori devono tenere conto dei dati rimossi dal GC
+    per mantenere la coerenza del database delle sessioni attive.
+   </para>
+
+   <para>
+    Una delle implementazioni più semplici è l'"ID di sessione con l'ID utente come prefisso",
+    memorizzando le informazioni richieste in $_SESSION.
+    Molti database hanno buone prestazioni nella selezione di un prefisso di stringa.
+    A questo scopo gli sviluppatori POSSONO usare <function>session_regenerate_id</function> e
+    <function>session_create_id</function>.
+   </para>
+
+   <warning>
+    <simpara>
+     Non si devono mai impiegare dati riservati come prefisso.
+     Se l'ID utente è riservato, si consideri l'uso di
+     <function>hash_hmac</function>.
+    </simpara>
+   </warning>
+
+   <warning>
+    <simpara>
+     Abilitare <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+     è obbligatorio per questa configurazione. Assicurarsi che sia abilitato.
+     In caso contrario, il database delle sessioni attive può essere compromesso.
+    </simpara>
+   </warning>
+
+   <para>
+    La gestione delle sessioni basata su timestamp è obbligatoria per rilevare gli accessi alle sessioni obsolete.
+    Quando viene rilevato un accesso a una sessione obsoleta, i flag di autenticazione dovrebbero
+    essere rimossi da tutte le sessioni attive dell'utente.
+    Questo impedisce agli attaccanti di continuare a sfruttare le sessioni rubate.
+   </para>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.session-and-autologin">
+   <title>Sessioni e Login automatico</title>
+
+   <para>
+    Gli sviluppatori non devono usare ID di sessione di lunga durata per il login automatico, poiché
+    questo aumenta il rischio di furto delle sessioni.
+    Una funzionalità di login automatico dovrebbe essere implementata dallo sviluppatore.
+   </para>
+
+   <para>
+    Come chiave di login automatico si deve usare una chiave hash sicura monouso, tramite
+    <function>setcookie</function>. Si deve usare un hash sicuro più forte di SHA-2.
+    Ad esempio, SHA-256 o superiore con dati casuali provenienti da <function>random_bytes</function>
+    o <filename>/dev/urandom</filename>.
+   </para>
+
+   <para>
+    Se l'utente non è autenticato, si deve verificare se la chiave monouso di login automatico è valida o meno.
+    Nel caso in cui sia valida, si deve autenticare l'utente e impostare una nuova chiave hash sicura monouso.
+    Una chiave di login automatico deve essere usata una sola volta, ossia non si deve mai riutilizzare una chiave di login automatico,
+    ma generarne sempre una nuova.
+   </para>
+
+   <para>
+    Una chiave di login automatico è una chiave di autenticazione di lunga durata,
+    e dovrebbe essere protetta il più possibile.
+    Per proteggerla si devono usare gli attributi path/httponly/secure/SameSite dei cookie.
+    Ossia, la chiave di login automatico non va mai trasmessa se non è necessario.
+   </para>
+
+   <para>
+    Gli sviluppatori devono implementare le funzionalità che disabilitano
+    il login automatico e che rimuovono il cookie della chiave di login automatico non più necessario.
+   </para>
+
+  </sect2>
+
+  <sect2 xml:id="features.session.security.management.csrf">
+   <title>Attacchi CSRF (Cross-Site Request Forgeries)</title>
+
+   <para>
+    Le sessioni e l'autenticazione non proteggono dagli attacchi CSRF.
+    Gli sviluppatori devono implementare essi stessi la protezione da CSRF.
+   </para>
+
+   <para>
+    <function>output_add_rewrite_var</function> può essere usata per la protezione da CSRF.
+    Per ulteriori dettagli, fare riferimento alla relativa pagina del manuale.
+   </para>
+
+   <note>
+    <simpara>
+     Le versioni di PHP precedenti alla 7.2.0 usano lo stesso buffer di output e la stessa impostazione INI di trans sid.
+     Pertanto, l'uso di <function>output_add_rewrite_var</function>
+     con versioni di PHP precedenti alla 7.2.0 è sconsigliato.
+    </simpara>
+   </note>
+
+   <para>
+    La maggior parte dei framework per applicazioni web supporta la protezione da CSRF.
+    Per ulteriori dettagli, fare riferimento al manuale del framework per applicazioni web.
+   </para>
+
+   <para>
+    A partire da PHP 7.3 è possibile impostare l'attributo SameSite per il cookie di sessione.
+    Questa è una misura aggiuntiva che può mitigare le vulnerabilità CSRF.
+   </para>
+  </sect2>
+ </sect1>
+
+ <sect1 xml:id="session.security.ini">
+  <title>Mettere in sicurezza le Impostazioni INI delle Sessioni</title>
+
+  <para>
+   Mettendo in sicurezza le impostazioni INI relative alle sessioni, gli sviluppatori possono migliorare la sicurezza delle sessioni.
+   Per alcune importanti impostazioni INI non esiste un valore raccomandato.
+   Gli sviluppatori sono responsabili del rafforzamento delle impostazioni delle sessioni.
+  </para>
+
+  <itemizedlist>
+    <listitem>
+     <para>
+      <link linkend="ini.session.cookie-lifetime">session.cookie_lifetime</link>=0
+     </para>
+     <para>
+      <literal>0</literal> ha un significato particolare.
+      Indica ai browser di non memorizzare il cookie nella memoria permanente.
+      Pertanto, quando il browser viene chiuso, il cookie dell'ID di sessione viene eliminato immediatamente.
+      Se gli sviluppatori impostano un valore diverso da 0, altri utenti potrebbero essere in grado di usare l'ID di sessione.
+      La maggior parte delle applicazioni dovrebbe usare "<literal>0</literal>" per questa impostazione.
+     </para>
+     <para>
+      Se è richiesta una funzionalità di login automatico,
+      gli sviluppatori devono implementarne una propria e sicura.
+      A questo scopo non si devono usare ID di sessione di lunga durata.
+      Ulteriori informazioni sono disponibili sopra, nella sezione pertinente.
+     </para>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.use-cookies">session.use_cookies</link>=On
+     </para>
+     <para>
+      <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>=On
+     </para>
+     <para>
+      Sebbene i cookie HTTP soffrano di alcuni problemi,
+      i cookie restano il modo preferito per gestire gli ID di sessione.
+      Quando è possibile, si devono usare solo i cookie per la gestione degli ID di sessione.
+      La maggior parte delle applicazioni dovrebbe usare un cookie per l'ID di sessione.
+     </para>
+     <para>
+      Se <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>=Off,
+      il modulo delle sessioni userà i valori dell'ID di sessione impostati tramite
+      GET o POST, a condizione che il cookie dell'ID di sessione non sia inizializzato.
+     </para>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>=On
+     </para>
+     <simpara>
+      Abilitare
+      <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+      è obbligatorio per avere sessioni sicure. È abilitato per impostazione predefinita a partire da PHP 8.6.0.
+     </simpara>
+     <para>
+      Questo impedisce al modulo delle sessioni di usare un ID di sessione non inizializzato.
+      In altre parole, il modulo delle sessioni accetta solo ID di sessione validi
+      generati dal modulo delle sessioni.
+      Rifiuta qualsiasi ID di sessione fornito dagli utenti.
+     </para>
+     <para>
+      A causa della specifica dei cookie, gli attaccanti sono in grado di inserire
+      cookie dell'ID di sessione non rimovibili impostando localmente un database dei cookie
+      o tramite iniezioni JavaScript.
+      <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+      può impedire che venga usato un ID di sessione inizializzato da un attaccante.
+     </para>
+     <note>
+      <para>
+       Gli attaccanti possono inizializzare un ID di sessione con il proprio dispositivo e possono impostare
+       l'ID di sessione della vittima. Per abusarne, devono mantenere attivo l'ID di sessione.
+       In questo scenario, gli attaccanti necessitano di passaggi aggiuntivi per eseguire un attacco.
+       Pertanto,
+       <link linkend="ini.session.use-strict-mode">session.use_strict_mode</link>
+       funziona come mitigazione.
+      </para>
+     </note>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.cookie-httponly">session.cookie_httponly</link>=On
+     </para>
+     <para>
+      Nega a JavaScript l'accesso al cookie di sessione.
+      Questa impostazione impedisce il furto dei cookie tramite un'iniezione JavaScript.
+     </para>
+     <para>
+      È possibile usare un ID di sessione come token CSRF, ma questo è sconsigliato.
+      Ad esempio, i sorgenti HTML possono essere salvati e inviati ad altri utenti.
+      Per una maggiore sicurezza, gli sviluppatori non dovrebbero scrivere gli ID di sessione nelle pagine web.
+      Quasi tutte le applicazioni devono usare l'attributo httponly per il cookie dell'ID di sessione.
+     </para>
+     <note>
+      <para>
+       Il token CSRF dovrebbe essere rinnovato periodicamente, proprio come l'ID di sessione.
+      </para>
+     </note>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.cookie-secure">session.cookie_secure</link>=On
+     </para>
+     <para>
+      Consente l'accesso al cookie dell'ID di sessione solo quando il protocollo è HTTPS.
+      Se un sito web è accessibile solo tramite HTTPS, dovrebbe abilitare questa impostazione.
+     </para>
+     <para>
+      Si dovrebbe prendere in considerazione HSTS per i siti web accessibili solo tramite HTTPS.
+     </para>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.cookie-samesite">session.cookie_samesite</link>="Lax" o
+      <link linkend="ini.session.cookie-samesite">session.cookie_samesite</link>="Strict"
+     </para>
+     <para>
+      A partire da PHP 7.3 è possibile impostare l'attributo <literal>"SameSite"</literal> per il cookie dell'ID di sessione.
+      Questo attributo è un modo per mitigare gli attacchi CSRF (Cross Site Request Forgery).
+     </para>
+     <para>
+      La differenza tra Lax e Strict è l'accessibilità del cookie nelle
+      richieste provenienti da un altro dominio registrabile che impiegano il metodo HTTP GET.
+      I cookie che usano Lax saranno accessibili in una richiesta GET proveniente da
+      un altro dominio registrabile, mentre quelli che usano Strict non lo saranno.
+     </para>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.gc-maxlifetime">session.gc_maxlifetime</link>=[scegliere il valore più piccolo possibile]
+     </para>
+     <para>
+      <link linkend="ini.session.gc-maxlifetime">session.gc_maxlifetime</link>
+      è un'impostazione per eliminare gli ID di sessione obsoleti.
+      <emphasis>Non</emphasis> è raccomandato fare affidamento su questa impostazione.
+      Gli sviluppatori dovrebbero gestire essi stessi la durata delle sessioni con un timestamp.
+     </para>
+     <para>
+      Il GC (garbage collection) delle sessioni si esegue al meglio usando <function>session_gc</function>.
+      La funzione <function>session_gc</function> dovrebbe essere eseguita da un gestore
+      di attività. Ad esempio, cron sui sistemi di tipo UNIX.
+     </para>
+     <para>
+      Per impostazione predefinita, il GC viene eseguito in base a una probabilità.
+      Questa impostazione <emphasis>non</emphasis> garantisce che una sessione
+      scaduta venga eliminata.
+      Sebbene gli sviluppatori non possano fare affidamento su questa impostazione,
+      si raccomanda di impostarla al valore più piccolo possibile.
+      Si devono regolare <link
+      linkend="ini.session.gc-probability">session.gc_probability</link>
+      e <link
+      linkend="ini.session.gc-divisor">session.gc_divisor</link> in modo
+      che le sessioni obsolete vengano eliminate con una frequenza appropriata.
+      Se è richiesta una funzionalità di login automatico, gli sviluppatori devono implementarne
+      una propria e sicura; per ulteriori informazioni, vedere sopra.
+      Per questa funzionalità non si devono mai usare ID di sessione di lunga durata.
+     </para>
+     <note>
+      <para>
+       Alcuni moduli dei gestori di salvataggio delle sessioni non usano questa impostazione per la scadenza
+       basata sulla probabilità. Ad esempio memcached, memcache.
+       Per i dettagli, fare riferimento alla documentazione del gestore di salvataggio delle sessioni.
+      </para>
+     </note>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.use-trans-sid">session.use_trans_sid</link>=Off
+     </para>
+     <simpara>
+      Disabilitare la gestione trasparente degli ID di sessione migliora la sicurezza generale
+      degli ID di sessione, eliminando la possibilità di iniezione e/o divulgazione di un ID di sessione.
+     </simpara>
+     <warning>
+      <simpara>
+       Abilitare <literal>session.use_trans_sid</literal> è deprecato
+       a partire da PHP 8.4.0.
+      </simpara>
+     </warning>
+     <note>
+      <para>
+       L'ID di sessione può essere divulgato da URL salvati nei segnalibri, URL inviati tramite email, sorgenti HTML salvati, ecc.
+      </para>
+     </note>
+    </listitem>
+
+    <listitem>
+     <simpara>
+      <link linkend="ini.session.trans-sid-tags">session.trans_sid_tags</link>="a=href,area=href,frame=src,form="
+     </simpara>
+     <simpara>
+      I tag HTML non necessari non dovrebbero essere riscritti.
+      Il valore predefinito è sufficiente per la maggior parte degli usi.
+      Le versioni più vecchie di PHP usano invece
+      <link linkend="ini.url-rewriter.tags">url_rewriter.tags</link>.
+     </simpara>
+     <warning>
+      <simpara>
+       Cambiare <literal>session.trans_sid_tags</literal> rispetto al suo valore
+       predefinito è deprecato a partire da PHP 8.4.0.
+      </simpara>
+     </warning>
+    </listitem>
+
+    <listitem>
+     <simpara>
+      <link linkend="ini.session.trans-sid-hosts">session.trans_sid_hosts</link>=""
+     </simpara>
+     <simpara>
+      Questa impostazione elenca gli host per i quali l'ID di sessione può essere aggiunto
+      agli URL. Non si devono mai aggiungere host non attendibili.
+      Quando è vuota, il modulo delle sessioni consente solo
+      <literal>$_SERVER['HTTP_HOST']</literal>.
+     </simpara>
+     <warning>
+      <simpara>
+       Impostare <literal>session.trans_sid_hosts</literal> a un valore
+       non vuoto è deprecato a partire da PHP 8.4.0.
+      </simpara>
+     </warning>
+    </listitem>
+
+    <listitem>
+     <simpara>
+      <link linkend="ini.session.referer-check">session.referer_check</link>=""
+     </simpara>
+     <simpara>
+      Quando <link
+      linkend="ini.session.use-trans-sid">session.use_trans_sid</link>
+      è abilitato, un valore non vuoto riduce il rischio di iniezione
+      dell'ID di sessione: l'ID di sessione inviato dal client viene scartato a meno che
+      l'header <literal>Referer</literal> non contenga tale valore.
+      Si noti che con HTTPS i browser non inviano
+      l'header <literal>Referer</literal>, e che i browser possono ometterlo in base alla
+      configurazione.
+      Pertanto, questa impostazione non è una misura di sicurezza affidabile.
+     </simpara>
+     <warning>
+      <simpara>
+       Impostare <literal>session.referer_check</literal> a un valore
+       non vuoto è deprecato a partire da PHP 8.4.0.
+      </simpara>
+     </warning>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.cache-limiter">session.cache_limiter</link>=nocache
+     </para>
+     <para>
+      Assicurarsi che i contenuti HTTP non vengano messi in cache per le sessioni autenticate.
+      La cache va consentita solo quando il contenuto non è privato.
+      In caso contrario, i contenuti potrebbero essere esposti.
+      Si può impiegare <literal>"private"</literal> se il contenuto HTTP non
+      include dati sensibili dal punto di vista della sicurezza.
+      Si noti che <literal>"private"</literal> può trasmettere dati privati
+      messi in cache da client condivisi.
+      <literal>"public"</literal> deve essere usato solo quando il contenuto HTTP non
+      contiene alcun dato privato.
+     </para>
+    </listitem>
+
+    <listitem>
+     <para>
+      <link linkend="ini.session.save-path">session.save_path</link>=[directory non leggibile da tutti]
+     </para>
+     <para>
+      Se questa impostazione corrisponde a una directory leggibile da tutti, come
+      <filename>/tmp</filename> (il valore predefinito), altri utenti del
+      server potrebbero riuscire a dirottare le sessioni ottenendo l'elenco dei
+      file in tale directory.
+     </para>
+    </listitem>
+
+  </itemizedlist>
+ </sect1>
+
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

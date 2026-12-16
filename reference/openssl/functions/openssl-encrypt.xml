@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: cdf635c95db8d2e32149c77d89e1241b561ae84e Maintainer: pastore Status: ready -->
+<refentry xml:id="function.openssl-encrypt" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>openssl_encrypt</refname>
+  <refpurpose>Crittografa i dati</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>string</type><type>false</type></type><methodname>openssl_encrypt</methodname>
+   <methodparam><modifier role="attribute">#[\SensitiveParameter]</modifier><type>string</type><parameter>data</parameter></methodparam>
+   <methodparam><type>string</type><parameter>cipher_algo</parameter></methodparam>
+   <methodparam><modifier role="attribute">#[\SensitiveParameter]</modifier><type>string</type><parameter>passphrase</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>options</parameter><initializer>0</initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>iv</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter role="reference">tag</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>aad</parameter><initializer>""</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>tag_length</parameter><initializer>16</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Crittografa i dati forniti con il metodo e la passphrase specificati, restituisce una stringa
+   grezza o codificata in base64
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>data</parameter></term>
+     <listitem>
+      <para>
+       I dati del messaggio in chiaro da crittografare.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>cipher_algo</parameter></term>
+     <listitem>
+      <para>
+       Il metodo di cifratura. Per un elenco dei metodi di cifratura disponibili, usare <function>openssl_get_cipher_methods</function>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>passphrase</parameter></term>
+     <listitem>
+      <para>
+       La passphrase. Se la passphrase è più corta del previsto, viene riempita silenziosamente con
+       caratteri <literal>NUL</literal>; se la passphrase è più lunga del previsto, viene
+       troncata silenziosamente.
+      </para>
+      <caution>
+       <simpara>
+        Per <parameter>passphrase</parameter> non viene usata alcuna funzione di derivazione della chiave, come il nome
+        potrebbe suggerire. L'unica operazione usata è il riempimento con caratteri <literal>NUL</literal>
+        o il troncamento se la lunghezza è diversa da quella prevista.
+       </simpara>
+      </caution>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+      <term><parameter>options</parameter></term>
+      <listitem>
+        <simpara>
+          <parameter>options</parameter> è una disgiunzione bit a bit dei flag
+          <constant>OPENSSL_RAW_DATA</constant>,
+          <constant>OPENSSL_ZERO_PADDING</constant>,
+          e <constant>OPENSSL_DONT_ZERO_PAD_KEY</constant>.
+         </simpara>
+         <simpara>
+          Quando <constant>OPENSSL_RAW_DATA</constant> è impostata,
+          l'output crittografato viene restituito come dati binari grezzi. Quando
+          non è impostata, il valore restituito è codificato in base64.
+        </simpara>
+      </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>iv</parameter></term>
+     <listitem>
+      <para>
+       Un Vettore di Inizializzazione non &null;. Se l'IV è più corto del previsto, viene riempito con
+       caratteri <literal>NUL</literal> e viene emesso un avviso; se la passphrase è più lunga
+       del previsto, viene troncata e viene emesso un avviso.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>tag</parameter></term>
+     <listitem>
+      <para>
+       Il tag di autenticazione passato per riferimento quando si usa la modalità di cifratura AEAD (GCM o CCM).
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>aad</parameter></term>
+     <listitem>
+      <para>
+       Dati autenticati aggiuntivi.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>tag_length</parameter></term>
+     <listitem>
+      <para>
+       La lunghezza del <parameter>tag</parameter> di autenticazione. Il suo valore può essere compreso tra 4 e 16 per la modalità GCM.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce la stringa crittografata in caso di successo&return.falseforfailure;.
+  </para>
+  <note>
+   &note.openssl.legacy-provider;
+   <simpara>
+    La funzione restituisce quindi &false; e il motivo può essere letto con
+    <function>openssl_error_string</function>.
+   </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   Emette un errore di livello <constant>E_WARNING</constant> se viene passato un algoritmo
+   di cifratura sconosciuto tramite il parametro <parameter>cipher_algo</parameter>.
+  </para>
+  <para>
+   Emette un errore di livello <constant>E_WARNING</constant> se viene passato un valore vuoto
+   tramite il parametro <parameter>iv</parameter>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>7.1.0</entry>
+      <entry>Sono stati aggiunti i parametri <parameter>tag</parameter>, <parameter>aad</parameter> e <parameter>tag_length</parameter>.</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di crittografia autenticata AES in modalità GCM per PHP 7.1+</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+//$key dovrebbe essere stata generata in precedenza in modo crittograficamente sicuro, ad esempio con openssl_random_pseudo_bytes
+$plaintext = "messaggio da crittografare";
+$cipher = "aes-128-gcm";
+if (in_array($cipher, openssl_get_cipher_methods()))
+{
+    $ivlen = openssl_cipher_iv_length($cipher);
+    $iv = openssl_random_pseudo_bytes($ivlen);
+    $ciphertext = openssl_encrypt($plaintext, $cipher, $key, $options=0, $iv, $tag);
+    //memorizza $cipher, $iv e $tag per la successiva decrittografia
+    $original_plaintext = openssl_decrypt($ciphertext, $cipher, $key, $options=0, $iv, $tag);
+    echo $original_plaintext."\n";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+   <example>
+    <title>Esempio di crittografia autenticata AES prima di PHP 7.1</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+//$key generata in precedenza in modo sicuro, cioè: openssl_random_pseudo_bytes
+$plaintext = "messaggio da crittografare";
+$ivlen = openssl_cipher_iv_length($cipher="AES-128-CBC");
+$iv = openssl_random_pseudo_bytes($ivlen);
+$ciphertext_raw = openssl_encrypt($plaintext, $cipher, $key, $options=OPENSSL_RAW_DATA, $iv);
+$hmac = hash_hmac('sha256', $iv.$ciphertext_raw, $key, $as_binary=true);
+$ciphertext = base64_encode( $iv.$hmac.$ciphertext_raw );
+
+//decrittografa in seguito....
+$c = base64_decode($ciphertext);
+$ivlen = openssl_cipher_iv_length($cipher="AES-128-CBC");
+$iv = substr($c, 0, $ivlen);
+$hmac = substr($c, $ivlen, $sha2len=32);
+$ciphertext_raw = substr($c, $ivlen+$sha2len);
+$original_plaintext = openssl_decrypt($ciphertext_raw, $cipher, $key, $options=OPENSSL_RAW_DATA, $iv);
+$calcmac = hash_hmac('sha256', $iv.$ciphertext_raw, $key, $as_binary=true);
+if (hash_equals($hmac, $calcmac))// confronto sicuro contro gli attacchi temporali
+{
+    echo $original_plaintext."\n";
+}
+?>
+]]>
+    </programlisting>
+   </example>
+
+  </para>
+ </refsect1>
+
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>openssl_decrypt</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

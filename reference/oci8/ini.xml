@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 6047c10c1f9c7f5f2cc76603807b14b3ac3637b0 Maintainer: pastore Status: ready -->
+   <section xml:id="oci8.configuration" xmlns="http://docbook.org/ns/docbook">
+    &reftitle.runtime;
+    &extension.runtime;
+    <para>
+     <table>
+      <title>Opzioni di configurazione di OCI8</title>
+      <tgroup cols="4">
+       <thead>
+        <row>
+         <entry>&Name;</entry>
+         <entry>&Default;</entry>
+         <entry>&Changeable;</entry>
+         <entry>&Changelog;</entry>
+        </row>
+       </thead>
+       <tbody xml:id="oci8.configuration.list">
+        <row>
+         <entry><link linkend="ini.oci8.connection-class">oci8.connection_class</link></entry>
+         <entry>""</entry>
+         <entry><constant>INI_ALL</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.default-prefetch">oci8.default_prefetch</link></entry>
+         <entry>"100"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.events">oci8.events</link></entry>
+         <entry>Off</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.max-persistent">oci8.max_persistent</link></entry>
+         <entry>"-1"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.old-oci-close-semantics">oci8.old_oci_close_semantics</link></entry>
+         <entry>Off</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry>Deprecata a partire da PHP 8.1.0.</entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.persistent-timeout">oci8.persistent_timeout</link></entry>
+         <entry>"-1"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.ping-interval">oci8.ping_interval</link></entry>
+         <entry>"60"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.prefetch-lob-size">oci8.prefetch_lob_size</link></entry>
+         <entry>"0"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry>Disponibile a partire da PECL OCI8 3.2.</entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.privileged-connect">oci8.privileged_connect</link></entry>
+         <entry>Off</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+        <row>
+         <entry><link linkend="ini.oci8.statement-cache-size">oci8.statement_cache_size</link></entry>
+         <entry>"20"</entry>
+         <entry><constant>INI_SYSTEM</constant></entry>
+         <entry></entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </table>
+    </para>
+
+    &ini.descriptions.title;
+
+    <para>
+     <variablelist>
+      <varlistentry xml:id="ini.oci8.connection-class">
+       <term>
+        <parameter>oci8.connection_class</parameter>
+        <type>string</type>
+       </term>
+       <listitem>
+        <para>
+         Questo testo definito dall'utente dovrebbe essere sempre impostato quando si usa l'Oracle Database
+         Resident Connection Pooling (DRCP). Consente il sottopartizionamento del
+         pool di connessioni DRCP, permettendo alle connessioni persistenti OCI8 di
+         un'applicazione di riutilizzare le sessioni del database di uno script PHP precedente,
+         offrendo una migliore scalabilità.  Quando un'applicazione usa un processo del database in pool
+         usato in precedenza con una classe di connessione diversa, le impostazioni
+         di sessione, come il formato di data predefinito di Oracle, vengono reimpostate.  Ciò
+         impedisce la condivisione accidentale di informazioni tra applicazioni
+         diverse.
+        </para>
+        <para>
+         Il valore può essere impostato in fase di esecuzione
+         con <function>ini_set</function> prima della connessione.
+        </para>
+        <para>
+         Per usare DRCP, OCI8 deve essere linkato con le librerie Oracle 11<emphasis>g</emphasis>
+         (o successive) e il database deve essere Oracle
+         11<emphasis>g</emphasis> (o successivo).  Il pool di connessioni DRCP deve essere
+         abilitato nel database, <literal>oci8.connection_class</literal>
+         dovrebbe essere impostato alla stessa stringa per tutti i server web che eseguono la stessa
+         applicazione, e la stringa di connessione OCI8 deve specificare di usare un
+         server in pool.  L'applicazione dovrebbe usare connessioni persistenti.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.default-prefetch">
+       <term>
+        <parameter>oci8.default_prefetch</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+         Questa opzione imposta il numero predefinito di righe aggiuntive che verranno
+         recuperate e memorizzate nella cache automaticamente ogni volta che viene effettuata una richiesta
+         di dati a basso livello al database.  L'impostazione di un valore
+         di <literal>0</literal> disattiva il prefetch.
+        </para>
+        <para>
+         Il valore di prefetch non altera il numero di righe che
+         funzioni come <function>oci_fetch_array</function> restituiscono
+         all'utente; il prefetch e il caching delle righe sono gestiti
+         internamente in OCI8.
+        </para>
+        <para>
+         Il valore può essere impostato per ogni statement
+         con <function>oci_set_prefetch</function> prima dell'esecuzione
+         dello statement.
+        </para>
+        <para>
+          Quando si usa Oracle Database 12<emphasis>c</emphasis> (o successivo), il valore
+          di prefetch impostato da PHP può essere sovrascritto dal file di configurazione
+          client <literal>oraaccess.xml</literal> di Oracle.  Fare riferimento
+          alla documentazione Oracle per maggiori dettagli.
+        </para>
+        <note>
+         <simpara>
+          Un prefetch maggiore può comportare prestazioni migliori, al
+          costo di un certo aumento dell'utilizzo della memoria. Per le query che restituiscono
+          grandi quantità di dati, il vantaggio in termini di prestazioni può essere
+          significativo.
+         </simpara>
+        </note>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.events">
+       <term>
+        <parameter>oci8.events</parameter>
+        <type>bool</type>
+       </term>
+       <listitem>
+        <para>
+         L'uso di <literal>On</literal> consente a PHP di ricevere notifiche degli eventi
+         Fast Application Notification (FAN) del database.
+        </para>
+        <para>
+         Senza FAN, quando un'istanza del database o un nodo macchina subisce un guasto
+         imprevisto, le applicazioni PHP potrebbero restare bloccate in attesa di una
+         risposta del database fino alla scadenza di un timeout TCP.  Con gli eventi
+         FAN, le applicazioni PHP ricevono rapidamente una notifica dei guasti
+         che interessano le connessioni al database stabilite.  L'estensione
+         OCI8 ripulirà le connessioni inutilizzabili nella
+         cache delle connessioni persistenti.
+        </para>
+        <para>
+         Quando si usa <literal>On</literal>, anche il database deve essere
+         configurato per pubblicare gli eventi FAN.
+        </para>
+        <para>
+         Il supporto FAN è disponibile quando OCI8 è linkato con le librerie Oracle
+         10<emphasis>g</emphasis>R2 (o successive) e connesso a Oracle Database
+         10<emphasis>g</emphasis>R2 (o successivo).
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.max-persistent">
+       <term>
+        <parameter>oci8.max_persistent</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+         Il numero massimo di connessioni OCI8 persistenti per processo
+         PHP.  L'impostazione di questa opzione a -1 significa che non c'è alcun
+         limite.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.old-oci-close-semantics">
+       <term>
+        <parameter>oci8.old_oci_close_semantics</parameter>
+        <type>bool</type>
+       </term>
+       <listitem>
+        <para>
+         Questa opzione controlla il comportamento di <function>oci_close</function>.
+         Abilitarla significa che <function>oci_close</function> non farà
+         nulla; la connessione non verrà
+         chiusa fino alla fine dello script. Questo serve solo per la
+         retrocompatibilità. Se risulta necessario abilitare questa
+         impostazione, si è <emphasis>fortemente incoraggiati</emphasis> a
+         modificare le chiamate a <function>oci_close</function> nella propria
+         applicazione invece di abilitare questa opzione.
+        </para>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.persistent-timeout">
+       <term>
+        <parameter>oci8.persistent_timeout</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+         Il numero massimo di secondi per cui un processo PHP può
+         mantenere aperta una connessione persistente inattiva.  L'impostazione di questa
+         opzione a -1 significa che le connessioni persistenti inattive verranno
+         mantenute fino al termine del processo PHP o fino a quando la connessione
+         non viene chiusa esplicitamente con <function>oci_close</function>.
+        </para>
+        <note>
+         <simpara>
+          In PHP, la scadenza delle risorse inattive non è basata su allarmi. Si
+          verifica quando PHP termina l'elaborazione di uno script e controlla il
+          timestamp di ultimo utilizzo delle risorse.  Vi è quindi il paradosso
+          per cui le connessioni inattive possono essere chiuse solo quando c'è qualche
+          attività (sebbene non necessariamente correlata a OCI8) nel processo
+          PHP.  Se c'è più di un processo PHP, allora ciascuno
+          deve essere attivato individualmente per far scattare la scadenza
+          delle sue risorse inattive.  L'introduzione del Database Resident
+          Connection Pooling (DRCP) in Oracle 11<emphasis>g</emphasis> risolve i problemi
+          di memoria e di risorse
+          che <literal>oci8.max_persistent</literal>
+          e <literal>oci8.persistent_timeout</literal> in precedenza
+          tentavano di superare.
+         </simpara>
+        </note>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.ping-interval">
+       <term>
+        <parameter>oci8.ping_interval</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+          Il numero di secondi che devono trascorrere prima di inviare un ping
+          durante <function>oci_pconnect</function>. Un ping assicura
+          che la connessione al database sia valida. Quando è impostata a 0,
+          il ping delle connessioni persistenti verrà eseguito ogni
+          volta che viene chiamata <function>oci_pconnect</function>. Per disabilitare
+          completamente i ping, impostare questa opzione a -1.
+        </para>
+        <note>
+         <simpara>
+          La disabilitazione dei ping consente a <function>oci_pconnect</function> di
+          operare con la massima efficienza, ma PHP potrebbe non essere in grado
+          di rilevare le connessioni inutilizzabili, come quelle causate da un'interruzione
+          della rete, o se il database Oracle è andato offline da quando PHP
+          si è connesso, fino a quando la connessione non viene usata più avanti nello
+          script. Consultare la
+          documentazione di <function>oci_pconnect</function> per maggiori informazioni.
+         </simpara>
+        </note>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.prefetch-lob-size">
+       <term>
+        <parameter>oci8.prefetch_lob_size</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+          Questo è un parametro di ottimizzazione che influisce sul buffering interno dei dati LOB.
+          Aumentare questo valore può migliorare le prestazioni del recupero di LOB
+          più piccoli riducendo i round-trip tra PHP e il database. L'utilizzo
+          della memoria cambierà.
+        </para>
+        <para>
+          Il valore influisce sui LOB restituiti come istanze di OCILob e anche su quelli
+          restituiti usando <constant>OCI_RETURN_LOBS</constant>.
+        </para>
+        <para>
+         Il valore può essere impostato per ogni statement
+         con <function>oci_set_prefetch_lob</function> prima dell'esecuzione
+         dello statement.
+        </para>
+        <note>
+          <simpara>
+            Usare con Oracle Database 12.2 o successivo.
+          </simpara>
+        </note>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.privileged-connect">
+       <term>
+        <parameter>oci8.privileged_connect</parameter>
+        <type>bool</type>
+       </term>
+       <listitem>
+        <para>
+         Questa opzione consente alle connessioni di usare le credenziali esterne
+         privilegiate
+         <constant>OCI_SYSOPER</constant> o <constant>OCI_SYSDBA</constant>.
+        </para>
+        <note>
+         <simpara>
+          Impostarla a <literal>On</literal> può consentire agli script sui server
+          web in esecuzione con gli appropriati privilegi utente del sistema operativo di
+          connettersi come utenti del database privilegiati senza richiedere una
+          password del database.  Questo può essere un rischio per la sicurezza.
+         </simpara>
+        </note>
+       </listitem>
+      </varlistentry>
+      <varlistentry xml:id="ini.oci8.statement-cache-size">
+       <term>
+        <parameter>oci8.statement_cache_size</parameter>
+        <type>int</type>
+       </term>
+       <listitem>
+        <para>
+         Questa opzione abilita il caching degli statement e specifica quanti
+         statement memorizzare nella cache. Per disabilitare il caching degli statement basta impostare
+         questa opzione a 0.
+        </para>
+        <para>
+         Il caching degli statement elimina la necessità di trasmettere il testo
+         dello statement al database ed elimina la necessità di ritrasmettere a PHP
+         i metadati relativi allo statement.  Ciò può
+         migliorare significativamente le prestazioni complessive del sistema nelle
+         applicazioni che riutilizzano gli statement durante il ciclo di vita di una
+         connessione.  Alcuni &quot;cursori&quot; del database aggiuntivi potrebbero essere
+         mantenuti aperti in base al presupposto che gli statement verranno
+         riutilizzati.
+        </para>
+        <para>
+         Impostare questo valore alla dimensione dell'insieme di statement
+         usati dalla propria applicazione. L'impostazione di un valore troppo piccolo può causare
+         la rimozione degli statement dalla cache prima che vengano
+         riutilizzati.
+        </para>
+        <para>
+         Questa opzione è particolarmente utile con le connessioni persistenti.
+        </para>
+        <para>
+         Quando si usa Oracle Database 12<emphasis>c</emphasis> (o successivo), questo
+         valore può essere sovrascritto e ottimizzato automaticamente dal file
+         client <literal>oraaccess.xml</literal> di Oracle.  Fare riferimento
+         alla documentazione Oracle per maggiori dettagli.
+        </para>
+       </listitem>
+      </varlistentry>
+     </variablelist>
+    </para>
+   </section>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+
+

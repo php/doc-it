@@ -1,0 +1,694 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.oci-fetch-array" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>oci_fetch_array</refname>
+  <refpurpose>Restituisce la riga successiva di una query come array associativo o numerico
+  </refpurpose>
+ </refnamediv>
+ 
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type class="union"><type>array</type><type>false</type></type><methodname>oci_fetch_array</methodname>
+   <methodparam><type>resource</type><parameter>statement</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>mode</parameter><initializer>OCI_BOTH | OCI_RETURN_NULLS</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce un array contenente la riga successiva del result set di una query.
+   Ogni elemento dell'array corrisponde a una colonna della riga.  Questa funzione
+   viene in genere chiamata in un ciclo finché non restituisce &false;, a indicare
+   che non esistono altre righe.
+  </para>
+  <para>
+   Se <parameter>statement</parameter> corrisponde a un blocco PL/SQL
+   che restituisce Implicit Result Set di Oracle Database, le righe di
+   tutti i set vengono recuperate consecutivamente. Se
+   <parameter>statement</parameter> viene restituito
+   da <function>oci_get_implicit_resultset</function>, viene restituito solo il
+   sottoinsieme di righe di una query figlia.
+  </para>
+  &oci.datatypes;
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>statement</parameter></term>
+     <listitem>
+       &oci.arg.statement.id;
+       <para>
+        Può essere anche un identificativo di statement restituito da <function>oci_get_implicit_resultset</function>.
+       </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>mode</parameter></term>
+     <listitem>
+      <para>
+       Un secondo parametro facoltativo può essere qualsiasi combinazione delle seguenti
+       costanti:
+       <table>
+        <title>Modalità di <function>oci_fetch_array</function></title>
+        <tgroup cols="2">
+         <thead>
+          <row>
+           <entry>Costante</entry>
+           <entry>Descrizione</entry>
+          </row>
+         </thead>
+         <tbody>
+          <row>
+           <entry><constant>OCI_BOTH</constant></entry>
+           <entry>Restituisce un array con indici sia associativi che
+            numerici. È equivalente
+            a <constant>OCI_ASSOC</constant>
+            + <constant>OCI_NUM</constant> ed è il comportamento
+            predefinito.</entry>
+          </row>
+          <row>
+           <entry><constant>OCI_ASSOC</constant></entry>
+           <entry>Restituisce un array associativo.</entry>
+          </row>
+          <row>
+           <entry><constant>OCI_NUM</constant></entry>
+           <entry>Restituisce un array numerico.</entry>
+          </row>
+          <row>
+           <entry><constant>OCI_RETURN_NULLS</constant></entry>
+           <entry>Crea elementi per i campi &null;.  I valori degli
+             elementi saranno &null; di PHP.
+           </entry>
+          </row>
+          <row>
+           <entry><constant>OCI_RETURN_LOBS</constant></entry>
+           <entry>Restituisce il contenuto dei LOB invece dei descrittori
+             LOB.</entry>
+          </row>
+         </tbody>
+        </tgroup>
+       </table>
+      </para>
+      <para>
+       Il <parameter>mode</parameter> predefinito è <constant>OCI_BOTH</constant>.
+      </para>
+      <para>
+       Usare l'operatore di addizione &quot;+&quot; per specificare più di
+       una modalità alla volta.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un array con indici associativi e/o numerici. Se non ci
+   sono altre righe nello <parameter>statement</parameter>,
+   viene restituito &false;.
+  </para>
+  <para>
+    Per impostazione predefinita, le colonne <literal>LOB</literal> vengono restituite come descrittori LOB.
+  </para>
+  <para>
+   Le colonne <literal>DATE</literal> vengono restituite come stringhe formattate
+   secondo il formato di data corrente.  Il formato predefinito può essere modificato con
+   variabili d'ambiente Oracle come <literal>NLS_LANG</literal> o
+   tramite un comando <literal>ALTER SESSION SET
+   NLS_DATE_FORMAT</literal> eseguito in precedenza.
+  </para>
+  <para>
+   I nomi di colonna predefiniti di Oracle, che non distinguono tra maiuscole e minuscole, avranno
+   indici associativi in maiuscolo nell'array risultante.  I nomi di colonna che distinguono tra maiuscole e minuscole
+   avranno indici dell'array che usano l'esatta combinazione di maiuscole e minuscole della colonna.
+   Usare <function>var_dump</function> sull'array risultante per verificare la
+   combinazione di maiuscole e minuscole appropriata da usare per ogni query.
+  </para>
+  <para>
+   Il nome della tabella non è incluso nell'indice dell'array.  Se la query
+   contiene due colonne diverse con lo stesso nome,
+   usare <constant>OCI_NUM</constant> o aggiungere un alias di colonna alla query
+   per garantire l'unicità del nome, vedere l'esempio #7. Altrimenti verrà restituita
+   una sola colonna tramite PHP.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <constant>OCI_BOTH</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT department_id, department_name FROM departments');
+oci_execute($stid);
+
+while (($row = oci_fetch_array($stid, OCI_BOTH)) != false) {
+    // Usa i nomi di colonna in maiuscolo per gli indici dell'array associativo
+    echo $row[0] . " e " . $row['DEPARTMENT_ID']   . " sono uguali<br>\n";
+    echo $row[1] . " e " . $row['DEPARTMENT_NAME'] . " sono uguali<br>\n";
+}
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <constant>OCI_NUM</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima dell'esecuzione, creare la tabella:
+      CREATE TABLE mytab (id NUMBER, description CLOB);
+      INSERT INTO mytab (id, description) values (1, 'Una stringa molto lunga');
+      COMMIT;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT id, description FROM mytab');
+oci_execute($stid);
+
+while (($row = oci_fetch_array($stid, OCI_NUM)) != false) {
+    echo $row[0] . "<br>\n";
+    echo $row[1]->read(11) . "<br>\n"; // questo visualizzerà i primi 11 byte di DESCRIPTION
+}
+
+// L'output è:
+//    1
+//    Una stringa
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <constant>OCI_ASSOC</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima dell'esecuzione, creare la tabella:
+      CREATE TABLE mytab (id NUMBER, description CLOB);
+      INSERT INTO mytab (id, description) values (1, 'Una stringa molto lunga');
+      COMMIT;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT id, description FROM mytab');
+oci_execute($stid);
+
+while (($row = oci_fetch_array($stid, OCI_ASSOC)) != false) {
+    echo $row['ID'] . "<br>\n";
+    echo $row['DESCRIPTION']->read(11) . "<br>\n"; // questo visualizzerà i primi 11 byte di DESCRIPTION
+}
+
+// L'output è:
+//    1
+//    Una stringa
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <constant>OCI_RETURN_NULLS</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT 1, null FROM dual');
+oci_execute($stid);
+while (($row = oci_fetch_array ($stid, OCI_ASSOC)) != false) { // Ignora i NULL
+    var_dump($row);
+}
+
+/*
+Il codice sopra visualizza:
+  array(1) {
+    [1]=>
+    string(1) "1"
+  }
+*/
+
+$stid = oci_parse($conn, 'SELECT 1, null FROM dual');
+oci_execute($stid);
+while (($row = oci_fetch_array ($stid, OCI_ASSOC+OCI_RETURN_NULLS)) != false) { // Recupera i NULL
+    var_dump($row);
+}
+
+/*
+Il codice sopra visualizza:
+  array(2) {
+    [1]=>
+    string(1) "1"
+    ["NULL"]=>
+    NULL
+  }
+*/
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <constant>OCI_RETURN_LOBS</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima dell'esecuzione, creare la tabella:
+      CREATE TABLE mytab (id NUMBER, description CLOB);
+      INSERT INTO mytab (id, description) values (1, 'Una stringa molto lunga');
+      COMMIT;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'SELECT id, description FROM mytab');
+oci_execute($stid);
+
+while (($row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_LOBS)) != false) {
+    echo $row['ID'] . "<br>\n";
+    echo $row['DESCRIPTION'] . "<br>\n"; // questo contiene tutto DESCRIPTION
+    // In un ciclo, liberare la variabile di grandi dimensioni prima del secondo recupero riduce il picco di utilizzo della memoria di PHP
+    unset($row); 
+}
+
+// L'output è:
+//    1
+//    Una stringa molto lunga
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con nomi di colonna che distinguono tra maiuscole e minuscole</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+   Prima dell'esecuzione, creare la tabella:
+      CREATE TABLE mytab ("Name" VARCHAR2(20), city VARCHAR2(20));
+      INSERT INTO mytab ("Name", city) values ('Chris', 'Melbourne');
+      COMMIT;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'select * from mytab');
+oci_execute($stid);
+$row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_NULLS);
+
+// Poiché 'Name' è stata creata come colonna che distingue tra maiuscole e minuscole, la stessa
+// combinazione viene usata per l'indice dell'array.  Tuttavia, per l'indice della colonna
+// che non distingue tra maiuscole e minuscole deve essere usato 'CITY' in maiuscolo
+print $row['Name'] . "<br>\n";   //  visualizza Chris
+print $row['CITY'] . "<br>\n";   //  visualizza Melbourne
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con colonne che hanno nomi duplicati</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima dell'esecuzione, creare le tabelle:
+      CREATE TABLE mycity (id NUMBER, name VARCHAR2(20));
+      INSERT INTO mycity (id, name) values (1, 'Melbourne');
+      CREATE TABLE mycountry (id NUMBER, name VARCHAR2(20));
+      INSERT INTO mycountry (id, name) values (1, 'Australia');
+      COMMIT;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$sql = 'SELECT mycity.name, mycountry.name
+        FROM mycity, mycountry
+        WHERE mycity.id = mycountry.id';
+$stid = oci_parse($conn, $sql);
+oci_execute($stid);
+$row = oci_fetch_array($stid, OCI_ASSOC);
+var_dump($row);
+
+// L'output contiene un solo elemento "NAME":
+//    array(1) {
+//      ["NAME"]=>
+//      string(9) "Australia"
+//    }
+
+// Per interrogare un nome di colonna ripetuto, usare un alias di colonna SQL come "AS ctnm":
+$sql = 'SELECT mycity.name AS ctnm, mycountry.name 
+        FROM mycity, mycountry 
+        WHERE mycity.id = mycountry.id';
+$stid = oci_parse($conn, $sql);
+oci_execute($stid);
+$row = oci_fetch_array($stid, OCI_ASSOC);
+var_dump($row);
+
+// L'output ora contiene entrambe le colonne selezionate:
+//    array(2) {
+//      ["CTNM"]=>
+//      string(9) "Melbourne"
+//      ["NAME"]=>
+//      string(9) "Australia"
+//    }
+
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con colonne <literal>DATE</literal></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Imposta il formato di data per questa connessione.
+// Per motivi di prestazioni, considerare di modificare il formato
+// in un trigger o con variabili d'ambiente
+$stid = oci_parse($conn, "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD'");
+oci_execute($stid);
+
+$stid = oci_parse($conn, 'SELECT hire_date FROM employees WHERE employee_id = 188');
+oci_execute($stid);
+$row = oci_fetch_array($stid, OCI_ASSOC);
+echo $row['HIRE_DATE'] . "<br>\n";  // visualizza 1997-06-14
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con <literal>REF CURSOR</literal></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+/*
+  Creare la stored procedure PL/SQL come:
+
+  CREATE OR REPLACE PROCEDURE myproc(p1 OUT SYS_REFCURSOR) AS
+  BEGIN
+    OPEN p1 FOR SELECT * FROM all_objects WHERE ROWNUM < 5000;
+  END;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'BEGIN myproc(:rc); END;');
+$refcur = oci_new_cursor($conn);
+oci_bind_by_name($stid, ':rc', $refcur, -1, OCI_B_CURSOR);
+oci_execute($stid);
+
+// Esegue il REF CURSOR restituito e recupera i dati da esso come da un identificativo di statement
+oci_execute($refcur);  
+echo "<table border='1'>\n";
+while (($row = oci_fetch_array($refcur, OCI_ASSOC+OCI_RETURN_NULLS)) != false) {
+    echo "<tr>\n";
+    foreach ($row as $item) {
+        echo "    <td>".($item !== null ? htmlentities($item, ENT_QUOTES) : "&nbsp;")."</td>\n";
+    }
+    echo "</tr>\n";
+}
+echo "</table>\n";
+
+oci_free_statement($refcur);
+oci_free_statement($stid);
+oci_close($conn);
+
+?> 
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Paginazione con <function>oci_fetch_array</function> usando una query di tipo <literal>LIMIT</literal></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Trova la versione del database
+preg_match('/Release ([0-9]+)\./', oci_server_version($conn), $matches);
+$oracleversion = $matches[1];
+
+// Questa è la query da "paginare"
+$sql = 'SELECT city, postal_code FROM locations ORDER BY city';
+
+if ($oracleversion >= 12) {
+    // Usa la sintassi OFFSET / FETCH NEXT di Oracle 12c
+    $sql = $sql . ' OFFSET :offset ROWS FETCH NEXT :numrows ROWS ONLY';
+} else {
+    // Le versioni di Oracle più vecchie richiedono una query annidata che selezioni un sottoinsieme
+    // da $sql.  Oppure, se lo statement SQL è noto in fase di
+    // sviluppo, considerare l'uso di una funzione row_number() invece di questa
+    // soluzione annidata.  Negli ambienti di produzione, fare attenzione a
+    // evitare problemi di SQL Injection con la concatenazione.
+    $sql = "SELECT * FROM (SELECT a.*, ROWNUM AS my_rnum
+                           FROM ($sql) a
+                           WHERE ROWNUM <= :offset + :numrows)
+            WHERE my_rnum > :offset";
+}
+
+$offset  = 0;  // salta questo numero di righe
+$numrows = 5;  // restituisce 5 righe
+$stid = oci_parse($conn, $sql);
+oci_bind_by_name($stid, ':numrows', $numrows);
+oci_bind_by_name($stid, ':offset', $offset);
+oci_execute($stid);
+
+while (($row = oci_fetch_array($stid, OCI_ASSOC + OCI_RETURN_NULLS)) != false) {
+    echo $row['CITY'] . " " . $row['POSTAL_CODE'] . "<br>\n";
+}
+
+// L'output è:
+//    Beijing 190518
+//    Bern 3095
+//    Bombay 490231
+//    Geneva 1730
+//    Hiroshima 6823
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title><function>oci_fetch_array</function> con gli Implicit Result Set di Oracle Database</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/pdborcl');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Richiede OCI8 2.0 (o successivo) e Oracle Database 12c (o successivo)
+// Vedere anche oci_get_implicit_resultset()
+$sql = 'DECLARE
+           c1 SYS_REFCURSOR;
+        BEGIN
+           OPEN c1 FOR SELECT city, postal_code FROM locations WHERE ROWNUM < 4 ORDER BY city;
+           DBMS_SQL.RETURN_RESULT(c1);
+           OPEN c1 FOR SELECT country_id FROM locations WHERE ROWNUM < 4 ORDER BY city;
+           DBMS_SQL.RETURN_RESULT(c1);
+        END;';
+
+$stid = oci_parse($conn, $sql);
+oci_execute($stid);
+
+// Nota: oci_fetch_all e oci_fetch() non possono essere usate in questo modo
+echo "<table>\n";
+while (($row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_NULLS)) != false) {
+    echo "<tr>\n";
+    foreach ($row as $item) {
+        echo "  <td>".($item!==null?htmlentities($item, ENT_QUOTES|ENT_SUBSTITUTE):"&nbsp;")."</td>\n";
+    }
+    echo "</tr>\n";
+}
+echo "</table>\n";
+
+// L'output è:
+//    Beijing 190518
+//    Bern    3095
+//    Bombay  490231
+//    CN
+//    CH
+//    IN
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>
+    Gli indici dell'array associativo devono essere in maiuscolo per le colonne
+    Oracle standard create con nomi che non distinguono tra maiuscole e minuscole.
+   </para>
+  </note>
+  <note>
+   &oci.use.setprefetch;
+  </note>
+  <note>
+   <para>
+    La funzione <function>oci_fetch_array</function>
+    è più lenta in modo <emphasis>insignificante</emphasis> rispetto a
+    <function>oci_fetch_assoc</function>
+    o <function>oci_fetch_row</function>, ma è più flessibile.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>oci_fetch</function></member>
+    <member><function>oci_fetch_all</function></member>
+    <member><function>oci_fetch_assoc</function></member>
+    <member><function>oci_fetch_object</function></member>
+    <member><function>oci_fetch_row</function></member>
+    <member><function>oci_set_prefetch</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

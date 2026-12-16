@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: f94d903985119d3ac00f4528551df947f57b667f Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 1f35b364949a4b792e460cd7870ccc03f01128de Maintainer: lacatoire Status: ready -->
  <sect1 xml:id="language.oop5.inheritance" xmlns="http://docbook.org/ns/docbook">
   <title>Ereditarietà degli oggetti</title>
   <para>
@@ -18,15 +18,68 @@
    l'implementazione di funzionalità aggiuntive in oggetti simili senza la
    necessità di reimplementare tutte le funzionalità condivise.
   </para>
-  <para>
+  <simpara>
    I metodi privati di una classe genitore non sono accessibili a una classe figlia. Di conseguenza,
    le classi figlie possono reimplementare un metodo privato senza riguardo per le normali
-   regole di ereditarietà. Prima di PHP 8.0.0, tuttavia, le restrizioni <literal>final</literal> e <literal>static</literal>
+   regole di ereditarietà. Quando un metodo definito in una classe genitore chiama uno dei metodi
+   privati di quella classe su <literal>$this</literal>, chiama l'implementazione del genitore
+   anche se la classe figlia dichiara un metodo con lo stesso nome.
+   Per consentire a una classe figlia di sovrascrivere il metodo, il genitore può dichiararlo
+   <literal>protected</literal> o <literal>public</literal>.
+   Prima di PHP 8.0.0, tuttavia, le restrizioni <literal>final</literal> e <literal>static</literal>
    venivano applicate ai metodi privati. A partire da PHP 8.0.0, l'unica restrizione sui metodi privati
    applicata è <literal>private final</literal> per i costruttori, poiché questo
    è un modo comune per "disabilitare" il costruttore quando si usano metodi factory statici.
-  </para>
- <para>
+  </simpara>
+  <example>
+   <title>Chiamare metodi privati e protetti da un metodo ereditato</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class BaseHandler
+{
+    public function run(): void
+    {
+        $this->prepare();
+        $this->handle();
+    }
+
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+class CustomHandler extends BaseHandler
+{
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+(new CustomHandler())->run();
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+BaseHandler::prepare
+CustomHandler::handle
+]]>
+   </screen>
+  </example>
+ <simpara>
   La <link linkend="language.oop5.visibility">visibilità</link>
   dei metodi, delle proprietà e delle costanti può essere allentata, ad es. un
   metodo <literal>protected</literal> può essere marcato come
@@ -35,7 +88,7 @@
   Fanno eccezione i costruttori, la cui visibilità può essere ristretta, ad es.
   un costruttore <literal>public</literal> può essere marcato come <literal>private</literal>
   in una classe figlia.
- </para>
+ </simpara>
 
   <note>
    <para>
@@ -82,7 +135,7 @@ class Foo
 
     public function printPHP()
     {
-        echo 'PHP is great.' . PHP_EOL;
+        echo 'PHP è fantastico.' . PHP_EOL;
     }
 }
 
@@ -97,9 +150,9 @@ class Bar extends Foo
 $foo = new Foo();
 $bar = new Bar();
 $foo->printItem('baz'); // Output: 'Foo: baz'
-$foo->printPHP();       // Output: 'PHP is great'
+$foo->printPHP();       // Output: 'PHP è fantastico.'
 $bar->printItem('baz'); // Output: 'Bar: baz'
-$bar->printPHP();       // Output: 'PHP is great'
+$bar->printPHP();       // Output: 'PHP è fantastico.'
 
 ?>
 ]]>

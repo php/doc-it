@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<refentry xml:id="function.stream-get-meta-data" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>stream_get_meta_data</refname>
+  <refpurpose>Recupera gli header/metadati dagli stream/puntatori ai file</refpurpose>
+ </refnamediv>
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>array</type><methodname>stream_get_meta_data</methodname>
+   <methodparam><type>resource</type><parameter>stream</parameter></methodparam>
+  </methodsynopsis>
+  <para>
+   Restituisce informazioni su uno <parameter>stream</parameter> esistente.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>stream</parameter></term>
+     <listitem>
+      <para>
+       Lo stream può essere qualsiasi stream creato da <function>fopen</function>,
+       <function>fsockopen</function> <function>pfsockopen</function> e <function>stream_socket_client</function>.
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   L'array risultante contiene i seguenti elementi:
+  </para>
+  <itemizedlist>
+   <listitem>
+    <para>
+     <literal>timed_out</literal> (bool) - &true; se lo stream
+     è andato in timeout durante l'attesa di dati nell'ultima chiamata a
+     <function>fread</function> o <function>fgets</function>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>blocked</literal> (bool) - &true; se lo stream è
+     in modalità IO bloccante. Vedere <function>stream_set_blocking</function>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>eof</literal> (bool) - &true; se lo stream ha raggiunto
+     la fine del file. Si noti che per gli stream socket questo membro può essere &true;
+     anche quando <literal>unread_bytes</literal> è diverso da zero. Per
+     determinare se ci sono altri dati da leggere, usare
+     <function>feof</function> invece di leggere questo elemento.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>unread_bytes</literal> (int) - il numero di byte
+     attualmente contenuti nel buffer interno di PHP.
+    </para>
+    <note>
+     <simpara>
+      Questo valore non dovrebbe essere usato in uno script.
+     </simpara>
+    </note>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>stream_type</literal> (string) - un'etichetta che descrive
+     l'implementazione sottostante dello stream.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>wrapper_type</literal> (string) - un'etichetta che descrive
+     l'implementazione del wrapper di protocollo stratificata sullo stream.
+     Vedere <xref linkend="wrappers"/> per maggiori informazioni sui wrapper.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>wrapper_data</literal> (mixed) - dati specifici del wrapper
+     collegati a questo stream. Vedere <xref linkend="wrappers"/> per
+     maggiori informazioni sui wrapper e sui loro dati.
+    </para>
+   </listitem>
+   <!-- {{{ needs updating when stream filters are included again
+   <listitem>
+    <para>
+     <literal>filters</literal> (array) - and array containing
+     the names of any filters that have been stacked onto this stream.
+     Documentation on filters can be found in the
+     <link linkend="filters">Filters appendix</link>.
+    </para>
+   </listitem>
+   -->
+   <listitem>
+    <para>
+     <literal>mode</literal> (string) - il tipo di accesso richiesto per
+     questo stream (vedere la Tabella 1 del riferimento di <link
+     linkend="function.fopen">fopen()</link>)
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>seekable</literal> (bool) - indica se nello stream corrente è possibile
+     il posizionamento.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>uri</literal> (string) - l'URI/nome del file associato a questo
+     stream.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>crypto</literal> (array) - i metadati della connessione TLS per questo
+     stream. (Nota: fornito solo quando lo stream della risorsa usa TLS.)
+    </para>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>stream_get_meta_data</function> con <function>fopen</function> e http</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$url = 'http://www.example.com/';
+
+if (!$fp = fopen($url, 'r')) {
+    exit("Impossibile aprire l'URL ($url)");
+}
+
+$meta = stream_get_meta_data($fp);
+
+var_dump($meta);
+
+fclose($fp);
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+array(10) {
+  'timed_out' =>
+  bool(false)
+  'blocked' =>
+  bool(true)
+  'eof' =>
+  bool(false)
+  'wrapper_data' =>
+  array(13) {
+    [0] =>
+    string(15) "HTTP/1.1 200 OK"
+    [1] =>
+    string(11) "Age: 244629"
+    [2] =>
+    string(29) "Cache-Control: max-age=604800"
+    [3] =>
+    string(38) "Content-Type: text/html; charset=UTF-8"
+    [4] =>
+    string(35) "Date: Sat, 20 Nov 2021 18:17:57 GMT"
+    [5] =>
+    string(24) "Etag: "3147526947+ident""
+    [6] =>
+    string(38) "Expires: Sat, 27 Nov 2021 18:17:57 GMT"
+    [7] =>
+    string(44) "Last-Modified: Thu, 17 Oct 2019 07:18:26 GMT"
+    [8] =>
+    string(22) "Server: ECS (chb/0286)"
+    [9] =>
+    string(21) "Vary: Accept-Encoding"
+    [10] =>
+    string(12) "X-Cache: HIT"
+    [11] =>
+    string(20) "Content-Length: 1256"
+    [12] =>
+    string(17) "Connection: close"
+  }
+  'wrapper_type' =>
+  string(4) "http"
+  'stream_type' =>
+  string(14) "tcp_socket/ssl"
+  'mode' =>
+  string(1) "r"
+  'unread_bytes' =>
+  int(1256)
+  'seekable' =>
+  bool(false)
+  'uri' =>
+  string(23) "http://www.example.com/"
+}
+]]>
+    </screen>
+   </example>
+   <example>
+    <title>Esempio di <function>stream_get_meta_data</function> con <function>stream_socket_client</function> e https</title>
+    <programlisting role="php">
+     <![CDATA[
+<?php
+$streamContext = stream_context_create(
+    [
+        'ssl' => [
+            'capture_peer_cert' => true,
+            'capture_peer_cert_chain' => true,
+            'disable_compression' => true,
+        ],
+    ]
+);
+
+$client = stream_socket_client(
+    'ssl://www.example.com:443',
+    $errorNumber,
+    $errorDescription,
+    40,
+    STREAM_CLIENT_CONNECT,
+    $streamContext
+);
+
+
+$meta = stream_get_meta_data($client);
+
+var_dump($meta);
+?>
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+     <![CDATA[
+array(8) {
+  'crypto' =>
+  array(4) {
+    'protocol' =>
+    string(7) "TLSv1.3"
+    'cipher_name' =>
+    string(22) "TLS_AES_256_GCM_SHA384"
+    'cipher_bits' =>
+    int(256)
+    'cipher_version' =>
+    string(7) "TLSv1.3"
+  }
+  'timed_out' =>
+  bool(false)
+  'blocked' =>
+  bool(true)
+  'eof' =>
+  bool(false)
+  'stream_type' =>
+  string(14) "tcp_socket/ssl"
+  'mode' =>
+  string(2) "r+"
+  'unread_bytes' =>
+  int(0)
+  'seekable' =>
+  bool(false)
+}
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <note>
+   <para>Questa funzione NON funziona sui socket creati dall'<link
+     linkend="ref.sockets">estensione Socket</link>.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>get_headers</function></member>
+    <member><link linkend="reserved.variables.httpresponseheader">$http_response_header</link></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

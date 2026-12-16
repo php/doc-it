@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: pastore Status: ready -->
+<chapter xml:id="oci8.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ &reftitle.examples;
+ <para>
+  Questi esempi si connettono come utente <literal>HR</literal>, che è
+  lo schema di esempio &quot;Human Resources&quot; fornito con il
+  database Oracle. Potrebbe essere necessario sbloccare l'account e
+  reimpostare la password prima di poterlo usare.
+ </para>
+
+ <para>
+  Gli esempi si connettono al database <literal>XE</literal> sulla propria
+  macchina.  Modificare la stringa di connessione per il proprio database prima di eseguire
+  gli esempi.
+ </para>
+
+ <example>
+  <title>Query di base</title>
+  <para>
+   Questo esempio mostra l'esecuzione di query e la visualizzazione dei risultati.  Gli statement in OCI8 usano
+   una sequenza di passaggi preparazione-esecuzione-recupero.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Prepara lo statement
+$stid = oci_parse($conn, 'SELECT * FROM departments');
+if (!$stid) {
+    $e = oci_error($conn);
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Esegue la logica della query
+$r = oci_execute($stid);
+if (!$r) {
+    $e = oci_error($stid);
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+// Recupera i risultati della query
+print "<table border='1'>\n";
+while ($row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_NULLS)) {
+    print "<tr>\n";
+    foreach ($row as $item) {
+        print "    <td>" . ($item !== null ? htmlentities($item, ENT_QUOTES) : "&nbsp;") . "</td>\n";
+    }
+    print "</tr>\n";
+}
+print "</table>\n";
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Inserimento con variabili di bind</title>
+  <para>
+   Le variabili di bind migliorano le prestazioni consentendo il riutilizzo dei contesti
+   di esecuzione e delle cache.  Le variabili di bind migliorano la sicurezza prevenendo
+   alcuni tipi di problemi di SQL Injection.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+// Prima dell'esecuzione, creare la tabella:
+//   CREATE TABLE MYTABLE (mid NUMBER, myd VARCHAR2(20));
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$stid = oci_parse($conn, 'INSERT INTO MYTABLE (mid, myd) VALUES(:myid, :mydata)');
+
+$id = 60;
+$data = 'Alcuni dati';
+
+oci_bind_by_name($stid, ':myid', $id);
+oci_bind_by_name($stid, ':mydata', $data);
+
+$r = oci_execute($stid);  // esegue ed effettua il commit
+
+if ($r) {
+    print "Una riga inserita";
+}
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Binding nella clausola WHERE di una query</title>
+  <para>
+   Questo esempio mostra un singolo bind scalare.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+$conn = oci_connect("hr", "hrpwd", "localhost/XE");
+if (!$conn) {
+    $m = oci_error();
+    exit(htmlentities($m['message']));
+}
+
+$sql = 'SELECT last_name FROM employees WHERE department_id = :didbv ORDER BY last_name';
+$stid = oci_parse($conn, $sql);
+$didbv = 60;
+oci_bind_by_name($stid, ':didbv', $didbv);
+oci_execute($stid);
+while (($row = oci_fetch_array($stid, OCI_ASSOC)) != false) {
+    echo $row['LAST_NAME'] ."<br>\n";
+}
+
+// L'output è
+//    Austin
+//    Ernst
+//    Hunold
+//    Lorentz
+//    Pataballa
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Inserimento e recupero di un CLOB</title>
+  <para>
+   Per dati di grandi dimensioni usare i tipi binary long object (BLOB) o character long
+   object (CLOB).  Questo esempio usa CLOB.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+// Prima dell'esecuzione, creare la tabella:
+//     CREATE TABLE MYTABLE (mykey NUMBER, myclob CLOB);
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$mykey = 12343;  // chiave arbitraria per questo esempio;
+
+$sql = "INSERT INTO mytable (mykey, myclob)
+        VALUES (:mykey, EMPTY_CLOB())
+        RETURNING myclob INTO :myclob";
+
+$stid = oci_parse($conn, $sql);
+$clob = oci_new_descriptor($conn, OCI_D_LOB);
+oci_bind_by_name($stid, ":mykey", $mykey, 5);
+oci_bind_by_name($stid, ":myclob", $clob, -1, OCI_B_CLOB);
+oci_execute($stid, OCI_NO_AUTO_COMMIT);
+$clob->save("Una stringa molto lunga");
+
+oci_commit($conn);
+
+// Recupero dei dati CLOB
+
+$query = 'SELECT myclob FROM mytable WHERE mykey = :mykey';
+
+$stid = oci_parse ($conn, $query);
+oci_bind_by_name($stid, ":mykey", $mykey, 5);
+oci_execute($stid);
+
+print '<table border="1">';
+while ($row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_LOBS)) {
+    print '<tr><td>'.$row['MYCLOB'].'</td></tr>';
+    // In un ciclo, liberare la variabile di grandi dimensioni prima del secondo recupero riduce il picco di utilizzo della memoria di PHP
+    unset($row);  
+}
+print '</table>';
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Utilizzo di una stored function PL/SQL</title>
+  <para>
+   È necessario effettuare il binding di una variabile per il valore restituito e, facoltativamente, per
+   gli eventuali argomenti della funzione PL/SQL.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima di eseguire il programma PHP, creare una stored function in
+  SQL*Plus o SQL Developer:
+
+  CREATE OR REPLACE FUNCTION myfunc(p IN NUMBER) RETURN NUMBER AS
+  BEGIN
+      RETURN p * 3;
+  END;
+
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$p = 8;
+
+$stid = oci_parse($conn, 'begin :r := myfunc(:p); end;');
+oci_bind_by_name($stid, ':p', $p);
+oci_bind_by_name($stid, ':r', $r, 40);
+
+oci_execute($stid);
+
+print "$r\n";   // visualizza 24
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Utilizzo di una stored procedure PL/SQL</title>
+  <para>
+   Con le stored procedure, si dovrebbe effettuare il binding di variabili per tutti gli argomenti.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+/*
+  Prima di eseguire il programma PHP, creare una stored procedure in
+  SQL*Plus o SQL Developer:
+
+  CREATE OR REPLACE PROCEDURE myproc(p1 IN NUMBER, p2 OUT NUMBER) AS
+  BEGIN
+      p2 := p1 * 2;
+  END;
+
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+if (!$conn) {
+    $e = oci_error();
+    exit(htmlentities($e['message'], ENT_QUOTES));
+}
+
+$p1 = 8;
+
+$stid = oci_parse($conn, 'begin myproc(:p1, :p2); end;');
+oci_bind_by_name($stid, ':p1', $p1);
+oci_bind_by_name($stid, ':p2', $p2, 40);
+
+oci_execute($stid);
+
+print "$p2\n";   // visualizza 16
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+
+ <example>
+  <title>Chiamata di una funzione PL/SQL che restituisce un <literal>REF CURSOR</literal></title>
+  <para>
+   Ogni valore restituito dalla query è un <literal>REF
+   CURSOR</literal> da cui è possibile recuperare i dati.
+  </para>
+  <programlisting role="php">
+<![CDATA[
+<?php
+/*
+  Creare la stored function PL/SQL come:
+
+  CREATE OR REPLACE FUNCTION myfunc(p1 IN NUMBER) RETURN SYS_REFCURSOR AS
+      rc SYS_REFCURSOR;
+  BEGIN
+      OPEN rc FOR SELECT city FROM locations WHERE ROWNUM < p1;
+      RETURN rc;
+  END;
+*/
+
+$conn = oci_connect('hr', 'welcome', 'localhost/XE');
+
+$stid = oci_parse($conn, 'SELECT myfunc(5) AS mfrc FROM dual');
+oci_execute($stid);
+
+echo "<table border='1'>\n";
+while (($row = oci_fetch_array($stid, OCI_ASSOC))) {
+    echo "<tr>\n";
+    $rc = $row['MFRC'];
+    oci_execute($rc);  // il valore della colonna restituito dalla query è un ref cursor
+    while (($rc_row = oci_fetch_array($rc, OCI_ASSOC))) {   
+        echo "    <td>" . $rc_row['CITY'] . "</td>\n";
+    }
+    oci_free_statement($rc);
+    echo "</tr>\n";
+}
+echo "</table>\n";
+
+// L'output è:
+//   Beijing
+//   Bern
+//   Bombay
+//   Geneva
+
+oci_free_statement($stid);
+oci_close($conn);
+
+?>
+]]>
+  </programlisting>
+ </example>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
+

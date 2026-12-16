@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: f79bbf831bc00b1d6ca60e2d140e5cd7517ed692 Maintainer: pastore Status: ready -->
+<chapter xml:id="phar.using" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Uso degli Archivi Phar</title>
+
+ <section xml:id="phar.using.intro" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Uso degli Archivi Phar: Introduzione</title>
+ <para>
+  Gli archivi Phar sono concettualmente simili agli archivi JAR di Java, ma sono adattati
+  alle esigenze e alla flessibilità delle applicazioni PHP.  Un archivio Phar viene
+  usato per distribuire un'applicazione o una libreria PHP completa in un singolo file. Un'applicazione
+  in un archivio Phar si usa esattamente come qualsiasi altra applicazione PHP:
+ </para>
+ <screen>
+  <![CDATA[
+php coolapplication.phar
+  ]]>
+ </screen>
+ <simpara>
+  Il contenuto di un archivio può essere elencato o estratto con il
+  <link linkend="phar.command">comando phar</link>.
+ </simpara>
+ <para>
+  L'uso di una libreria in un archivio Phar è identico all'uso di qualsiasi altra libreria PHP:
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+include 'coollibrary.phar';
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  Lo stream wrapper <literal>phar</literal> costituisce il nucleo dell'estensione phar ed
+  è spiegato in dettaglio <link linkend="phar.using.stream">qui</link>.
+  Lo stream wrapper phar consente di accedere ai file all'interno di un archivio phar usando
+  le funzioni standard di PHP per i file <function>fopen</function>, <function>opendir</function> e
+  altre che operano sui file normali.  Lo stream wrapper <literal>phar</literal> supporta tutte le
+  operazioni di lettura/scrittura sia sui file sia sulle directory.
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+include 'phar://coollibrary.phar/internal/file.php';
+header('Content-type: image/jpeg');
+// è possibile accedere ai phar tramite il percorso completo o tramite un alias
+echo file_get_contents('phar:///fullpath/to/coollibrary.phar/images/wow.jpg');
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  La classe <classname>Phar</classname> implementa funzionalità avanzate per accedere
+  ai file e per creare archivi phar.  La classe Phar è spiegata in dettaglio
+  <link linkend="phar.using.object">qui</link>.
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+try {
+    // apre un phar esistente
+    $p = new Phar('coollibrary.phar', 0);
+    // Phar estende la classe DirectoryIterator di SPL
+    foreach (new RecursiveIteratorIterator($p) as $file) {
+        // $file è una classe PharFileInfo ed eredita da SplFileInfo
+        echo $file->getFileName() . "\n";
+        echo file_get_contents($file->getPathName()) . "\n"; // visualizza il contenuto;
+    }
+    if (isset($p['internal/file.php'])) {
+        var_dump($p['internal/file.php']->getMetadata());
+    }
+
+    // crea un nuovo phar - phar.readonly deve essere 0 in php.ini
+    // phar.readonly è abilitata per impostazione predefinita per motivi di sicurezza.
+    // Sui server di produzione, i Phar non devono mai essere creati,
+    // ma solo eseguiti.
+    if (Phar::canWrite()) {
+        $p = new Phar('newphar.tar.phar', 0, 'newphar.tar.phar');
+        // ne fa un archivio phar basato su tar, compresso con gzip (.tar.gz)
+        $p = $p->convertToExecutable(Phar::TAR, Phar::GZ);
+
+        // crea una transazione - non viene scritto nulla in newphar.phar
+        // finché non viene chiamata stopBuffering(), sebbene sia necessaria una memorizzazione temporanea
+        $p->startBuffering();
+        // aggiunge tutti i file in /path/to/project, salvandoli nel phar con il prefisso "project"
+        $p->buildFromIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator('/path/to/project')), '/path/to/');
+
+        // aggiunge un nuovo file tramite l'API di accesso agli array
+        $p['file1.txt'] = 'Informazioni';
+        $fp = fopen('hugefile.dat', 'rb');
+        // copia tutti i dati dallo stream
+        $p['data/hugefile.dat'] = $fp;
+
+        if (Phar::canCompress(Phar::GZ)) {
+            $p['data/hugefile.dat']->compress(Phar::GZ);
+        }
+
+        $p['images/wow.jpg'] = file_get_contents('images/wow.jpg');
+        // qualsiasi valore può essere salvato come metadati specifici del file
+        $p['images/wow.jpg']->setMetadata(array('mime-type' => 'image/jpeg'));
+        $p['index.php'] = file_get_contents('index.php');
+        $p->setMetadata(array('bootstrap' => 'index.php'));
+
+        // salva l'archivio phar su disco
+        $p->stopBuffering();
+    }
+} catch (Exception $e) {
+    echo 'Impossibile aprire il Phar: ', $e;
+}
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  Inoltre, la verifica del contenuto dei file phar può essere effettuata usando uno qualsiasi degli
+  algoritmi di hash simmetrici supportati (MD5, SHA1, SHA256 e SHA512 se ext/hash è abilitata)
+  e usando la firma asimmetrica a chiave pubblica/privata tramite OpenSSL.  Per
+  sfruttare la firma OpenSSL, occorre generare una coppia di chiavi pubblica/privata e
+  usare la chiave privata per impostare la firma tramite
+  <function>Phar::setSignatureAlgorithm</function>.  Inoltre, la chiave pubblica
+  estratta usando questo codice:
+  <programlisting role="php">
+   <![CDATA[
+<?php
+$public = openssl_pkey_get_public(file_get_contents('private.pem'));
+$pkey = '';
+openssl_pkey_export($public, $pkey);
+?>
+   ]]>
+  </programlisting>
+  deve essere salvata accanto all'archivio phar che verifica.  Se l'archivio phar
+  è salvato come <literal>/path/to/my.phar</literal>, la chiave pubblica deve essere salvata
+  come <literal>/path/to/my.phar.pubkey</literal>, altrimenti phar non sarà in grado di verificare
+  la firma OpenSSL.
+ </para>
+ <para>
+  La classe <classname>Phar</classname> fornisce anche 3 metodi statici, <function>Phar::webPhar</function>,
+  <function>Phar::mungServer</function> e <function>Phar::interceptFileFuncs</function>, fondamentali
+  per creare pacchetti di applicazioni PHP progettate per l'uso su normali filesystem e per le applicazioni basate sul web.
+  <function>Phar::webPhar</function> implementa un front controller che instrada le chiamate HTTP verso la posizione
+  corretta all'interno dell'archivio phar.  <function>Phar::mungServer</function> viene usato per modificare i valori
+  dell'array <varname>$_SERVER</varname> in modo da ingannare le applicazioni che elaborano questi valori.
+  <function>Phar::interceptFileFuncs</function> indica a Phar di intercettare le chiamate a
+  <function>fopen</function>, <function>file_get_contents</function>, <function>opendir</function> e
+  a tutte le funzioni basate su stat (<function>file_exists</function>, <function>is_readable</function> e così via) e
+  di instradare tutti i percorsi relativi verso posizioni all'interno dell'archivio phar.
+ </para>
+ <para>
+  Ad esempio, per creare un pacchetto di una release della popolare applicazione phpMyAdmin da usare come archivio phar è
+  sufficiente questo semplice script, dopodiché è possibile accedere a <literal>phpMyAdmin.phar.tar.php</literal> come a un normale file
+  dal proprio server web dopo aver modificato utente/password:
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+    <![CDATA[
+<?php
+@unlink('phpMyAdmin.phar.tar.php');
+copy('phpMyAdmin-2.11.3-english.tar.gz', 'phpMyAdmin.phar.tar.php');
+$a = new Phar('phpMyAdmin.phar.tar.php');
+$a->startBuffering();
+$a["phpMyAdmin-2.11.3-english/config.inc.php"] = '<?php
+/* Configurazione dei server */
+$i = 0;
+
+/* Server localhost (config:root) [1] */
+$i++;
+$cfg[\'Servers\'][$i][\'host\'] = \'localhost\';
+$cfg[\'Servers\'][$i][\'extension\'] = \'mysqli\';
+$cfg[\'Servers\'][$i][\'connect_type\'] = \'tcp\';
+$cfg[\'Servers\'][$i][\'compress\'] = false;
+$cfg[\'Servers\'][$i][\'auth_type\'] = \'config\';
+$cfg[\'Servers\'][$i][\'user\'] = \'root\';
+$cfg[\'Servers\'][$i][\'password\'] = \'\';
+
+
+/* Fine della configurazione dei server */
+if (strpos(PHP_OS, \'WIN\') !== false) {
+    $cfg[\'UploadDir\'] = getcwd();
+} else {
+    $cfg[\'UploadDir\'] = \'/tmp/pharphpmyadmin\';
+    @mkdir(\'/tmp/pharphpmyadmin\');
+    @chmod(\'/tmp/pharphpmyadmin\', 0777);
+}';
+$a->setStub('<?php
+Phar::interceptFileFuncs();
+Phar::webPhar("phpMyAdmin.phar", "phpMyAdmin-2.11.3-english/index.php");
+echo "phpMyAdmin è pensato per essere eseguito da un browser web\n";
+exit -1;
+__HALT_COMPILER();
+');
+$a->stopBuffering();
+?>
+    ]]>
+   </programlisting>
+  </informalexample>
+ </para>
+</section>
+<section xml:id="phar.using.stream" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Uso degli Archivi Phar: lo stream wrapper phar</title>
+ <para>
+  Lo stream wrapper Phar supporta pienamente <function>fopen</function> in
+  lettura e scrittura (non in aggiunta), <function>unlink</function>, <function>stat</function>,
+  <function>fstat</function>, <function>fseek</function>, <function>rename</function>
+  e le operazioni di stream sulle directory <function>opendir</function>, <function>rmdir</function>
+  e <function>mkdir</function>.
+ </para>
+ <para>
+  In un archivio Phar è possibile manipolare anche la compressione dei singoli file e i metadati
+  di ciascun file usando i contesti di stream:
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$context = stream_context_create(array('phar' =>
+                                    array('compress' => Phar::GZ)),
+                                    array('metadata' => array('user' => 'cellog')));
+file_put_contents('phar://my.phar/somefile.php', 0, $context);
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  Lo stream wrapper <literal>phar</literal> non opera sui file remoti
+  e non può operare sui file remoti, quindi è consentito anche quando le opzioni INI
+  <link linkend="ini.allow-url-fopen">allow_url_fopen</link> e
+  <link linkend="ini.allow-url-include">allow_url_include</link>
+  sono disabilitate.
+ </para>
+ <para>
+  Sebbene sia possibile creare archivi phar da zero usando solo
+  operazioni di stream, è preferibile usare le funzionalità integrate nella
+  classe Phar.  Lo stream wrapper è più adatto alle operazioni di sola lettura.
+ </para>
+</section>
+<section xml:id="phar.using.object" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Uso degli Archivi Phar: le classi Phar e PharData</title>
+ <para>
+  La classe <classname>Phar</classname> supporta la lettura e la manipolazione
+  degli archivi Phar, nonché l'iterazione tramite le funzionalità ereditate dalla classe
+  <classname>RecursiveDirectoryIterator</classname>.
+  Con il supporto dell'interfaccia <classname>ArrayAccess</classname>,
+  è possibile accedere ai file all'interno di un archivio Phar come se facessero
+  parte di un array associativo.
+ </para>
+ <para>
+  La classe <classname>PharData</classname> estende <classname>Phar</classname> e
+  consente di creare e modificare archivi tar e zip non eseguibili (di dati) anche se
+  <literal>phar.readonly</literal>=1 in php.ini.  Di conseguenza,
+  <function>PharData::setAlias</function> e <function>PharData::setStub</function>
+  sono entrambi disabilitati, poiché i concetti di alias e di stub sono esclusivi degli archivi phar
+  eseguibili.
+ </para>
+ <para>
+  È importante notare che, quando si crea un archivio Phar, al costruttore dell'oggetto <classname>Phar</classname>
+  dovrebbe essere passato il percorso completo.
+  L'inizializzazione con percorsi relativi fallisce.
+ </para>
+ <para>
+  Supponendo che <literal>$p</literal> sia un oggetto Phar inizializzato come segue:
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$p = new Phar('/path/to/myphar.phar', 0, 'myphar.phar');
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  Verrà creato un archivio Phar vuoto in <literal>/path/to/myphar.phar</literal>
+  oppure, se <literal>/path/to/myphar.phar</literal> esiste già, verrà aperto
+  di nuovo.  Il letterale <literal>myphar.phar</literal> illustra il concetto di un alias
+  che può essere usato per fare riferimento a <literal>/path/to/myphar.phar</literal> negli URL, come in:
+ </para>
+ <para>
+  <informalexample>
+   <programlisting role="php">
+<![CDATA[
+<?php
+// queste due chiamate a file_get_contents() sono equivalenti se
+// /path/to/myphar.phar ha un alias esplicito "myphar.phar"
+// nel suo manifest, o se il phar è stato inizializzato con
+// l'oggetto Phar dell'esempio precedente
+$f = file_get_contents('phar:///path/to/myphar.phar/whatever.txt');
+$f = file_get_contents('phar://myphar.phar/whatever.txt');
+?>
+]]>
+   </programlisting>
+  </informalexample>
+ </para>
+ <para>
+  Con l'oggetto <classname>Phar</classname> <literal>$p</literal> appena creato,
+  è possibile quanto segue:
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     <literal>$a = $p['file.php']</literal> crea una classe <classname>PharFileInfo</classname>
+     che fa riferimento al contenuto di <literal>phar://myphar.phar/file.php</literal>
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>$p['file.php'] = $v</literal> crea un nuovo file
+     (<literal>phar://myphar.phar/file.php</literal>) o sovrascrive
+     un file esistente all'interno di <literal>myphar.phar</literal>.  <literal>$v</literal>
+     può essere una stringa o un puntatore a un file aperto, nel qual caso l'intero
+     contenuto del file verrà usato per creare il nuovo file.  Si noti che
+     <literal>$p-&gt;addFromString('file.php', $v)</literal> è funzionalmente
+     equivalente a quanto sopra.  È anche possibile aggiungere il contenuto di un file
+     con <literal>$p-&gt;addFile('/path/to/file.php', 'file.php')</literal>.
+     Infine, è possibile creare una directory vuota con
+     <literal>$p-&gt;addEmptyDir('empty')</literal>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>isset($p['file.php'])</literal> può essere usato per determinare
+     se <literal>phar://myphar.phar/file.php</literal> esiste all'interno di
+     <literal>myphar.phar</literal>.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     <literal>unset($p['file.php'])</literal> elimina
+     <literal>phar://myphar.phar/file.php</literal> da
+     <literal>myphar.phar</literal>.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </para>
+ <para>
+  Inoltre, l'oggetto <classname>Phar</classname> è l'unico modo per accedere
+  ai metadati specifici di Phar, tramite
+  <function>Phar::getMetadata</function>,
+  e l'unico modo per impostare o recuperare lo stub di caricamento PHP di un archivio Phar, tramite
+  <function>Phar::getStub</function> e
+  <function>Phar::setStub</function>.
+  Inoltre, la compressione dell'intero archivio Phar in una sola volta può essere manipolata solo
+  usando la classe <classname>Phar</classname>.
+ </para>
+ <para>
+  L'elenco completo delle funzionalità dell'oggetto <classname>Phar</classname> è documentato
+  di seguito.
+ </para>
+ <para>
+  La classe <classname>PharFileInfo</classname> estende la classe
+  <classname>SplFileInfo</classname>
+  e aggiunge diversi metodi per manipolare i dettagli specifici di Phar di un file
+  contenuto in un Phar, come la manipolazione della compressione e dei metadati.
+ </para>
+</section>
+</chapter>
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

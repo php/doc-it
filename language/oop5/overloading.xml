@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: d6f54016d62904cfd8200604aadd5e3f0d9bad97 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 1abf2148144098712972cc021756d4fef03bf2d6 Maintainer: lacatoire Status: ready -->
  <sect1 xml:id="language.oop5.overloading" xmlns="http://docbook.org/ns/docbook">
   <title>Overloading</title>
 
@@ -116,7 +116,7 @@
     <para>
      PHP non chiamerà un metodo di overloading dall'interno dello stesso metodo di overloading.
      Ciò significa, ad esempio, che scrivere <code>return $this->foo</code> all'interno di
-     <link linkend="object.get">__get()</link> restituirà <literal>null</literal>
+     <link linkend="object.get">__get()</link> restituirà &null;
      e genererà un <constant>E_WARNING</constant> se non è definita alcuna proprietà <literal>foo</literal>,
      invece di chiamare <link linkend="object.get">__get()</link> una seconda volta.
      Tuttavia, i metodi di overloading possono invocare implicitamente altri metodi di overloading (come
@@ -146,13 +146,13 @@ class PropertyTest
 
     public function __set($name, $value)
     {
-        echo "Setting '$name' to '$value'\n";
+        echo "Impostazione di '$name' a '$value'\n";
         $this->data[$name] = $value;
     }
 
     public function __get($name)
     {
-        echo "Getting '$name'\n";
+        echo "Lettura di '$name'\n";
         if (array_key_exists($name, $this->data)) {
             return $this->data[$name];
         }
@@ -168,13 +168,13 @@ class PropertyTest
 
     public function __isset($name)
     {
-        echo "Is '$name' set?\n";
+        echo "'$name' è impostata?\n";
         return isset($this->data[$name]);
     }
 
     public function __unset($name)
     {
-        echo "Unsetting '$name'\n";
+        echo "Rimozione di '$name'\n";
         unset($this->data[$name]);
     }
 
@@ -198,10 +198,10 @@ echo "\n";
 
 echo $obj->declared . "\n\n";
 
-echo "Let's experiment with the private property named 'hidden':\n";
-echo "Privates are visible inside the class, so __get() not used...\n";
+echo "Sperimentiamo con la proprietà privata chiamata 'hidden':\n";
+echo "Le proprietà private sono visibili all'interno della classe, quindi __get() non viene usato...\n";
 echo $obj->getHidden() . "\n";
-echo "Privates not visible outside of class, so __get() is used...\n";
+echo "Le proprietà private non sono visibili all'esterno della classe, quindi __get() viene usato...\n";
 echo $obj->hidden . "\n";
 ?>
 ]]>
@@ -209,30 +209,39 @@ echo $obj->hidden . "\n";
     &example.outputs;
     <screen role="php">
 <![CDATA[
-Setting 'a' to '1'
-Getting 'a'
+Impostazione di 'a' a '1'
+Lettura di 'a'
 1
 
-Is 'a' set?
+'a' è impostata?
 bool(true)
-Unsetting 'a'
-Is 'a' set?
+Rimozione di 'a'
+'a' è impostata?
 bool(false)
 
 1
 
-Let's experiment with the private property named 'hidden':
-Privates are visible inside the class, so __get() not used...
+Sperimentiamo con la proprietà privata chiamata 'hidden':
+Le proprietà private sono visibili all'interno della classe, quindi __get() non viene usato...
 2
-Privates not visible outside of class, so __get() is used...
-Getting 'hidden'
+Le proprietà private non sono visibili all'esterno della classe, quindi __get() viene usato...
+Lettura di 'hidden'
 
-
-Notice:  Undefined property via __get(): hidden in <file> on line 70 in <file> on line 29
+Notice: Undefined property via __get(): hidden in script on line 71 in script on line 27
 ]]>
     </screen>
 
    </example>
+
+   <simpara>
+    Nell'ultima riga dell'esempio, <varname>$hidden</varname> non è
+    accessibile dall'esterno della classe, quindi
+    <link linkend="object.get">__get()</link> viene chiamato con il nome
+    <literal>hidden</literal>. Il notice viene generato da
+    <function>trigger_error</function> all'interno di <link linkend="object.get">__get()</link>
+    perché <literal>hidden</literal> non è una chiave di <varname>$data</varname>,
+    non perché la proprietà non esista.
+   </simpara>
   </sect2>
 
   <sect2 xml:id="language.oop5.overloading.methods">

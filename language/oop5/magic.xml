@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5e15a6c3e4d5819102361ae78e73c90a06238c8a Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: cf7dcffba0ab8ce14dbfd6019f2861f5a6843ed5 Maintainer: lacatoire Status: ready -->
  <sect1 xml:id="language.oop5.magic" xmlns="http://docbook.org/ns/docbook">
   <title>Metodi magici</title>
-  <para>
+  <simpara>
    I metodi magici sono metodi speciali che sovrascrivono l'azione predefinita
    di PHP quando vengono eseguite determinate azioni su un oggetto.
-  </para>
+  </simpara>
   <caution>
    <simpara>
     Tutti i nomi di metodi che iniziano con <literal>__</literal> sono riservati
@@ -24,10 +24,10 @@
    <link linkend="object.set">__set()</link>,
    <link linkend="object.isset">__isset()</link>,
    <link linkend="object.unset">__unset()</link>,
-   <link linkend="object.sleep">__sleep()</link>,
-   <link linkend="object.wakeup">__wakeup()</link>,
    <link linkend="object.serialize">__serialize()</link>,
    <link linkend="object.unserialize">__unserialize()</link>,
+   <link linkend="object.sleep">__sleep()</link>,
+   <link linkend="object.wakeup">__wakeup()</link>,
    <link linkend="object.tostring">__toString()</link>,
    <link linkend="object.invoke">__invoke()</link>,
    <link linkend="object.set-state">__set_state()</link>,
@@ -63,98 +63,6 @@
     un tipo di ritorno; altrimenti viene emesso un errore fatale.
    </para>
   </warning>
-
-  <sect2 xml:id="language.oop5.magic.sleep">
-   <title>
-    <link linkend="object.sleep">__sleep()</link> e
-    <link linkend="object.wakeup">__wakeup()</link>
-   </title>
-
-   <methodsynopsis xml:id="object.sleep">
-    <modifier>public</modifier> <type>array</type><methodname>__sleep</methodname>
-    <void/>
-   </methodsynopsis>
-   <methodsynopsis xml:id="object.wakeup">
-    <modifier>public</modifier> <type>void</type><methodname>__wakeup</methodname>
-    <void/>
-   </methodsynopsis>
-
-   <para>
-    <function>serialize</function> verifica se la classe ha una funzione con
-    il nome magico <link linkend="object.sleep">__sleep()</link>. In tal caso,
-    quella funzione viene eseguita prima di qualsiasi serializzazione. Può
-    ripulire l'oggetto e deve restituire un array con i nomi di tutte le
-    variabili di quell'oggetto che devono essere serializzate.
-    Se il metodo non restituisce nulla, viene serializzato &null; e viene
-    emesso un <constant>E_NOTICE</constant>.
-   </para>
-   <note>
-    <para>
-     <link linkend="object.sleep">__sleep()</link> non può restituire i nomi
-     di proprietà private delle classi genitore. Farlo
-     produrrà un errore di livello <constant>E_NOTICE</constant>.
-     Usare <link linkend="object.serialize">__serialize()</link> al suo posto.
-    </para>
-   </note>
-   <note>
-    <para>
-     A partire da PHP 8.0.0, la restituzione di un valore che non è un array da <link linkend="object.sleep">__sleep()</link> genera un avviso. In precedenza, generava una notifica.
-    </para>
-   </note>
-   <para>
-    L'uso previsto di <link linkend="object.sleep">__sleep()</link> è quello di salvare
-    i dati in sospeso o eseguire operazioni di pulizia simili. Inoltre, la funzione è
-    utile se un oggetto molto grande non ha bisogno di essere salvato completamente.
-   </para>
-   <para>
-    Al contrario, <function>unserialize</function> verifica la presenza di una
-    funzione con il nome magico
-    <link linkend="object.wakeup">__wakeup()</link>. Se presente, questa
-    funzione può ricostruire qualsiasi risorsa che l'oggetto potrebbe avere.
-   </para>
-   <para>
-    L'uso previsto di <link linkend="object.wakeup">__wakeup()</link> è quello
-    di ristabilire qualsiasi connessione al database che potrebbe essere stata
-    persa durante la serializzazione e di eseguire altre operazioni di
-    reinizializzazione.
-   </para>
-   <example>
-    <title>Sleep e wakeup</title>
-    <programlisting role="php">
-<![CDATA[
-<?php
-class Connection
-{
-    protected $link;
-    private $dsn, $username, $password;
-
-    public function __construct($dsn, $username, $password)
-    {
-        $this->dsn = $dsn;
-        $this->username = $username;
-        $this->password = $password;
-        $this->connect();
-    }
-
-    private function connect()
-    {
-        $this->link = new PDO($this->dsn, $this->username, $this->password);
-    }
-
-    public function __sleep()
-    {
-        return array('dsn', 'username', 'password');
-    }
-
-    public function __wakeup()
-    {
-        $this->connect();
-    }
-}?>
-]]>
-    </programlisting>
-   </example>
-  </sect2>
 
   <sect2 xml:id="language.oop5.magic.serialize">
    <title>
@@ -256,6 +164,109 @@ class Connection
     </programlisting>
    </example>
   </sect2>
+
+ <sect2 xml:id="language.oop5.magic.sleep">
+  <title>
+   <link linkend="object.sleep">__sleep()</link> e
+   <link linkend="object.wakeup">__wakeup()</link>
+  </title>
+
+  <warning>
+   <simpara>
+    Questo meccanismo di serializzazione è deprecato in modo soft a partire da PHP 8.5.0.
+    Viene mantenuto per retrocompatibilità.
+    Tuttavia, il codice nuovo ed esistente dovrebbe essere migrato in modo da usare i metodi magici
+    <link linkend="object.serialize">__serialize()</link> e
+    <link linkend="object.unserialize">__unserialize()</link>
+    al suo posto.
+   </simpara>
+  </warning>
+
+  <methodsynopsis xml:id="object.sleep">
+   <modifier>public</modifier> <type>array</type><methodname>__sleep</methodname>
+   <void/>
+  </methodsynopsis>
+  <methodsynopsis xml:id="object.wakeup">
+   <modifier>public</modifier> <type>void</type><methodname>__wakeup</methodname>
+   <void/>
+  </methodsynopsis>
+
+  <para>
+   <function>serialize</function> verifica se la classe ha una funzione con
+   il nome magico <link linkend="object.sleep">__sleep()</link>. In tal caso,
+   quella funzione viene eseguita prima di qualsiasi serializzazione. Può
+   ripulire l'oggetto e deve restituire un array con i nomi di tutte le
+   variabili di quell'oggetto che devono essere serializzate.
+   Se il metodo non restituisce nulla, viene serializzato &null; e viene
+   emesso un <constant>E_NOTICE</constant>.
+  </para>
+  <note>
+   <para>
+    <link linkend="object.sleep">__sleep()</link> non può restituire i nomi
+    di proprietà private delle classi genitore. Farlo
+    produrrà un errore di livello <constant>E_NOTICE</constant>.
+    Usare <link linkend="object.serialize">__serialize()</link> al suo posto.
+   </para>
+  </note>
+  <note>
+   <para>
+    A partire da PHP 8.0.0, la restituzione di un valore che non è un array da <link linkend="object.sleep">__sleep()</link> genera un avviso. In precedenza, generava una notifica.
+   </para>
+  </note>
+  <para>
+   L'uso previsto di <link linkend="object.sleep">__sleep()</link> è quello di salvare
+   i dati in sospeso o eseguire operazioni di pulizia simili. Inoltre, la funzione è
+   utile se un oggetto molto grande non ha bisogno di essere salvato completamente.
+  </para>
+  <para>
+   Al contrario, <function>unserialize</function> verifica la presenza di una
+   funzione con il nome magico
+   <link linkend="object.wakeup">__wakeup()</link>. Se presente, questa
+   funzione può ricostruire qualsiasi risorsa che l'oggetto potrebbe avere.
+  </para>
+  <para>
+   L'uso previsto di <link linkend="object.wakeup">__wakeup()</link> è quello
+   di ristabilire qualsiasi connessione al database che potrebbe essere stata
+   persa durante la serializzazione e di eseguire altre operazioni di
+   reinizializzazione.
+  </para>
+  <example>
+   <title>Sleep e wakeup</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+class Connection
+{
+    protected $link;
+    private $dsn, $username, $password;
+
+    public function __construct($dsn, $username, $password)
+    {
+        $this->dsn = $dsn;
+        $this->username = $username;
+        $this->password = $password;
+        $this->connect();
+    }
+
+    private function connect()
+    {
+        $this->link = new PDO($this->dsn, $this->username, $this->password);
+    }
+
+    public function __sleep()
+    {
+        return array('dsn', 'username', 'password');
+    }
+
+    public function __wakeup()
+    {
+        $this->connect();
+    }
+}?>
+]]>
+   </programlisting>
+  </example>
+ </sect2>
 
   <sect2 xml:id="language.oop5.magic.tostring">
    <title><link linkend="object.tostring">__toString()</link></title>
@@ -539,7 +550,8 @@ object(A)#2 (2) {
     </simpara>
     <simpara>
      È responsabilità del programmatore verificare che vengano reimportati solo
-     oggetti la cui classe implementa __set_state().
+     oggetti la cui classe implementa
+     <methodname>__set_state</methodname>.
     </simpara>
    </note>
   </sect2>
@@ -556,6 +568,10 @@ object(A)#2 (2) {
     il metodo non è definito su un oggetto, verranno mostrate tutte le
     proprietà pubbliche, protette e private.
    </para>
+   <simpara>
+    A partire da PHP 8.5.0, restituire &null; da <link linkend="object.debuginfo">__debugInfo()</link>
+    è deprecato. Restituire invece un <type>array</type> vuoto.
+   </simpara>
    <example>
     <title>Utilizzo di <link linkend="object.debuginfo">__debugInfo()</link></title>
     <programlisting role="php">

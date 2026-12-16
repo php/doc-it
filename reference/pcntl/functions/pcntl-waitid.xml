@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: ec891f50fa7c999195c1c792261bfd15e41daf73 Maintainer: pastore Status: ready -->
+<refentry xml:id="function.pcntl-waitid" xmlns="http://docbook.org/ns/docbook">
+ <refnamediv>
+  <refname>pcntl_waitid</refname>
+  <refpurpose>Attende che un processo figlio cambi stato</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis>
+   <type>bool</type><methodname>pcntl_waitid</methodname>
+   <methodparam choice="opt"><type>int</type><parameter>idtype</parameter><initializer><constant>P_ALL</constant></initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>int</type><type>null</type></type><parameter>id</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter role="reference">info</parameter><initializer>[]</initializer></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>flags</parameter><initializer><constant>WEXITED</constant></initializer></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter role="reference">resource_usage</parameter><initializer>[]</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Ottiene informazioni sullo stato relative agli eventi di terminazione, arresto e/o ripresa
+   in uno dei processi figli del chiamante.
+  </para>
+
+  <para>
+   A meno che non venga passato il flag <constant>WNOHANG</constant>, il processo chiamante
+   resterà bloccato finché non si verifica un errore o finché non diventano disponibili informazioni
+   sullo stato che soddisfano tutte le seguenti condizioni:
+   <itemizedlist>
+    <listitem>
+     <simpara>
+      Le informazioni sullo stato provengono da uno dei processi figli nell'insieme di
+      processi figli specificato dagli argomenti <parameter>idtype</parameter> e
+      <parameter>id</parameter>.
+     </simpara>
+    </listitem>
+    <listitem>
+     <simpara>
+      Il cambiamento di stato nelle informazioni sullo stato corrisponde a uno dei flag
+      di cambiamento di stato impostati nell'argomento <parameter>flags</parameter>.
+     </simpara>
+    </listitem>
+   </itemizedlist>
+  </para>
+
+  <para>
+   Se informazioni sullo stato corrispondenti sono disponibili prima della chiamata a
+   <function>pcntl_waitid</function>, il ritorno è immediato. Se informazioni
+   sullo stato corrispondenti sono disponibili per due o più processi figli, l'ordine
+   in cui il loro stato viene segnalato non è specificato.
+  </para>
+
+  <note>
+   <para>
+    Questa documentazione copre la specifica POSIX della funzione
+    <literal>waitid</literal>, insieme ad alcuni parametri aggiuntivi
+    specifici delle implementazioni su Linux, NetBSD e FreeBSD. Vedere la pagina
+    man <literal>waitid(2)</literal> del proprio sistema per i dettagli specifici
+    sul funzionamento di <literal>waitid</literal> nel proprio sistema.
+   </para>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>idtype</parameter></term>
+    <term><parameter>id</parameter></term>
+    <listitem>
+     <simpara>
+      Gli argomenti <parameter>idtype</parameter> e <parameter>id</parameter>
+      vengono usati per specificare quali figli attendere.
+     </simpara>
+     <table>
+      <title>Argomenti <parameter>idtype</parameter> e <parameter>id</parameter> dello standard POSIX</title>
+      <tgroup cols="2">
+       <tbody>
+        <row>
+         <entry>Se <parameter>idtype</parameter> è <literal>P_ALL</literal></entry>
+         <entry>
+          attende qualsiasi processo figlio, <parameter>id</parameter> viene ignorato.
+         </entry>
+        </row>
+        <row>
+         <entry>Se <parameter>idtype</parameter> è <literal>P_PID</literal></entry>
+         <entry>
+          attende il figlio con ID di processo uguale a <parameter>id</parameter>.
+         </entry>
+        </row>
+        <row>
+         <entry>Se <parameter>idtype</parameter> è <literal>P_PGID</literal></entry>
+         <entry>
+          attende qualsiasi figlio con ID del gruppo di processi uguale a <parameter>id</parameter>.
+         </entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </table>
+     <table>
+      <title>Argomenti <parameter>idtype</parameter> e <parameter>id</parameter> specifici di Linux</title>
+      <tgroup cols="2">
+       <tbody>
+        <row>
+         <entry>Se <parameter>idtype</parameter> è <literal>P_PIDFD</literal> (a partire da Linux 5.4)</entry>
+         <entry>
+          attende il figlio a cui si riferisce il descrittore di file PID specificato in
+          <parameter>id</parameter>.
+          (Vedere la pagina man Linux <literal>pidfd_open(2)</literal> per ulteriori
+          informazioni sui descrittori di file PID.)
+         </entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </table>
+     <table>
+      <title>Argomenti <parameter>idtype</parameter> e <parameter>id</parameter> specifici di NetBSD e FreeBSD</title>
+      <tgroup cols="2">
+       <tbody>
+        <row>
+         <entry>
+          Se <parameter>idtype</parameter> è <literal>P_UID</literal>
+         </entry>
+         <entry>
+          attende i processi il cui ID utente effettivo è uguale a
+          <parameter>id</parameter>.
+         </entry>
+        </row>
+        <row>
+         <entry>
+          Se <parameter>idtype</parameter> è <literal>P_GID</literal>
+         </entry>
+         <entry>
+          attende i processi il cui ID gruppo effettivo è uguale a
+          <parameter>id</parameter>.
+         </entry>
+        </row>
+        <row>
+         <entry>
+          Se <parameter>idtype</parameter> è <literal>P_SID</literal>
+         </entry>
+         <entry>
+          attende i processi il cui ID di sessione è uguale a
+          <parameter>id</parameter>.
+          Se il processo figlio ha avviato una propria sessione, il suo ID di sessione sarà
+          uguale al suo ID di processo. Altrimenti l'ID di sessione di un processo
+          figlio corrisponderà all'ID di sessione del chiamante.
+         </entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </table>
+     <table>
+      <title>Argomenti <parameter>idtype</parameter> e <parameter>id</parameter> specifici di FreeBSD</title>
+      <tgroup cols="2">
+       <tbody>
+        <row>
+         <entry>
+          Se <parameter>idtype</parameter> è <literal>P_JAILID</literal>
+         </entry>
+         <entry>
+          attende i processi all'interno di una jail il cui identificatore di jail è uguale a
+          <parameter>id</parameter>.
+         </entry>
+        </row>
+       </tbody>
+      </tgroup>
+     </table>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>info</parameter></term>
+    <listitem>
+     <para>
+      Il parametro <parameter>info</parameter> viene impostato a un array
+      contenente informazioni sul segnale.
+     </para>
+     <para>
+      L'array <parameter>info</parameter> può contenere le seguenti chiavi:
+      <simplelist>
+       <member><literal>signo</literal>: numero del segnale</member>
+       <member><literal>errno</literal>: numero di errore di sistema</member>
+       <member><literal>code</literal>: codice del segnale</member>
+       <member><literal>status</literal>: valore di uscita o segnale</member>
+       <member><literal>pid</literal>: ID del processo mittente</member>
+       <member><literal>uid</literal>: ID utente reale del processo mittente</member>
+       <member><literal>utime</literal>: tempo utente consumato</member>
+       <member><literal>stime</literal>: tempo di sistema consumato</member>
+      </simplelist>
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>flags</parameter></term>
+    <listitem>
+     <para>
+      Il valore di <parameter>flags</parameter> è il valore di zero o più delle
+      seguenti costanti combinate con OR:
+      <table>
+       <title>Valori possibili per <parameter>flags</parameter></title>
+       <tgroup cols="2">
+        <tbody>
+         <row>
+          <entry><constant>WCONTINUED</constant></entry>
+          <entry>
+           Lo stato verrà restituito per qualsiasi processo figlio ripreso il cui
+           stato non è stato segnalato da quando è ripreso dopo un arresto dovuto al controllo
+           dei job, o è stato segnalato solo da chiamate a
+           <function>pcntl_waitid</function> con il flag
+           <constant>WNOWAIT</constant> impostato.
+          </entry>
+         </row>
+         <row>
+          <entry><constant>WEXITED</constant></entry>
+          <entry>
+           Attende i processi che sono usciti.
+          </entry>
+         </row>
+         <row>
+          <entry><constant>WNOHANG</constant></entry>
+          <entry>
+           Non si blocca se non è disponibile alcuno stato; ritorna immediatamente.
+          </entry>
+         </row>
+         <row>
+          <entry><constant>WNOWAIT</constant></entry>
+          <entry>
+           Mantiene in uno stato di attesa possibile il processo il cui stato viene restituito in
+           <parameter>info</parameter>. Ciò non
+           influisce sullo stato del processo; è possibile attendere di nuovo il processo
+           dopo il completamento di questa chiamata.
+          </entry>
+         </row>
+         <row>
+          <entry><constant>WSTOPPED</constant></entry>
+          <entry>
+           Lo stato verrà restituito per qualsiasi figlio che si è fermato alla ricezione
+           di un segnale, e il cui stato non è stato segnalato da quando si
+           è fermato o è stato segnalato solo da chiamate a
+           <function>pcntl_waitid</function> con il flag
+           <constant>WNOWAIT</constant> impostato.
+          </entry>
+         </row>
+        </tbody>
+       </tgroup>
+      </table>
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>resource_usage</parameter></term>
+    <listitem>
+     <simpara>
+      Il parametro <parameter>resource_usage</parameter> viene impostato a un
+      <type>array</type> associativo contenente le statistiche sull'uso delle risorse
+      del processo figlio. Per informazioni sul contenuto vedere
+      <function>getrusage</function>.
+     </simpara>
+     <simpara>
+      È supportato solo se la chiamata di sistema <literal>wait6(2)</literal> è
+      disponibile, ad esempio su FreeBSD, o su Linux tramite la chiamata di sistema
+      <literal>waitid(2)</literal> grezza; altrimenti il parametro viene
+      lasciato invariato.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   <function>pcntl_waitid</function> restituisce &true; se
+   è stato specificato <constant>WNOHANG</constant> e lo stato non è disponibile per
+   alcun processo specificato da <parameter>idtype</parameter> e
+   <parameter>id</parameter>.
+  </para>
+
+  <para>
+   <function>pcntl_waitid</function> restituisce &true; a causa del cambiamento di stato
+   di uno dei suoi figli.
+  </para>
+
+  <para>
+   Altrimenti, viene restituito &false; ed è possibile usare <function>pcntl_get_last_error</function>
+   per ottenere il numero di errore <literal>errno</literal>.
+  </para>
+
+  <note>
+   <para>
+    Una volta ottenuto un numero di errore <literal>errno</literal>,
+    è possibile usare <function>pcntl_strerror</function> per ottenere il messaggio di testo
+    a esso associato.
+   </para>
+  </note>
+ </refsect1>
+
+  <refsect1 role="errors">
+  &reftitle.errors;
+  <table>
+   <title>Valori del numero di errore (<literal>errno</literal>)</title>
+   <tgroup cols="2">
+    <tbody>
+     <row>
+      <entry><constant>ECHILD</constant></entry>
+      <entry>
+       Il processo chiamante non ha processi figli esistenti che non siano già stati attesi.
+      </entry>
+     </row>
+     <row>
+      <entry><constant>EINTR</constant></entry>
+      <entry>
+       <function>pcntl_waitid</function> è stata interrotta da un segnale.
+      </entry>
+     </row>
+     <row>
+      <entry><constant>EINVAL</constant></entry>
+      <entry>
+       È stato specificato un valore non valido per <parameter>flags</parameter>, oppure
+       <parameter>idtype</parameter> e <parameter>id</parameter> specificano un
+       insieme di processi non valido.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </table>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       È stato aggiunto <parameter>resource_usage</parameter>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><function>pcntl_waitpid</function></member>
+    <member><function>pcntl_wait</function></member>
+    <member><function>pcntl_fork</function></member>
+    <member><function>pcntl_signal</function></member>
+    <member><function>pcntl_wifexited</function></member>
+    <member><function>pcntl_wifstopped</function></member>
+    <member><function>pcntl_wifsignaled</function></member>
+    <member><function>pcntl_wexitstatus</function></member>
+    <member><function>pcntl_wtermsig</function></member>
+    <member><function>pcntl_wstopsig</function></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

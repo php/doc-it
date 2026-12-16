@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 44b94f51050d4c9c3a62a88384d4042326a31cb0 Maintainer: pastore Status: ready -->
+<refentry xml:id="reflectionclass.resetaslazyghost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>ReflectionClass::resetAsLazyGhost</refname>
+  <refpurpose>Reimposta un oggetto e lo contrassegna come lazy</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="ReflectionClass">
+   <modifier>public</modifier> <type>void</type><methodname>ReflectionClass::resetAsLazyGhost</methodname>
+   <methodparam><type>object</type><parameter>object</parameter></methodparam>
+   <methodparam><type>callable</type><parameter>initializer</parameter></methodparam>
+   <methodparam choice="opt"><type>int</type><parameter>options</parameter><initializer>0</initializer></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Reimposta un <parameter>object</parameter> esistente e lo contrassegna come lazy.
+  </simpara>
+  <simpara>
+   Il distruttore dell'oggetto viene chiamato (se esiste), a meno che non sia specificato il flag
+   <constant>ReflectionClass::SKIP_DESTRUCTOR</constant>. Nel
+   caso particolare in cui l'oggetto sia un proxy inizializzato, l'istanza reale
+   viene scollegata dal proxy. Se non ci sono più riferimenti all'istanza reale
+   altrove, il suo distruttore viene chiamato indipendentemente dal flag
+   <constant>SKIP_DESTRUCTOR</constant>.
+  </simpara>
+  <simpara>
+   Le proprietà dinamiche vengono rimosse, e il valore delle proprietà dichiarate nella
+   classe viene scartato come se fosse stata chiamata <function>unset</function>, e
+   contrassegnato come lazy. Ciò implica che, se l'oggetto è un'istanza di una sottoclasse
+   con proprietà aggiuntive, queste proprietà non vengono modificate né rese
+   lazy.
+   Anche le <link linkend="language.oop5.properties.readonly-properties">proprietà
+   readonly</link> non vengono modificate né rese lazy se sono
+   <literal>final</literal> o se la classe stessa è <literal>final</literal>.
+  </simpara>
+  <simpara>
+   Se nessuna proprietà è stata contrassegnata come lazy, l'oggetto non viene contrassegnato come lazy. Vedere
+   anche
+   <link linkend="language.oop5.lazy-objects.lifecycle">Ciclo di vita dei Lazy
+   Object</link>.
+  </simpara>
+  <simpara>
+   Altrimenti, dopo aver chiamato questo metodo, il comportamento dell'oggetto è lo stesso
+   di un oggetto creato con
+   <methodname>ReflectionClass::newLazyGhost</methodname> (tranne per
+   le proprietà delle sottoclassi e readonly, come descritto sopra).
+  </simpara>
+  <simpara>
+   L'oggetto non viene sostituito da un altro e la sua identità rimane
+   invariata. Funzionalità come <function>spl_object_id</function>,
+   <function>spl_object_hash</function>,
+   <classname>SplObjectStorage</classname>, <classname>WeakMap</classname>,
+   <classname>WeakReference</classname> o
+   <link linkend="language.oop5.object-comparison">l'operatore di identità
+   (<literal>===</literal>)</link> non ne sono influenzate.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <varlistentry>
+    <term><parameter>object</parameter></term>
+    <listitem>
+     <simpara>
+      Un oggetto non lazy o un lazy object inizializzato.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>initializer</parameter></term>
+    <listitem>
+     <simpara>
+      Una callback di inizializzazione con la stessa firma e lo stesso scopo di
+      <methodname>ReflectionClass::newLazyGhost</methodname>.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry xml:id="reflectionclass.resetaslazyghost.parameters.options">
+    <term><parameter>options</parameter></term>
+    <listitem>
+     <para>
+      <parameter>options</parameter> può essere una combinazione dei seguenti
+      flag:
+      <variablelist>
+       <varlistentry>
+        <term>
+         <constant>ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE</constant>
+        </term>
+        <listitem>
+         <simpara>
+          Per impostazione predefinita, la serializzazione di un lazy object ne attiva
+          l'inizializzazione. L'impostazione di questo flag impedisce l'inizializzazione, consentendo
+          ai lazy object di essere serializzati senza essere inizializzati.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term>
+         <constant>ReflectionClass::SKIP_DESTRUCTOR</constant>
+        </term>
+        <listitem>
+         <simpara>
+          Per impostazione predefinita, il distruttore dell'oggetto viene chiamato (se presente) prima di renderlo
+          lazy. Ciò offre sicurezza riguardo a qualsiasi stato preesistente
+          nell'oggetto. Questo flag disabilita tale comportamento, consentendo agli oggetti di essere reimpostati
+          come lazy senza chiamare il distruttore.
+         </simpara>
+        </listitem>
+       </varlistentry>
+      </variablelist>
+     </para>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   &return.void;
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Una <classname>ReflectionException</classname> se l'oggetto è lazy e
+   non inizializzato.
+  </simpara>
+  <simpara>
+   Un <classname>Error</classname> se l'oggetto è in fase di inizializzazione, o se si sta
+   iterando sulle proprietà dell'oggetto con
+   <link linkend="control-structures.foreach"><literal>foreach</literal></link>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>ReflectionClass::newLazyGhost</methodname></member>
+   <member><methodname>ReflectionClass::resetAsLazyProxy</methodname></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

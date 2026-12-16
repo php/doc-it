@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 40906725410aac6fe8cac4913a557a1784bf04b9 Maintainer: pastore Status: ready -->
+<refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="snmp.set">
+ <refnamediv>
+  <refname>SNMP::set</refname>
+  <refpurpose>Imposta il valore di un oggetto SNMP</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+
+  <methodsynopsis role="SNMP">
+   <modifier>public</modifier> <type>bool</type><methodname>SNMP::set</methodname>
+   <methodparam><type class="union"><type>array</type><type>string</type></type><parameter>objectId</parameter></methodparam>
+   <methodparam><type class="union"><type>array</type><type>string</type></type><parameter>type</parameter></methodparam>
+   <methodparam><type class="union"><type>array</type><type>string</type></type><parameter>value</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Richiede all'agent <acronym>SNMP</acronym> remoto di impostare il valore di
+   uno o più oggetti SNMP specificati da <parameter>objectId</parameter>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <variablelist>
+   <simpara>
+    Se <parameter>objectId</parameter> è una <type>string</type>, anche
+    <parameter>type</parameter> e <parameter>value</parameter> devono essere
+    di tipo <type>string</type>. Se <parameter>objectId</parameter> è un <type>array</type>,
+    <parameter>value</parameter> deve essere un array della stessa dimensione contenente
+    i valori corrispondenti, mentre <parameter>type</parameter> può essere una
+    <type>string</type> (il suo valore verrà usato per tutte le
+    coppie <parameter>objectId</parameter>-<parameter>value</parameter>) oppure
+    un array della stessa dimensione con un valore per ogni OID. Quando vengono usate altre combinazioni
+    dei parametri, possono essere visualizzati alcuni messaggi E_WARNING con una descrizione dettagliata.
+   </simpara>
+   <varlistentry>
+    <term><parameter>objectId</parameter></term>
+    <listitem>
+     <simpara>
+      L'object id SNMP
+     </simpara>
+     <simpara>
+      Quando il numero di OID nell'array object_id è maggiore della
+      proprietà max_oids dell'oggetto, il metodo set dovrà usare più query
+      per eseguire gli aggiornamenti dei valori richiesti. In questo caso le verifiche del tipo e del valore
+      vengono eseguite per ogni blocco, quindi la seconda richiesta o quelle successive potrebbero fallire a causa di
+      un tipo o un valore errato per l'OID richiesto. Per segnalarlo, viene
+      generato un avviso quando il numero di OID nell'array object_id è maggiore di max_oids.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>type</parameter></term>
+    <listitem>
+     &snmp.set.type.values;
+     &snmp.set.type.values.asn.mapping;
+     &snmp.set.type.values.equal.note;
+     &snmp.set.type.values.bitset.note;
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>value</parameter></term>
+    <listitem>
+     <simpara>
+      Il nuovo valore.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   &return.success;
+  </simpara>
+ </refsect1>
+
+ &snmp.methods.exceptions_enable.refsect;
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example xml:id="snmp.set.example.basic">
+   <title>Impostare un singolo object id <acronym>SNMP</acronym></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+  $session = new SNMP(SNMP::VERSION_2C, "127.0.0.1", "private");
+  $session->set('SNMPv2-MIB::sysContact.0', 's', "Nessuno");
+?>
+]]>
+   </programlisting>
+  </example>
+  <example xml:id="snmp.set.example.multiple">
+   <title>Impostare più valori con una singola chiamata a <methodname>SNMP::set</methodname>
+   </title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+  $session = new SNMP(SNMP::VERSION_2C, "127.0.0.1", "private");
+  $session->set(array('SNMPv2-MIB::sysContact.0', 'SNMPv2-MIB::sysLocation.0'), array('s', 's'), array("Nessuno", "Da nessuna parte"));
+// oppure
+  $session->set(array('SNMPv2-MIB::sysContact.0', 'SNMPv2-MIB::sysLocation.0'), 's', array("Nessuno", "Da nessuna parte"));
+?>
+]]>
+   </programlisting>
+  </example>
+   <example xml:id="snmp.set.example.bits">
+    <title>Uso di <methodname>SNMP::set</methodname> per impostare un object id <acronym>SNMP</acronym> di tipo BITS</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+  $session = new SNMP(SNMP::VERSION_2C, "127.0.0.1", "private");
+  $session->set('FOO-MIB::bar.42', 'b', '0 1 2 3 4');
+// oppure
+  $session->set('FOO-MIB::bar.42', 'x', 'F0');
+?>
+ ]]>
+    </programlisting>
+   </example>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>SNMP::get</methodname></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

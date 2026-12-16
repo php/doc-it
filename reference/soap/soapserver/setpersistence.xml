@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 0e165c09c5b960013112a58e82320cc3f3961797 Maintainer: pastore Status: ready -->
+<refentry xml:id="soapserver.setpersistence" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>SoapServer::setPersistence</refname>
+  <refpurpose>Imposta la modalità di persistenza di SoapServer</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="SoapServer">
+   <modifier>public</modifier> <type>void</type><methodname>SoapServer::setPersistence</methodname>
+   <methodparam><type>int</type><parameter>mode</parameter></methodparam>
+  </methodsynopsis>
+  <simpara>
+   Questo metodo consente di modificare lo stato di persistenza di un oggetto <classname>SoapServer</classname> tra
+   le richieste. Questo metodo consente di salvare dati tra le richieste utilizzando le sessioni PHP. Questo metodo
+   ha effetto su un <classname>SoapServer</classname> solo dopo che ha esportato funzioni utilizzando <methodname>SoapServer::setClass</methodname>.
+  </simpara>
+   <note>
+    <simpara>
+     La persistenza <constant>SOAP_PERSISTENCE_SESSION</constant> rende persistenti solo
+     gli oggetti della classe data, ma non i dati statici della classe. In questo
+     caso, usare <varname>$this->bar</varname> invece di <varname>self::$bar</varname>.
+    </simpara>
+   </note>
+   <note>
+    <simpara>
+     <constant>SOAP_PERSISTENCE_SESSION</constant> serializza i dati dell'oggetto della classe tra le richieste.
+     Per utilizzare correttamente le risorse (ad es. <classname>PDO</classname>),
+     dovrebbero essere utilizzati i metodi magici <link linkend="object.unserialize">__unserialize()</link> e
+     <link linkend="object.serialize">__serialize()</link>.
+    </simpara>
+  </note>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>mode</parameter></term>
+     <listitem>
+      <para>
+       Una delle costanti <constant>SOAP_PERSISTENCE_<replaceable>*</replaceable></constant>.
+      </para>
+      <simpara>
+       <constant>SOAP_PERSISTENCE_REQUEST</constant> - I dati di <classname>SoapServer</classname> non persistono tra
+       le richieste. Questo è il comportamento <emphasis role="bold">predefinito</emphasis> di qualsiasi oggetto <classname>SoapServer</classname>
+       dopo la chiamata a <methodname>SoapServer::setClass</methodname>.
+      </simpara>
+      <simpara>
+       <constant>SOAP_PERSISTENCE_SESSION</constant> - I dati di <classname>SoapServer</classname> persistono tra le richieste.
+       Questo si ottiene serializzando i dati della classe <classname>SoapServer</classname> in
+       <varname>$_SESSION['_bogus_session_name']</varname>; per questo motivo
+       <function>session_start</function> deve essere chiamata prima di impostare questa modalità di persistenza.
+      </simpara>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <simpara>
+   &return.void;
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.4.0</entry>
+      <entry>
+       <constant>SOAP_PERSISTENCE_SESSION</constant> ora funziona quando l'estensione session
+       è compilata come modulo condiviso; in precedenza falliva silenziosamente.
+       <methodname>SoapServer::setPersistence</methodname> ora lancia anche un
+       <exceptionname>Error</exceptionname> quando viene richiesta <constant>SOAP_PERSISTENCE_SESSION</constant>
+       mentre l'estensione session non è disponibile.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <function>SoapServer::setPersistence</function></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class MyFirstPersistentSoapServer
+{
+    private $resource; // (Come PDO, mysqli, ecc.)
+    public $myvar1;
+    public $myvar2;
+
+    public function __construct()
+    {
+        $this->resource = CodeToStartOurResourceUp(); // Gestisce l'avvio della risorsa
+    }
+
+    public function __unserialize(array $data): void
+    {
+        $this->myvar1 = $data['myvar1'];
+        $this->myvar2 = $data['myvar2'];
+
+        $this->resource = CodeToStartOurResourceUp();
+    }
+
+    public function __serialize(): array
+    {
+        // Ci si assicura di escludere $resource qui, in modo che i dati di sessione rimangano persistenti.
+        // In caso contrario, la deserializzazione dei dati fallirà
+        // alla richiesta successiva; quindi, un oggetto MyFirstPersistentSoapServer non sarebbe persistente tra le richieste.
+        return [
+            'myvar1' => $this->myvar1,
+            'myvar2' => $this->myvar2,
+        ];
+    }
+}
+
+try {
+    session_start();
+    $server = new SoapServer(null, ['uri' => $_SERVER['REQUEST_URI']]);
+    $server->setClass('MyFirstPersistentSoapServer');
+    // setPersistence DEVE essere chiamato dopo setClass, perché il comportamento di
+    // setClass imposta SOAP_PERSISTENCE_REQUEST all'esecuzione del metodo.
+    $server->setPersistence(SOAP_PERSISTENCE_SESSION);
+    $server->handle();
+} catch (SoapFault $e) {
+    error_log("ERRORE SOAP: " . $e->getMessage());
+}
+
+]]>
+    </programlisting>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <para>
+   <simplelist>
+    <member><methodname>SoapServer::setClass</methodname></member>
+   </simplelist>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

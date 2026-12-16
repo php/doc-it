@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: aaefe41543d382f0753f581cd3053a46f54d2414 Maintainer: pastore Status: ready -->
+<refentry xml:id="splfileobject.fgetcsv" xmlns="http://docbook.org/ns/docbook" xmlns:xi="http://www.w3.org/2001/XInclude">
+ <refnamediv>
+  <refname>SplFileObject::fgetcsv</refname>
+  <refpurpose>Ottiene una riga dal file e ne analizza i campi CSV</refpurpose>
+ </refnamediv>
+
+ <refsynopsisdiv>
+  &warn.deprecated.function-8-6-0;
+ </refsynopsisdiv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <methodsynopsis role="SplFileObject">
+   <modifier role="attribute">#[\Deprecated(since: '8.6')]</modifier>
+   <modifier>public</modifier> <type class="union"><type>array</type><type>false</type></type><methodname>SplFileObject::fgetcsv</methodname>
+   <methodparam choice="opt"><type>string</type><parameter>separator</parameter><initializer>","</initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>enclosure</parameter><initializer>"\""</initializer></methodparam>
+   <methodparam choice="opt"><type>string</type><parameter>escape</parameter><initializer>"\\"</initializer></methodparam>
+  </methodsynopsis>
+  <para>
+   Ottiene dal file una riga in formato <acronym>CSV</acronym> e restituisce un array contenente i campi letti.
+  </para>
+  <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('function.fgetcsv')/db:refsect1[@role='description']//db:note/.)"/>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>separator</parameter></term>
+     <listitem>
+      <para>
+       Il delimitatore di campo (un solo carattere a byte singolo).
+       Per impostazione predefinita è <literal>,</literal> o il valore impostato da una precedente chiamata a
+       <methodname>SplFileObject::setCsvControl</methodname>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>enclosure</parameter></term>
+     <listitem>
+      <para>
+       Il carattere di chiusura del campo (un solo carattere a byte singolo).
+       Per impostazione predefinita è <literal>"</literal> o il valore impostato da una precedente chiamata a
+       <methodname>SplFileObject::setCsvControl</methodname>.
+      </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>escape</parameter></term>
+     <listitem>
+      <para>
+       Il carattere di escape (al massimo un carattere a byte singolo).
+       Per impostazione predefinita è <literal>\</literal> o il valore impostato da una precedente chiamata a
+       <methodname>SplFileObject::setCsvControl</methodname>.
+       Una stringa vuota (<literal>""</literal>) disabilita il meccanismo di escape proprietario.
+      </para>
+      <xi:include xpointer="function.fgetcsv..warn.escape.parameter"/>
+      <warning>
+       <simpara>
+        A partire da PHP 8.4.0, dipendere dal valore predefinito di
+        <parameter>escape</parameter> è deprecato.
+        Deve essere fornito esplicitamente, sia per posizione che mediante l'uso
+        dei <link linkend="functions.named-arguments">named arguments</link>,
+        o con una chiamata a <methodname>SplFileObject::setCsvControl</methodname>.
+       </simpara>
+      </warning>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+  &warning.csv.escape-parameter;
+ </refsect1>
+
+ <refsect1 role="returnvalues">
+  &reftitle.returnvalues;
+  <para>
+   Restituisce un array indicizzato contenente i campi letti, o &false; in caso di errore.
+  </para>
+  <note>
+   <para>
+    Una riga vuota in un file CSV verrà restituita come un array
+    contenente un singolo campo &null;, a meno che non si usi <constant>SplFileObject::SKIP_EMPTY | SplFileObject::DROP_NEW_LINE</constant>,
+    nel qual caso le righe vuote vengono saltate.
+   </para>
+  </note>
+ </refsect1>
+
+ <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('function.fgetcsv')/db:refsect1[@role='errors']/.)"/>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <para>
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        Questo metodo è stato deprecato.
+       </entry>
+      </row>
+      <xi:include xpointer="xmlns(db=http://docbook.org/ns/docbook) xpointer(id('function.fgetcsv')/db:refsect1[@role='changelog']//db:row[db:entry[text()='8.4.0']]/.)"/>
+      <row>
+       <entry>7.4.0</entry>
+       <entry>
+        Il parametro <parameter>escape</parameter> ora accetta anche una stringa
+        vuota per disabilitare il meccanismo di escape proprietario.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>Esempio di <methodname>SplFileObject::fgetcsv</methodname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$file = new SplFileObject("data.csv");
+while (!$file->eof()) {
+    var_dump($file->fgetcsv());
+}
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+  <para>
+   <example>
+    <title>Esempio di <constant>SplFileObject::READ_CSV</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+$file = new SplFileObject("animals.csv");
+$file->setFlags(SplFileObject::READ_CSV);
+foreach ($file as $row) {
+    list($animal, $class, $legs) = $row;
+    printf("L'animale %s è un %s con %d zampe\n", $animal, $class, $legs);
+}
+?>
+]]>
+    </programlisting>
+    <para>Contenuto di animals.csv</para>
+    <programlisting role="txt">
+<![CDATA[
+coccodrillo,rettile,4
+delfino,mammifero,0
+anatra,uccello,2
+koala,mammifero,4
+salmone,pesce,0
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+L'animale coccodrillo è un rettile con 4 zampe
+L'animale delfino è un mammifero con 0 zampe
+L'animale anatra è un uccello con 2 zampe
+L'animale koala è un mammifero con 4 zampe
+L'animale salmone è un pesce con 0 zampe
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+ <refsect1 role="seealso">
+  &reftitle.seealso;
+  <simplelist>
+   <member><methodname>SplFileObject::fputcsv</methodname></member>
+   <member><methodname>SplFileObject::setCsvControl</methodname></member>
+   <member><methodname>SplFileObject::getCsvControl</methodname></member>
+   <member><methodname>SplFileObject::setFlags</methodname></member>
+   <member><constant>SplFileObject::READ_CSV</constant></member>
+   <member><methodname>SplFileObject::current</methodname></member>
+   <member><function>fputcsv</function></member>
+   <member><function>fgetcsv</function></member>
+   <member><function>str_getcsv</function></member>
+  </simplelist>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

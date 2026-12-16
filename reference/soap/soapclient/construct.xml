@@ -1,0 +1,824 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: ef1019817c516a1cf03235e5231eab19c6a41eb0 Maintainer: pastore Status: ready -->
+<refentry xml:id="soapclient.construct" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <refnamediv>
+  <refname>SoapClient::__construct</refname>
+  <refpurpose>Costruttore di SoapClient</refpurpose>
+ </refnamediv>
+
+ <refsect1 role="description">
+  &reftitle.description;
+  <constructorsynopsis role="SoapClient">
+   <modifier>public</modifier> <methodname>SoapClient::__construct</methodname>
+   <methodparam><type class="union"><type>string</type><type>null</type></type><parameter>wsdl</parameter></methodparam>
+   <methodparam choice="opt"><type>array</type><parameter>options</parameter><initializer>[]</initializer></methodparam>
+  </constructorsynopsis>
+  <para>
+   Crea un oggetto <classname>SoapClient</classname> per connettersi a un servizio SOAP.
+  </para>
+ </refsect1>
+
+ <refsect1 role="parameters">
+  &reftitle.parameters;
+  <para>
+   <variablelist>
+    <varlistentry>
+     <term><parameter>wsdl</parameter></term>
+     <listitem>
+      <para>
+       URI di un file <acronym>WSDL</acronym> che descrive il servizio, usato per configurare
+       automaticamente il client. Se non viene fornito, il client opererà in modalità
+       non WSDL.
+      </para>
+      <note>
+       <para>
+        Per impostazione predefinita, il file WSDL viene messo in cache per migliorare le prestazioni. Per disabilitare
+        o configurare questa cache, vedere
+        <link linkend="soap.configuration.list">&ConfigureOptions; SOAP</link>
+        e l'<link linkend="soapclient.construct.options.cache-wsdl">opzione
+        <literal>cache_wsdl</literal></link>.
+       </para>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry>
+     <term><parameter>options</parameter></term>
+     <listitem>
+      <para>
+       Un array associativo che specifica opzioni aggiuntive per il client SOAP.
+       Se viene fornito <parameter>wsdl</parameter>, è opzionale; altrimenti
+       devono essere fornite almeno <literal>location</literal> e
+       <literal>uri</literal>.
+       <variablelist>
+        <varlistentry xml:id="soapclient.construct.options.location">
+         <term>
+          <parameter>location</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           L'URL del server SOAP a cui inviare la richiesta.
+          </para>
+          <para>
+           Obbligatoria se il parametro <parameter>wsdl</parameter> non viene fornito.
+           Se vengono forniti sia il parametro <parameter>wsdl</parameter> sia
+           l'opzione <literal>location</literal>,
+           l'opzione <literal>location</literal> sovrascriverà qualsiasi posizione
+           specificata nel file WSDL.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.uri">
+         <term>
+          <parameter>uri</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Il namespace di destinazione del servizio SOAP.
+          </para>
+          <para>
+           Obbligatoria se il parametro <parameter>wsdl</parameter> non viene fornito;
+           ignorata altrimenti.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.style">
+         <term>
+          <parameter>style</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Specifica lo stile di binding da usare per questo client, tramite le costanti
+           <constant>SOAP_RPC</constant> e <constant>SOAP_DOCUMENT</constant>.
+           <constant>SOAP_RPC</constant> indica il binding in stile RPC, in cui il
+           corpo della richiesta SOAP contiene una codifica standard di una chiamata di funzione.
+           <constant>SOAP_DOCUMENT</constant> indica il binding in stile document,
+           in cui il corpo della richiesta SOAP contiene un documento XML il cui
+           significato è definito dal servizio.
+          </para>
+          <para>
+           Se viene fornito il parametro <parameter>wsdl</parameter>, questa
+           opzione viene ignorata, e lo stile viene letto dal file WSDL.
+          </para>
+          <para>
+           Se non viene fornita né questa opzione né il parametro <parameter>wsdl</parameter>,
+           viene usato lo stile RPC.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.use">
+         <term>
+          <parameter>use</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Specifica lo stile di codifica da usare per questo client, tramite le
+           costanti <constant>SOAP_ENCODED</constant> o <constant>SOAP_LITERAL</constant>.
+           <constant>SOAP_ENCODED</constant> indica la codifica con i tipi
+           definiti nella specifica SOAP.
+           <constant>SOAP_LITERAL</constant> indica la codifica con uno schema
+           definito dal servizio.
+          </para>
+          <para>
+           Se viene fornito il parametro <parameter>wsdl</parameter>, questa
+           opzione viene ignorata, e la codifica viene letta dal file WSDL.
+          </para>
+          <para>
+           Se non viene fornita né questa opzione né il parametro <parameter>wsdl</parameter>,
+           viene usato lo stile "encoded".
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.soap-version">
+         <term>
+          <parameter>soap_version</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Specifica la versione del protocollo SOAP da usare:
+           <constant>SOAP_1_1</constant> per SOAP 1.1,
+           o <constant>SOAP_1_2</constant> per SOAP 1.2.
+          </para>
+          <para>
+           Se omessa, viene usato SOAP 1.1.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.authentication">
+         <term>
+          <parameter>authentication</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Specifica il metodo di autenticazione quando si usa l'autenticazione HTTP
+           nelle richieste. Il valore può essere
+           <constant>SOAP_AUTHENTICATION_BASIC</constant>
+           o <constant>SOAP_AUTHENTICATION_DIGEST</constant>.
+          </para>
+          <para>
+           Se omessa, e viene fornita l'opzione <literal>login</literal>,
+           viene usata l'autenticazione Basic.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.login">
+         <term>
+          <parameter>login</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Nome utente da usare con l'autenticazione HTTP Basic o Digest.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.password">
+         <term>
+          <parameter>password</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Password da usare con l'autenticazione HTTP Basic o Digest.
+          </para>
+          <para>
+           Da non confondere con <literal>passphrase</literal>,
+           che viene usata con l'autenticazione HTTPS tramite certificato client.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.local-cert">
+         <term>
+          <parameter>local_cert</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Percorso di un certificato client da usare con l'autenticazione HTTPS.
+           Deve essere un file codificato in formato <acronym>PEM</acronym> che contiene il certificato
+           e la chiave privata.
+          </para>
+          <para>
+           Il file può anche includere una catena di autorità emittenti, che deve trovarsi
+           dopo il certificato client.
+          </para>
+          <para>
+           Può anche essere impostato tramite
+           <link linkend="soapclient.construct.options.stream-context">
+           <parameter>stream_context</parameter></link>,
+           che consente anche di specificare un file separato per la chiave privata.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.passphrase">
+         <term>
+          <parameter>passphrase</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Passphrase per il certificato client specificato
+           nell'opzione <literal>local_cert</literal>.
+          </para>
+          <para>
+           Da non confondere con <literal>password</literal>,
+           che viene usata per l'autenticazione Basic o Digest.
+          </para>
+          <para>
+           Può anche essere impostata tramite
+           <link linkend="soapclient.construct.options.stream-context">
+           <parameter>stream_context</parameter></link>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.proxy-host">
+         <term>
+          <parameter>proxy_host</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Hostname da usare come server proxy per le richieste HTTP.
+          </para>
+          <para>
+           Deve essere specificata anche l'opzione <literal>proxy_port</literal>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.proxy-port">
+         <term>
+          <parameter>proxy_port</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Porta TCP da usare per la connessione al server proxy
+           specificato in <literal>proxy_host</literal>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.proxy-login">
+         <term>
+          <parameter>proxy_login</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Nome utente opzionale per autenticarsi presso il server proxy
+           specificato in <literal>proxy_host</literal>, usando l'autenticazione
+           HTTP Basic.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.proxy-password">
+         <term>
+          <parameter>proxy_password</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Password opzionale per autenticarsi presso il server proxy
+           specificato in <literal>proxy_host</literal>, usando l'autenticazione
+           HTTP Basic.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.compression">
+         <term>
+          <parameter>compression</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Abilita la compressione delle richieste e delle risposte HTTP SOAP.
+          </para>
+          <para>
+           Il valore dovrebbe essere l'OR bit a bit di tre parti:
+           un <constant>SOAP_COMPRESSION_ACCEPT</constant> opzionale,
+           per inviare un header "Accept-Encoding";
+           <constant>SOAP_COMPRESSION_GZIP</constant>
+           o <constant>SOAP_COMPRESSION_DEFLATE</constant> per indicare
+           l'algoritmo di compressione da usare; e un numero tra 1 e 9
+           per indicare il livello di compressione da usare nella richiesta.
+           Ad esempio, per abilitare la compressione gzip bidirezionale con il livello
+           di compressione massimo, usare
+           <literal>SOAP_COMPRESSION_ACCEPT | SOAP_COMPRESSION_GZIP | 9</literal>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.encoding">
+         <term>
+          <parameter>encoding</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Definisce la codifica interna dei caratteri. Le richieste vengono sempre inviate
+           in UTF-8, e convertite da e verso questa codifica.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.trace">
+         <term>
+          <parameter>trace</parameter>
+          <type>bool</type>
+         </term>
+         <listitem>
+          <para>
+           Cattura le informazioni sulla richiesta e sulla risposta, a cui è poi possibile
+           accedere con i metodi
+           <methodname>SoapClient::__getLastRequest</methodname>,
+           <methodname>SoapClient::__getLastRequestHeaders</methodname>,
+           <methodname>SoapClient::__getLastResponse</methodname>,
+           e <methodname>SoapClient::__getLastResponseHeaders</methodname>.
+          </para>
+          <para>
+           Se omessa, il valore predefinito è &false;
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.classmap">
+         <term>
+          <parameter>classmap</parameter>
+          <type>array</type>
+         </term>
+         <listitem>
+          <para>
+           Usata per mappare i tipi definiti nel WSDL su classi PHP.
+           Dovrebbe essere specificata come un <type>array</type> associativo con
+           i nomi dei tipi del WSDL come chiavi e i nomi delle classi PHP come valori.
+           Si noti che il nome del tipo di un elemento non è necessariamente uguale al
+           nome dell'elemento (tag).
+          </para>
+          <para>
+           I nomi delle classi forniti dovrebbero essere sempre completamente qualificati con gli eventuali
+           <link linkend="language.namespaces">namespace</link>, e non iniziare
+           mai con un <literal>\</literal> iniziale. La forma corretta può essere
+           generata usando
+           <link linkend="language.oop5.basic.class.class">::class</link>.
+          </para>
+          <para>
+           Si noti che quando viene creata una classe, il costruttore non viene chiamato,
+           ma vengono chiamati i metodi magici <link linkend="object.set">__set()</link> e
+           <link linkend="object.get">__get()</link> per le singole
+           proprietà.
+          </para>
+          <simpara>
+           A partire da PHP 8.4.0, le chiavi possono essere specificate anche con la notazione di Clark,
+           nella forma <literal>{namespace}type</literal>, per mappare un tipo di uno
+           specifico namespace XML, ad esempio
+           <literal>'{http://example.com}foo'</literal>. Questo è utile quando
+           lo stesso nome di tipo è definito in più di un namespace.
+          </simpara>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.typemap">
+         <term>
+          <parameter>typemap</parameter>
+          <type>array</type>
+         </term>
+         <listitem>
+          <para>
+           Usata per definire mappature dei tipi tramite funzioni callback definite dall'utente.
+           Ogni mappatura dei tipi dovrebbe essere un array con le chiavi
+           <literal>type_name</literal> (<type>string</type> che specifica il
+           tipo dell'elemento XML);
+           <literal>type_ns</literal> (<type>string</type> contenente l'URI
+           del namespace);
+           <literal>from_xml</literal> (<type>callable</type> che accetta un
+           parametro stringa e restituisce un oggetto) e
+           <literal>to_xml</literal> (<type>callable</type> che accetta un
+           parametro oggetto e restituisce una stringa).
+          </para>
+          <simpara>
+           La stringa restituita da <literal>to_xml</literal> deve essere un
+           elemento XML ben formato, che viene copiato nel messaggio SOAP con
+           i suoi attributi e figli. Non deve iniziare con una dichiarazione del tipo di
+           documento o un'istruzione di elaborazione. Se la callback restituisce
+           qualsiasi altra cosa, come testo semplice, una stringa che non può essere analizzata
+           come XML, o un valore non stringa, viene inviato un elemento vuoto, e non
+           viene generato alcun errore o avviso.
+          </simpara>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.exceptions">
+         <term>
+          <parameter>exceptions</parameter>
+          <type>bool</type>
+         </term>
+         <listitem>
+          <para>
+           Definisce se gli errori lanciano eccezioni di tipo
+           <classname>SoapFault</classname>.
+          </para>
+          <para>
+           Il valore predefinito è &true;
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.connection-timeout">
+         <term>
+          <parameter>connection_timeout</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Definisce un timeout in secondi per la connessione al servizio SOAP.
+           Questa opzione non definisce un timeout per i servizi con risposte lente.
+           Per limitare il tempo di attesa del completamento delle chiamate
+           è disponibile l'opzione di configurazione
+           <link linkend="ini.default-socket-timeout">default_socket_timeout</link>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.cache-wsdl">
+         <term>
+          <parameter>cache_wsdl</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Se viene fornito il parametro <parameter>wsdl</parameter>, e l'opzione di configurazione
+           <link linkend="ini.soap.wsdl-cache-enabled">soap.wsdl_cache_enabled</link>
+           è attiva, questa opzione determina il tipo di cache.
+           Uno tra <constant>WSDL_CACHE_NONE</constant>,
+           <constant>WSDL_CACHE_DISK</constant>,
+           <constant>WSDL_CACHE_MEMORY</constant> o
+           <constant>WSDL_CACHE_BOTH</constant>.
+          </para>
+          <para>
+           Sono disponibili due tipi di cache: la cache in memoria, che conserva il WSDL
+           nella memoria del processo corrente; e la cache su disco, che conserva il
+           WSDL in un file su disco, condiviso tra tutti i processi.
+           La directory da usare per la cache su disco è determinata dall'opzione di configurazione
+           <link linkend="ini.soap.wsdl-cache-dir">soap.wsdl_cache_dir</link>.
+           Entrambe le cache usano la stessa durata,
+           determinata dall'opzione di configurazione
+           <link linkend="ini.soap.wsdl-cache-ttl">soap.wsdl_cache_ttl</link>.
+           La cache in memoria ha anche
+           un numero massimo di voci,
+           determinato dall'opzione di configurazione
+           <link linkend="ini.soap.wsdl-cache-limit">soap.wsdl_cache_limit</link>.
+          </para>
+          <para>
+           Se non specificata, verrà usata l'opzione di configurazione <link linkend="ini.soap.wsdl-cache">
+           soap.wsdl_cache</link>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.user-agent">
+         <term>
+          <parameter>user_agent</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Il valore da usare nell'header HTTP <literal>User-Agent</literal>
+           quando si effettuano le richieste.
+          </para>
+          <para>
+           Può anche essere impostato tramite <link linkend="soapclient.construct.options.stream-context">
+           <parameter>stream_context</parameter></link>.
+          </para>
+          <para>
+           Se non specificato, lo user agent sarà <literal>"PHP-SOAP/"</literal>
+           seguito dal valore di <constant>PHP_VERSION</constant>.
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.stream-context">
+         <term>
+          <parameter>stream_context</parameter>
+          <type>resource</type>
+         </term>
+         <listitem>
+          <para>
+           Un <link linkend="context">contesto di stream</link> creato da
+           <function>stream_context_create</function>, che consente di impostare
+           opzioni aggiuntive.
+          </para>
+          <para>
+           Il contesto può includere <link linkend="context.socket">opzioni di contesto dei socket</link>,
+           <link linkend="context.ssl">opzioni di contesto SSL</link>,
+           più alcune <link linkend="context.http">opzioni di contesto HTTP</link>:
+           <literal>content_type</literal>, <literal>header</literal>,
+           <literal>max_redirects</literal>, <literal>protocol_version</literal>,
+           e <literal>user_agent</literal>.
+          </para>
+          <simpara>
+           Si noti che i seguenti header <acronym>HTTP</acronym> vengono sempre generati automaticamente o
+           a partire da altre opzioni, e verranno ignorati se specificati
+           nell'opzione di contesto <literal>'header'</literal>: <literal>host</literal>,
+           <literal>connection</literal>, <literal>user-agent</literal>,
+           <literal>content-length</literal> e <literal>content-type</literal>.
+          </simpara>
+          <simpara>
+           I seguenti header vengono ignorati solo quando il client li genera autonomamente:
+           <literal>authorization</literal> quando è impostata l'opzione
+           <link linkend="soapclient.construct.options.login">login</link>,
+           <literal>proxy-authorization</literal> quando l'autenticazione del proxy viene inviata usando l'opzione
+           <link linkend="soapclient.construct.options.proxy-login">proxy_login</link>,
+           e <literal>cookie</literal> quando il client ha dei cookie da inviare, ad esempio quelli impostati con
+           <methodname>SoapClient::__setCookie</methodname>.
+           In caso contrario, vengono trasmessi, quindi ad esempio è possibile inviare un bearer token
+           in un header <literal>Authorization</literal> tramite il contesto.
+          </simpara>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.features">
+         <term>
+          <parameter>features</parameter>
+          <type>int</type>
+         </term>
+         <listitem>
+          <para>
+           Una maschera di bit per abilitare una o più delle seguenti funzionalità:
+           <variablelist>
+            <varlistentry>
+             <term>
+              <constant>SOAP_SINGLE_ELEMENT_ARRAYS</constant>
+             </term>
+             <listitem>
+              <para>
+               Quando una risposta viene decodificata in un array, il comportamento predefinito consiste nel rilevare se
+               il nome di un elemento compare una o più volte in un determinato elemento padre.
+               Per gli elementi che compaiono una sola volta, una proprietà dell'oggetto consente l'accesso diretto al
+               contenuto; per gli elementi che compaiono più di una volta, la proprietà contiene un
+               array con il contenuto di ciascun elemento corrispondente.
+              </para>
+              <para>
+               Se la funzionalità <constant>SOAP_SINGLE_ELEMENT_ARRAYS</constant> è abilitata,
+               gli elementi che compaiono una sola volta vengono inseriti in un array di un solo elemento, in modo che
+               l'accesso sia coerente per tutti gli elementi. Questo ha effetto solo quando si usa un WSDL
+               contenente uno schema per la risposta. Vedere la sezione Esempi per un'illustrazione.
+              </para>
+             </listitem>
+            </varlistentry>
+            <varlistentry>
+             <term>
+              <constant>SOAP_USE_XSI_ARRAY_TYPE</constant>
+             </term>
+             <listitem>
+              <para>
+               Quando l'<link linkend="soapclient.construct.options.use">opzione
+               <literal>use</literal></link> o la proprietà WSDL è impostata a <literal>encoded</literal>,
+               forza gli array a usare il tipo <literal>SOAP-ENC:Array</literal>, invece di un
+               tipo specifico dello schema.
+              </para>
+             </listitem>
+            </varlistentry>
+            <varlistentry>
+             <term>
+              <constant>SOAP_WAIT_ONE_WAY_CALLS</constant>
+             </term>
+             <listitem>
+              <para>
+               Attende una risposta anche se il WSDL indica una richiesta unidirezionale.
+              </para>
+             </listitem>
+            </varlistentry>
+           </variablelist>
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.keep-alive">
+         <term>
+          <parameter>keep_alive</parameter>
+          <type>bool</type>
+         </term>
+         <listitem>
+          <para>
+           un valore booleano che definisce se
+           inviare l'header <literal>Connection: Keep-Alive</literal> o
+           <literal>Connection: close</literal>.
+          </para>
+          <para>
+           Il valore predefinito è &true;
+          </para>
+         </listitem>
+        </varlistentry>
+        <varlistentry xml:id="soapclient.construct.options.ssl-method">
+         <term>
+          <parameter>ssl_method</parameter>
+          <type>string</type>
+         </term>
+         <listitem>
+          <para>
+           Specifica la versione del protocollo SSL o TLS da usare con le connessioni
+           HTTP sicure, invece della negoziazione predefinita.
+           Specificare <constant>SOAP_SSL_METHOD_SSLv2</constant>
+           o <constant>SOAP_SSL_METHOD_SSLv3</constant> forzerà rispettivamente l'uso di SSL 2
+           o SSL 3.
+           Specificare <constant>SOAP_SSL_METHOD_SSLv23</constant> non ha alcun effetto;
+           la costante esiste solo per compatibilità con le versioni precedenti.
+           A partire da PHP 7.2.0, nemmeno specificare <constant>SOAP_SSL_METHOD_TLS</constant>
+           ha alcun effetto; nelle versioni precedenti, forzava l'uso di TLS 1.0.
+          </para>
+          <para>
+           Si noti che le versioni 2 e 3 di SSL sono considerate insicure, e potrebbero non
+           essere supportate dalla libreria OpenSSL installata.
+          </para>
+          <para>
+           Questa opzione è <emphasis role="strong">deprecata</emphasis> a partire da PHP 8.1.0.
+           Un'alternativa più flessibile, che consente di specificare
+           singole versioni di TLS, consiste nell'usare l'opzione
+           <link linkend="soapclient.construct.options.stream-context">
+           <parameter>stream_context</parameter></link>
+           con il parametro di contesto 'crypto_method'.
+           <informalexample>
+            <programlisting role="php">
+<![CDATA[
+<?php
+
+// Specifica l'uso del solo TLS 1.3
+$context = stream_context_create([
+    'ssl' => [
+        'crypto_method' => STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT
+     ]
+]);
+
+$client = new SoapClient("some.wsdl", ['stream_context' => $context]);
+]]>
+            </programlisting>
+           </informalexample>
+          </para>
+         </listitem>
+        </varlistentry>
+       </variablelist>
+      </para>
+     </listitem>
+    </varlistentry>
+   </variablelist>
+  </para>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <para>
+   <methodname>SoapClient::__construct</methodname> genera un
+   errore <constant>E_ERROR</constant> se le opzioni <literal>location</literal> e
+   <literal>uri</literal> non vengono fornite in modalità non WSDL.
+  </para>
+  <para>
+   Viene lanciata un'eccezione <classname>SoapFault</classname> se non è possibile
+   caricare l'URI <parameter>wsdl</parameter>.
+  </para>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <para>
+   <example>
+    <title>
+     Esempio di <methodname>SoapClient::__construct</methodname>
+    </title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+$client = new SoapClient("some.wsdl");
+
+$client = new SoapClient("some.wsdl", array('soap_version'   => SOAP_1_2));
+
+$client = new SoapClient("some.wsdl", array('login'          => "some_name",
+                                            'password'       => "some_password"));
+
+$client = new SoapClient("some.wsdl", array('proxy_host'     => "localhost",
+                                            'proxy_port'     => 8080));
+
+$client = new SoapClient("some.wsdl", array('proxy_host'     => "localhost",
+                                            'proxy_port'     => 8080,
+                                            'proxy_login'    => "some_name",
+                                            'proxy_password' => "some_password"));
+
+$client = new SoapClient("some.wsdl", array('local_cert'     => "cert_key.pem"));
+
+$client = new SoapClient(null, array('location' => "http://localhost/soap.php",
+                                     'uri'      => "http://test-uri/"));
+
+$client = new SoapClient(null, array('location' => "http://localhost/soap.php",
+                                     'uri'      => "http://test-uri/",
+                                     'style'    => SOAP_DOCUMENT,
+                                     'use'      => SOAP_LITERAL));
+
+$client = new SoapClient("some.wsdl",
+  array('compression' => SOAP_COMPRESSION_ACCEPT | SOAP_COMPRESSION_GZIP | 9));
+
+$client = new SoapClient("some.wsdl", array('encoding'=>'ISO-8859-1'));
+
+class MyBook {
+    public $title;
+    public $author;
+}
+
+$client = new SoapClient("books.wsdl", array('classmap' => array('book' => "MyBook")));
+
+$typemap = array(
+    array("type_ns"  => "http://schemas.example.com",
+         "type_name" => "book",
+         "from_xml"  => "unserialize_book",
+         "to_xml"    => "serialize_book")
+);
+$client = new SoapClient("books.wsdl", array('typemap' => $typemap));
+
+?>
+]]>
+    </programlisting>
+   </example>
+  </para>
+
+  <para>
+   <example>
+    <title>Uso della funzionalità <constant>SOAP_SINGLE_ELEMENT_ARRAYS</constant></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+/* Si supponga una risposta come questa, e un WSDL appropriato:
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns="urn:example">
+    <SOAP-ENV:Body>
+        <response>
+            <collection>
+                <item>Unico</item>
+            </collection>
+            <collection>
+                <item>Primo</item>
+                <item>Secondo</item>
+            </collection>
+        </response>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+*/
+
+echo "Predefinito:\n";
+
+$client = new TestSoapClient(__DIR__ . '/temp.wsdl');
+$response = $client->exampleRequest();
+var_dump( $response->collection[0]->item );
+var_dump( $response->collection[1]->item );
+
+echo "\nCon SOAP_SINGLE_ELEMENT_ARRAYS:\n";
+
+$client = new TestSoapClient(__DIR__ . '/temp.wsdl', ['features' => SOAP_SINGLE_ELEMENT_ARRAYS]);
+$response = $client->exampleRequest();
+var_dump( $response->collection[0]->item );
+var_dump( $response->collection[1]->item );
+]]>
+    </programlisting>
+
+    &example.outputs;
+
+    <screen>
+<![CDATA[
+Predefinito:
+string(5) "Unico"
+array(2) {
+  [0] =>
+  string(5) "Primo"
+  [1] =>
+  string(7) "Secondo"
+}
+
+Con SOAP_SINGLE_ELEMENT_ARRAYS:
+array(1) {
+  [0] =>
+  string(5) "Unico"
+}
+array(2) {
+  [0] =>
+  string(5) "Primo"
+  [1] =>
+  string(7) "Secondo"
+}
+]]>
+    </screen>
+   </example>
+  </para>
+ </refsect1>
+
+</refentry>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->

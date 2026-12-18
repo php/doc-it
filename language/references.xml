@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5053deabda3ced774b09150978cfb7d0b63a96a5 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 42c994e20367d2874e7e2a618789070b21d5783c Maintainer: pastore Status: ready -->
 <!-- CREDITS: cucinato -->
  <chapter xml:id="language.references" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>Spiegazioni sui riferimenti</title>
@@ -264,35 +264,41 @@ print $a;
   <sect1 xml:id="language.references.arent">
    <title>Cosa i riferimenti non sono</title>
    <para>
-    Come detto prima, i riferimenti non sono puntatori. Questo significa, che
-    il seguente costrutto non fà quello che ci si aspetterebbe:
+    I riferimenti non sono puntatori: assegnare per riferimento a un parametro
+    modifica solo il collegamento del parametro all'interno della funzione.
     <informalexample>
      <programlisting role="php" annotations="non-interactive">
 <![CDATA[
 <?php
+
 function foo(&$var)
 {
-    $var =& $GLOBALS["baz"];
+    $var =& $GLOBALS['baz'];
+    $var = 3;
 }
 
+$bar = 1;
+$baz = 2;
 foo($bar);
+
+echo $bar, "\n"; // 1
+echo $baz, "\n"; // 3
 ]]>
      </programlisting>
     </informalexample>
    </para>
    <simpara>
-    Nell'esempio <varname>$var</varname> in
-    <varname>foo</varname> viene scambiato con
-    <varname>$bar</varname> nella chiamata, e poi
-    riscambiato con <varname>$GLOBALS["baz"]</varname>. Questo non è il modo
-    per collegare <varname>$bar</varname> nell'ambito della chiamata con qualcos'altro
-    usando il meccanismo di riferimento, poiché <varname>$bar</varname> non è
-    disponibile nella funzione <varname>foo</varname> (è rappresentato da
-    <varname>$var</varname>, ma <varname>$var</varname> possiede soltanto
-    il contenuto della variabile e non il collegamento nome-valore nella
-    <link linkend="features.gc.refcounting-basics">tabella dei simboli</link> del chiamante).
-    Si può utilizzare <link linkend="language.references.return">restiture i
-    riferimenti</link> per fare riferimenti a variabili selezionate dalla funzione.
+    Quando viene chiamata <function>foo</function>, <varname>$var</varname> e
+    <varname>$bar</varname> fanno riferimento allo stesso valore.
+    L'assegnazione per riferimento collega <varname>$var</varname> a
+    <code>$GLOBALS['baz']</code> e preserva il collegamento di
+    <varname>$bar</varname> nella
+    <link linkend="features.gc.refcounting-basics">tabella dei simboli</link> del chiamante.
+    L'assegnazione successiva tramite <varname>$var</varname> modifica
+    <varname>$baz</varname> in 3, lasciando <varname>$bar</varname> a 1.
+    Una funzione può <link linkend="language.references.return">restituire un
+    riferimento</link> per permettere al chiamante di collegare una variabile a un valore selezionato
+    dalla funzione.
    </simpara>
   </sect1>
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: edc5e6be66ba998a34c557ee0ea9cd9f9855dddd Maintainer: DavideFarina2010 Status: ready -->
+<!-- EN-Revision: eabe29b77976101a8a7267326b0c272e35721723 Maintainer: DavideFarina2010 Status: ready -->
 <refentry xml:id="function.register-shutdown-function" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>register_shutdown_function</refname>
@@ -116,13 +116,19 @@ register_shutdown_function('shutdown');
    </simpara>
   </note>
   <note>
-   <para>
-    Le funzioni di chiusura vengono eseguite separatamente dal tempo tracciato da
-    <link linkend="ini.max-execution-time">max_execution_time</link>. Ciò significa che
-    anche se un processo viene terminato perché in esecuzione da troppo tempo, le funzioni di chiusura verranno comunque
-    chiamate. Inoltre, se <literal>max_execution_time</literal> si esaurisce mentre
-    una funzione di chiusura è in esecuzione, questa non verrà terminata.
-   </para>
+   <simpara>
+    Durante la normale chiusura, le funzioni registrate condividono il tempo rimanente
+    entro un limite <link linkend="ini.max-execution-time">max_execution_time</link>
+    attivo. Se il limite viene raggiunto mentre una funzione di chiusura è in esecuzione,
+    quella funzione viene terminata e le restanti non vengono chiamate.
+   </simpara>
+   <simpara>
+    Se PHP raggiunge quel limite prima della chiusura, può comunque eseguire le funzioni di chiusura.
+    Nelle build non thread-safe, l'impostazione <link linkend="ini.hard-timeout">hard_timeout</link>
+    può limitare la durata della loro esecuzione. Un hard timeout può anche terminare
+    il processo prima che inizino. Una funzione di chiusura può chiamare
+    <function>set_time_limit</function> per impostare un nuovo limite di tempo di esecuzione.
+   </simpara>
   </note>
  </refsect1>
 

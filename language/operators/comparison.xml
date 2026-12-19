@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 4fc9f9ea7ba36a383613ede343a0820f5cc46aa2 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 6d41012aedc3972377d7d0af72d27bc0848b9c4a Maintainer: pastore Status: ready -->
 <!-- CREDITS: cucinato -->
 <sect1 xml:id="language.operators.comparison">
  <title>Operatori di confronto</title>
@@ -498,15 +498,23 @@ if (isset($_POST['action'])) {
 ]]>
     </programlisting>
    </example>
-   L'espressione <literal>(expr1) ?? (expr2)</literal> viene valutata a
-   <replaceable>expr2</replaceable> se <replaceable>expr1</replaceable> è
-   &null;, e <replaceable>expr1</replaceable> in caso contrario.
+   L'espressione <literal>(expr1) ?? (expr2)</literal> restituisce il valore di
+   <replaceable>expr1</replaceable> se esiste e non è &null;.
+   Altrimenti, valuta e restituisce <replaceable>expr2</replaceable>.
   </para>
-  <para>
-   In particolare, questo operatore non emette un avviso o un avvertimento se il valore del lato
-   sinistro non esiste, proprio come <function>isset</function>. Questo è particolarmente
-   utile sulle chiavi degli array.
-  </para>
+  <simpara>
+   Come per <function>isset</function>, accedere a una variabile, a un elemento
+   di array o a una proprietà di oggetto non definiti come operando sinistro non
+   emette un avviso o un avvertimento. Questo vale anche per una variabile non
+   definita usata come ricevente di una singola chiamata di metodo <link linkend="language.oop5.basic.nullsafe">nullsafe</link>,
+   come <literal>$object?-&gt;width() ?? 'fallback'</literal>.
+   Una catena di chiamate come
+   <literal>$object?-&gt;a()?-&gt;b() ?? 'fallback'</literal> emette comunque un
+   avvertimento quando <varname>$object</varname> non è definita.
+   Un elemento di array o una proprietà non definiti usati come ricevente di una
+   chiamata di metodo emettono comunque un avvertimento, così come possono farlo
+   altre parti dell'operando sinistro, come gli argomenti di funzione.
+  </simpara>
   <note>
    <simpara>
     Si prega di notare che l'operatore null coalescing è un'espressione, e che essa
@@ -518,11 +526,14 @@ if (isset($_POST['action'])) {
    </simpara>
   </note>
   <note>
-   <para>
-    L'operatore null coalescing ha una precedenza bassa. Ciò significa che se lo si mescola
-    con altri operatori (come la concatenazione di stringhe o gli operatori aritmetici)
-    saranno probabilmente necessarie parentesi.
-   </para>
+   <simpara>
+    L'operatore null coalescing ha una precedenza più bassa della concatenazione
+    di stringhe e degli operatori aritmetici. Nella prima istruzione qui sotto,
+    l'intera concatenazione è l'operando sinistro di <literal>??</literal>, e leggere
+    <varname>$name</varname> non definita durante la concatenazione emette un
+    avvertimento. Le parentesi nella seconda istruzione rendono
+    <varname>$name</varname> l'operando sinistro di <literal>??</literal>.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php

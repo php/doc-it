@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 45a37011a23b2403c15f0e18cdda65e35de6af34 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: e2203f4003f86f881f430b31be080f24eb7867dd Maintainer: pastore Status: ready -->
 <!-- CREDITS: spisto -->
  <chapter xml:id="language.functions" xmlns="http://docbook.org/ns/docbook" annotations="interactive">
   <title>Funzioni</title>
@@ -773,6 +773,46 @@ var_dump(foo(...[1, 2], b: 20)); // Fatal error. Named parameter $b overwrites p
     </example>
 
     <simpara>
+     In una funzione definita dall'utente con un
+     <link linkend="functions.variable-arg-list">parametro variadico</link>,
+     gli argomenti nominali che non corrispondono a un parametro non variadico vengono raccolti
+     nell'array variadico, usando i loro nomi come chiavi stringa.
+    </simpara>
+
+    <example>
+     <title>Raccolta di argomenti nominali in un parametro variadico</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+function collect($first, ...$rest)
+{
+    var_dump($rest);
+}
+
+collect(first: 1, second: 2);
+?>
+]]>
+     </programlisting>
+     &example.outputs;
+     <screen>
+<![CDATA[
+array(1) {
+  ["second"]=>
+  int(2)
+}
+]]>
+     </screen>
+    </example>
+
+    <simpara>
+     La maggior parte delle funzioni interne variadiche, come <function>array_intersect</function>
+     e <function>sprintf</function>, lancia un
+     <exceptionname>ArgumentCountError</exceptionname> per gli argomenti nominali che
+     non corrispondono a un parametro non variadico. Alcune, come
+     <function>call_user_func</function>, li inoltrano invece alla funzione chiamata.
+    </simpara>
+
+    <simpara>
      Alcune funzioni interne documentano una firma alternativa, come ad esempio
      <function>session_set_save_handler</function>, i cui nomi dei parametri non
      esistono nella funzione stessa. Questi nomi non possono essere usati come argomenti
@@ -967,7 +1007,7 @@ class Foo
 
 echo Foo::$variable ."\n"; // Questo stampa 'proprietà statica'. Non ha bisogno di una $variable in questo ambito.
 $variable = "Variable";
-Foo::$variable();  // Questo chiama $foo->Variable() leggendo $variable da questo ambito.
+Foo::$variable();  // Questo chiama Foo::Variable() leggendo $variable da questo ambito.
 ]]>
      </programlisting>
      &example.outputs;

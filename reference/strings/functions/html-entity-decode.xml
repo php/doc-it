@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: a6e2cadfffc6d4574ef4a2dc4f059c871abba259 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: pastore Status: ready -->
 <!-- CREDITS: darvina -->
 <refentry xml:id="function.html-entity-decode" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -28,6 +28,10 @@
    associato alla codifica scelta e sono consentiti nel tipo di
    documento scelto. Tutte le altre entità vengono lasciate invariate.
   </para>
+  <simpara>
+   Un'entità viene riconosciuta solo quando è terminata da un punto e virgola
+   (<literal>;</literal>).
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -125,6 +129,16 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Viene emesso un <constant>E_WARNING</constant> se
+   <parameter>encoding</parameter> non è una codifica supportata e
+   <parameter>string</parameter> contiene una e commerciale
+   (<literal>&amp;</literal>). In quel caso viene usata UTF-8.
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <informaltable>
@@ -180,13 +194,14 @@ echo $b, PHP_EOL; // Ora porto "a spasso" l'amico <b>cane</b>
  <refsect1 role="notes">
   &reftitle.notes;
   <note>
-   <para>
-    Ci si potrebbe chiedere perché trim(html_entity_decode('&amp;nbsp;')); non
-    riduca la stringa a una stringa vuota: ciò accade perché l'entità '&amp;nbsp;'
-    non corrisponde al codice ASCII 32 (che viene rimosso da
-    <function>trim</function>) ma al codice ASCII 160 (0xa0) nella codifica predefinita ISO
-    8859-1.
-   </para>
+   <simpara>
+    Ci si potrebbe chiedere perché <code>trim(html_entity_decode('&amp;nbsp;'))</code>
+    non riduca la stringa a una stringa vuota: ciò accade perché
+    <literal>&amp;nbsp;</literal> è U+00A0 NO-BREAK SPACE, non lo spazio ASCII
+    (U+0020) che <function>trim</function> rimuove per impostazione predefinita.
+    In UTF-8 (la codifica predefinita), U+00A0 è codificato come i due byte
+    <literal>0xC2 0xA0</literal>.
+   </simpara>
   </note>
  </refsect1>
 

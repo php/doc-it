@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 45042fef652f1b4e904e809fcbfcf31f6c60670b Maintainer: pastore Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: pastore Status: ready -->
 <!-- CREDITS: darvina -->
 <refentry xml:id="function.addcslashes" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,10 +14,12 @@
    <methodparam><type>string</type><parameter>string</parameter></methodparam>
    <methodparam><type>string</type><parameter>characters</parameter></methodparam>
   </methodsynopsis>
-  <para>
+  <simpara>
    La funzione restituisce una stringa con il carattere di backslash '\' anteposto
    ai caratteri che sono indicati nel parametro <parameter>characters</parameter>.
-  </para>
+   Se <parameter>characters</parameter> è vuoto, la stringa viene restituita
+   invariata.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -35,14 +37,16 @@
     <varlistentry>
      <term><parameter>characters</parameter></term>
      <listitem>
-      <para>
+      <simpara>
        Una lista dei caratteri su cui effettuare l'escape. Se
        <parameter>characters</parameter> contiene i caratteri
        <literal>\n</literal>, <literal>\r</literal> ecc., essi sono
-       convertiti nello stile C-like, mentre gli altri caratteri non alfanumerici
-       con codici ASCII minori di 32 e maggiori di 126 sono convertiti nella
-       rappresentazione ottale.
-      </para>
+       convertiti nello stile C-like, mentre gli altri caratteri
+       con codici ASCII minori di 32 e maggiori di 126 sono convertiti in
+       una rappresentazione ottale a tre cifre (per esempio, il byte NUL viene
+       convertito in <literal>\000</literal>). Ai caratteri con codici ASCII
+       compresi tra 32 e 126 viene anteposto un singolo backslash.
+      </simpara>
       <para>
        Quando si definisce una sequenza di caratteri nel parametro <parameter>characters</parameter>
        assicurarsi di sapere quali caratteri sono presenti tra i
@@ -65,6 +69,9 @@ echo addcslashes('foo[ ]', 'A..z');
        nessun intervallo.  Solo sui caratteri di inizio e di fine e sul punto ('.') sarà
        effettuato l'escape. Usare la funzione <function>ord</function> per trovare il
        valore ASCII per un carattere.
+       Viene emesso un <constant>E_WARNING</constant> per un intervallo non valido,
+       per esempio quando non è crescente, o quando non c'è alcun
+       carattere su un lato dei <literal>..</literal>.
        <example>
         <title><function>addcslashes</function> con Caratteri in Ordine Errato</title>
         <programlisting role="php">

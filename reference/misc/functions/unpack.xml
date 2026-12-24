@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: c62ef37e0d58067b393a6cf3a14aefed90bc0bff Maintainer: DavideFarina2010 Status: ready -->
+<!-- EN-Revision: ed3f696bd6aa2ed51a468c129c9509299a870520 Maintainer: DavideFarina2010 Status: ready -->
 <refentry xml:id="function.unpack" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>unpack</refname>
@@ -53,6 +53,13 @@
       <para>
        Si veda <function>pack</function> per una spiegazione dei codici di formato.
       </para>
+      <simpara>
+       A partire da PHP 8.6.0, i modificatori di endianness <literal>&lt;</literal>
+       e <literal>&gt;</literal> sono accettati dopo gli stessi codici di formato
+       di <function>pack</function>. Il modificatore segue immediatamente il
+       codice di formato, prima del ripetitore e del nome, come in
+       <literal>s&gt;2values</literal>.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -83,6 +90,14 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lancia un <exceptionname>ValueError</exceptionname> se un modificatore di endianness viene
+   applicato a un codice di formato che non lo accetta.
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
@@ -95,6 +110,18 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        I modificatori di endianness <literal>&lt;</literal> e <literal>&gt;</literal>
+        sono ora accettati dopo i codici di formato <literal>s</literal>,
+        <literal>S</literal>, <literal>l</literal>, <literal>L</literal>,
+        <literal>q</literal>, <literal>Q</literal>, <literal>f</literal> e
+        <literal>d</literal>. Un <literal>&lt;</literal> o un
+        <literal>&gt;</literal> che segue direttamente un codice di formato non viene
+        più letto come il primo carattere del nome dell'elemento.
+       </entry>
+      </row>
       <row>
        <entry>7.2.0</entry>
        <entry>
@@ -165,6 +192,28 @@ Array
      </screen>
     </example>
    </para>
+
+  <example>
+   <title>Esempio di <function>unpack</function> con i modificatori di endianness</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$binarydata = "\x12\x34\x12\x34";
+$array = unpack("s>big/s<little", $binarydata);
+print_r($array);
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [big] => 4660
+    [little] => 13330
+)
+]]>
+   </screen>
+  </example>
   </refsect1>
 
  <refsect1 role="notes">

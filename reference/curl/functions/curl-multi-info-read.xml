@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- EN-Revision: 976425d4f6eec32448be3cc22ec063015921b753 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: a42dd0f5ed529453a0acd232d197a7ad641b7ee8 Maintainer: pastore Status: ready -->
 <!-- CREDITS: darvina -->
 <refentry xml:id="function.curl-multi-info-read" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,23 +14,16 @@
    <methodparam><type>CurlMultiHandle</type><parameter>multi_handle</parameter></methodparam>
    <methodparam choice="opt"><type>int</type><parameter role="reference">queued_messages</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
-  <para>
-   Chiede all'handle multiplo se c'è qualche messaggio o informazione dai trasferimenti individuali. 
-   I messaggi possono includere informazioni come un codice di errore dal trasferimento o solo il fatto
-   che il trasferimento è completato.
-  </para>
-  <para>   
-   Chiamate ripetute a questa funzione restituiranno un nuovo risultato ogni volta, finché non viene restituito un &false; 
-   come segnale che non c'è più nulla da ottenere a quel punto. L'intero a cui punterà 
-   <parameter>queued_messages</parameter> conterrà il numero dei messaggi rimanenti dopo che questa
-   funzione è stata chiamata.
-  </para>
-  <warning>
-   <para>
-    I dati a cui la risorsa restituita punta non sopravviveranno chiamando 
-    <function>curl_multi_remove_handle</function>.
-   </para>
-  </warning>
+  <simpara>
+   Legge e rimuove il messaggio successivo dalla coda di
+   <parameter>multi_handle</parameter>. Chiamare ripetutamente questa funzione
+   per leggere tutti i messaggi disponibili.
+  </simpara>
+  <simpara>
+   Una volta letto il messaggio di un trasferimento, il suo risultato è
+   disponibile anche tramite <function>curl_errno</function> e
+   <function>curl_error</function> per il gestore associato.
+  </simpara>
  </refsect1>
  
  <refsect1 role="parameters">
@@ -41,9 +34,11 @@
     <varlistentry>
      <term><parameter>queued_messages</parameter></term>
      <listitem>
-      <para>
-       Il numero di messaggi che sono ancora in coda
-      </para>
+      <simpara>
+       Quando viene letto un messaggio, questo parametro viene impostato al numero di
+       messaggi rimanenti nella coda. Se non è disponibile alcun messaggio,
+       il parametro viene lasciato invariato.
+      </simpara>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -52,9 +47,10 @@
  
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   In caso di successo, restituisce un array associativo per il messaggio, &false; in caso di fallimento.
-  </para>
+  <simpara>
+   Restituisce un array associativo che descrive il messaggio successivo, o &false;
+   se non è disponibile alcun messaggio.
+  </simpara>
   <para>
    <table>
     <title>Contenuto dell'array restituito</title>
@@ -78,7 +74,8 @@
       </row>
       <row>
        <entry><literal>handle</literal></entry>
-       <entry>Risorsa di tipo curl indica l'handle a cui è associato.</entry>
+       <entry>L'istanza di <classname>CurlHandle</classname> associata
+       al trasferimento.</entry>
       </row>
      </tbody>
     </tgroup>

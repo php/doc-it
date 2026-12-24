@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: c62ef37e0d58067b393a6cf3a14aefed90bc0bff Maintainer: DavideFarina2010 Status: ready -->
+<!-- EN-Revision: ed3f696bd6aa2ed51a468c129c9509299a870520 Maintainer: DavideFarina2010 Status: ready -->
 <refentry xml:id="function.pack" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>pack</refname>
@@ -47,6 +47,25 @@
        contatore di ripetizione specifica quanti argomenti dati vengono consumati e impacchettati
        nella stringa binaria risultante.
       </para>
+      <simpara>
+       A partire da PHP 8.6.0, i codici di formato <literal>s</literal>, <literal>S</literal>,
+       <literal>l</literal>, <literal>L</literal>, <literal>q</literal>,
+       <literal>Q</literal>, <literal>f</literal> e <literal>d</literal>
+       possono essere seguiti da un modificatore di endianness, posto prima
+       dell'argomento ripetitore: <literal>&lt;</literal> seleziona l'ordine dei byte little endian
+       e <literal>&gt;</literal> seleziona l'ordine dei byte big endian. Senza un
+       modificatore, questi codici usano l'ordine dei byte della macchina. Per esempio,
+       <literal>l&gt;2</literal> impacchetta due interi a 32 bit con ordine dei byte
+       big endian.
+      </simpara>
+      <simpara>
+       Il modificatore non è accettato dagli altri codici di formato. Ciò include
+       i codici che definiscono già un ordine dei byte
+       (<literal>n</literal>, <literal>v</literal>, <literal>N</literal>,
+       <literal>V</literal>, <literal>J</literal>, <literal>P</literal>,
+       <literal>g</literal>, <literal>G</literal>, <literal>e</literal> e
+       <literal>E</literal>).
+      </simpara>
       <para>
        I formati attualmente implementati sono:
        <table>
@@ -196,6 +215,14 @@
   </para>
  </refsect1>
  
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lancia un <exceptionname>ValueError</exceptionname> se un modificatore di endianness viene
+   applicato a un codice di formato che non lo accetta.
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
@@ -208,6 +235,16 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        I modificatori di endianness <literal>&lt;</literal> e <literal>&gt;</literal>
+        sono ora accettati dopo i codici di formato <literal>s</literal>,
+        <literal>S</literal>, <literal>l</literal>, <literal>L</literal>,
+        <literal>q</literal>, <literal>Q</literal>, <literal>f</literal> e
+        <literal>d</literal>.
+       </entry>
+      </row>
       <row>
        <entry>8.0.0</entry>
        <entry>
@@ -250,6 +287,26 @@ $binarydata = pack("nvc*", 0x1234, 0x5678, 65, 66);
     </para>
    </example>
   </para>
+
+  <example>
+   <title>Esempio di <function>pack</function> con i modificatori di endianness</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+echo bin2hex(pack("s>", 0x1234)), "\n";
+echo bin2hex(pack("s<", 0x1234)), "\n";
+echo bin2hex(pack("l>2", 1, 2)), "\n";
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+1234
+3412
+0000000100000002
+]]>
+   </screen>
+  </example>
  </refsect1>
  
  <refsect1 role="notes">

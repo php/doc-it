@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: lacatoire Status: ready -->
 
 <refentry xml:id="context.http" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
  <refnamediv>
@@ -216,6 +216,16 @@
       <simpara>
        Il valore predefinito è &null;.
       </simpara>
+      <caution>
+       <simpara>
+        I parser di URL che seguono standard diversi interpretano gli URL in modo diverso.
+        Validare un URL con un parser e poi recuperarlo con un parser diverso
+        può consentire di aggirare la validazione. Questa opzione deve corrispondere al
+        parser usato per la validazione. In particolare, il parser predefinito
+        basato su <function>parse_url</function> non segue alcuno
+        standard consolidato e accetta URL non validi.
+       </simpara>
+      </caution>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -322,6 +332,38 @@ $context = stream_context_create([
 ]);
 
 $result = file_get_contents('http://example.com/', false, $context);
+]]>
+   </programlisting>
+  </example>
+  <example xml:id="context.http.example-uri-parser-class">
+   <title>Recuperare un URL con il parser usato per controllarne l'host</title>
+   <simpara>
+    <classname>Uri\WhatWg\Url</classname> tratta il backslash come la fine
+    dell'host, mentre il parser predefinito prende l'host dopo la
+    <literal>@</literal>. Con <parameter>uri_parser_class</parameter>, la
+    richiesta viene inviata a <literal>allowed.example</literal>; senza,
+    verrebbe inviata a <literal>other.example</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$input = 'http://allowed.example\@other.example/';
+
+$url = new \Uri\WhatWg\Url($input);
+var_dump($url->getAsciiHost());            // string(15) "allowed.example"
+var_dump(parse_url($input, PHP_URL_HOST)); // string(13) "other.example"
+
+if ($url->getAsciiHost() === 'allowed.example') {
+    $context = stream_context_create([
+        'http' => [
+            'uri_parser_class' => \Uri\WhatWg\Url::class,
+        ],
+    ]);
+
+    $result = file_get_contents($input, false, $context);
+}
+?>
 ]]>
    </programlisting>
   </example>

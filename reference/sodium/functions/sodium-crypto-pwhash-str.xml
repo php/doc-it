@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: pastore Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash-str">
  <refnamediv>
   <refname>sodium_crypto_pwhash_str</refname>
@@ -27,6 +27,7 @@ Usa un algoritmo di hash oneroso in termini di CPU e memoria insieme a un salt g
     <listitem>
      <simpara>
       <type>string</type>; La password per cui generare un hash.
+      Una password vuota è consentita, ma emette un avviso.
      </simpara>
     </listitem>
    </varlistentry>
@@ -34,7 +35,7 @@ Usa un algoritmo di hash oneroso in termini di CPU e memoria insieme a un salt g
     <term><parameter>opslimit</parameter></term>
     <listitem>
      <simpara>
-      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Sono disponibili costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
+      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Deve essere maggiore o uguale al valore minimo supportato (attualmente 1). Sono disponibili costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
      </simpara>
     </listitem>
    </varlistentry>
@@ -42,7 +43,7 @@ Usa un algoritmo di hash oneroso in termini di CPU e memoria insieme a un salt g
     <term><parameter>memlimit</parameter></term>
     <listitem>
      <simpara>
-      La quantità massima di RAM che la funzione userà, in byte. Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di opslimit corrispondenti.
+      La quantità massima di RAM che la funzione userà, in byte. Deve essere maggiore o uguale al valore minimo supportato (attualmente 8192 byte). Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di opslimit corrispondenti.
      </simpara>
     </listitem>
    </varlistentry>
@@ -52,7 +53,9 @@ Usa un algoritmo di hash oneroso in termini di CPU e memoria insieme a un salt g
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   Restituisce l'hash della password.
+   Restituisce l'hash della password, come stringa ASCII (senza byte NUL).
+   È lungo al massimo 127 byte; con l'attuale formato Argon2id e
+   i parametri interattivi è di 97 byte.
   </simpara>
   <simpara>
    Per produrre lo stesso hash della password dalla stessa password, devono essere usati gli stessi valori di <parameter>opslimit</parameter> e <parameter>memlimit</parameter>. Questi sono incorporati nell'hash generato, quindi
@@ -60,6 +63,49 @@ Usa un algoritmo di hash oneroso in termini di CPU e memoria insieme a un salt g
    alla funzione <function>sodium_crypto_pwhash_str_verify</function> di verificare l'hash senza
    bisogno di un'archiviazione separata per gli altri parametri.
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>opslimit</parameter> o <parameter>memlimit</parameter> è
+     minore o uguale a 0, o inferiore al valore minimo supportato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia una <exceptionname>SodiumException</exceptionname> se l'hash
+     non può essere calcolato, per esempio se non c'è abbastanza memoria disponibile.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Ora viene lanciato un <exceptionname>ValueError</exceptionname> quando un
+       argomento è fuori dall'intervallo consentito. In precedenza, veniva lanciata una
+       <exceptionname>SodiumException</exceptionname>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
   <refsect1 role="examples">

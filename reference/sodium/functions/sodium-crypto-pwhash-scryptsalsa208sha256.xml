@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: pastore Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash-scryptsalsa208sha256">
  <refnamediv>
   <refname>sodium_crypto_pwhash_scryptsalsa208sha256</refname>
@@ -33,7 +33,8 @@
     <term><parameter>length</parameter></term>
     <listitem>
      <simpara>
-      La lunghezza dell'hash della password da generare, in byte.
+      La lunghezza della chiave derivata da generare, in byte.
+      Deve essere almeno 16.
      </simpara>
     </listitem>
    </varlistentry>
@@ -41,7 +42,8 @@
     <term><parameter>password</parameter></term>
     <listitem>
      <simpara>
-      La password per cui generare un hash.
+      La password da cui derivare la chiave.
+      Una password vuota è consentita, ma emette un avviso.
      </simpara>
     </listitem>
    </varlistentry>
@@ -49,7 +51,7 @@
     <term><parameter>salt</parameter></term>
     <listitem>
      <simpara>
-      Un salt da aggiungere alla password prima dell'hashing. Il salt dovrebbe essere imprevedibile, idealmente generato da una buona fonte di numeri casuali come <function>random_bytes</function>, e avere una lunghezza di almeno <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant> byte.
+      Un salt da aggiungere alla password prima dell'hashing. Il salt dovrebbe essere imprevedibile, idealmente generato da una buona fonte di numeri casuali come <function>random_bytes</function>, e avere una lunghezza di esattamente <link linkend="constant.sodium-crypto-pwhash-scryptsalsa208sha256-saltbytes"><constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant></link> (32) byte.
      </simpara>
     </listitem>
    </varlistentry>
@@ -57,7 +59,7 @@
     <term><parameter>opslimit</parameter></term>
     <listitem>
      <simpara>
-      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Sono disponibili alcune costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_INTERACTIVE</constant> e <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_SENSITIVE</constant>.
+      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Deve essere almeno <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_INTERACTIVE</constant> (524288). Sono disponibili alcune costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_INTERACTIVE</constant> e <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_OPSLIMIT_SENSITIVE</constant>.
      </simpara>
     </listitem>
    </varlistentry>
@@ -65,7 +67,7 @@
     <term><parameter>memlimit</parameter></term>
     <listitem>
      <simpara>
-      La quantità massima di RAM che la funzione userà, in byte. Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_INTERACTIVE</constant> e <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di <parameter>opslimit</parameter> corrispondenti.
+      La quantità massima di RAM che la funzione userà, in byte. Deve essere almeno <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_INTERACTIVE</constant> (16777216). Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_INTERACTIVE</constant> e <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di <parameter>opslimit</parameter> corrispondenti.
      </simpara>
     </listitem>
    </varlistentry>
@@ -75,8 +77,66 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   Una stringa di byte della lunghezza desiderata.
+   La chiave derivata, come stringa binaria grezza di esattamente
+   <parameter>length</parameter> byte.
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>length</parameter> è minore o uguale a 0.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>salt</parameter> non è lungo
+     <constant>SODIUM_CRYPTO_PWHASH_SCRYPTSALSA208SHA256_SALTBYTES</constant>
+     byte.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>opslimit</parameter> o <parameter>memlimit</parameter> è
+     minore o uguale a 0, o inferiore al valore minimo supportato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia una <exceptionname>SodiumException</exceptionname> se la chiave non può
+     essere derivata, per esempio se <parameter>length</parameter> è compreso tra 1 e 15.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Ora viene lanciato un <exceptionname>ValueError</exceptionname> quando un
+       argomento è fuori dall'intervallo consentito. In precedenza, veniva lanciata una
+       <exceptionname>SodiumException</exceptionname>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
 

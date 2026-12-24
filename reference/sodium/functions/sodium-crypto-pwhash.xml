@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: pastore Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash">
  <refnamediv>
   <refname>sodium_crypto_pwhash</refname>
@@ -33,7 +33,8 @@
     <term><parameter>length</parameter></term>
     <listitem>
      <simpara>
-      <type>int</type>; La lunghezza dell'hash della password da generare, in byte.
+      <type>int</type>; La lunghezza della chiave derivata da generare, in byte.
+      Deve essere almeno 16.
      </simpara>
     </listitem>
    </varlistentry>
@@ -41,7 +42,8 @@
     <term><parameter>password</parameter></term>
     <listitem>
      <simpara>
-      <type>string</type>; La password per cui generare un hash.
+      <type>string</type>; La password da cui derivare la chiave.
+      Una password vuota è consentita, ma emette un avviso.
      </simpara>
     </listitem>
    </varlistentry>
@@ -49,7 +51,7 @@
     <term><parameter>salt</parameter></term>
     <listitem>
      <simpara>
-      Un salt da aggiungere alla password prima dell'hashing. Il salt dovrebbe essere imprevedibile, idealmente generato da una buona fonte di numeri casuali come <function>random_bytes</function>, e avere una lunghezza di esattamente <constant>SODIUM_CRYPTO_PWHASH_SALTBYTES</constant> byte.
+      Un salt da aggiungere alla password prima dell'hashing. Il salt dovrebbe essere imprevedibile, idealmente generato da una buona fonte di numeri casuali come <function>random_bytes</function>, e avere una lunghezza di esattamente <link linkend="constant.sodium-crypto-pwhash-saltbytes"><constant>SODIUM_CRYPTO_PWHASH_SALTBYTES</constant></link> (16) byte.
      </simpara>
     </listitem>
    </varlistentry>
@@ -57,7 +59,7 @@
     <term><parameter>opslimit</parameter></term>
     <listitem>
      <simpara>
-      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Sono disponibili alcune costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
+      Rappresenta la quantità massima di calcoli da eseguire. Aumentando questo numero, la funzione richiederà più cicli di CPU per calcolare una chiave. Deve essere maggiore o uguale al valore minimo supportato (attualmente 1 per Argon2id e 3 per Argon2i). Sono disponibili alcune costanti per impostare il limite di operazioni su valori appropriati a seconda dell'uso previsto, in ordine di robustezza: <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
      </simpara>
     </listitem>
    </varlistentry>
@@ -65,7 +67,7 @@
     <term><parameter>memlimit</parameter></term>
     <listitem>
      <simpara>
-      La quantità massima di RAM che la funzione userà, in byte. Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di <parameter>opslimit</parameter> corrispondenti.
+      La quantità massima di RAM che la funzione userà, in byte. Deve essere maggiore o uguale al valore minimo supportato (attualmente 8192 byte). Esistono costanti che aiutano a scegliere un valore appropriato, in ordine di dimensione: <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> e <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Di norma dovrebbero essere abbinate ai valori di <parameter>opslimit</parameter> corrispondenti.
      </simpara>
     </listitem>
    </varlistentry>
@@ -73,7 +75,12 @@
     <term><parameter>algo</parameter></term>
     <listitem>
      <simpara>
-      <type>int</type> Un numero che indica l'algoritmo di hash da usare. Per impostazione predefinita <constant>SODIUM_CRYPTO_PWHASH_ALG_DEFAULT</constant> (l'algoritmo attualmente raccomandato, che può cambiare da una versione di libsodium all'altra), o usando esplicitamente <constant>SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13</constant>, che rappresenta l'algoritmo Argon2id versione 1.3.
+      <type>int</type> Un numero che indica l'algoritmo di hash da usare.
+      Deve essere uno tra <constant>SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13</constant>,
+      <constant>SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13</constant> o
+      <constant>SODIUM_CRYPTO_PWHASH_ALG_DEFAULT</constant>
+      (l'algoritmo attualmente raccomandato, che può cambiare da una versione di libsodium all'altra).
+      Per impostazione predefinita viene usato <constant>SODIUM_CRYPTO_PWHASH_ALG_DEFAULT</constant>.
      </simpara>
     </listitem>
    </varlistentry>
@@ -83,8 +90,77 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   Restituisce la chiave derivata. Il valore restituito è una stringa binaria dell'hash, non una rappresentazione codificata in ASCII, e non contiene informazioni aggiuntive sui parametri usati per creare l'hash, quindi sarà necessario conservare tali informazioni se si intende verificare la password in futuro. Usare <function>sodium_crypto_pwhash_str</function> per evitare di dover fare tutto questo.
+   Restituisce la chiave derivata, come stringa binaria grezza di esattamente
+   <parameter>length</parameter> byte. Il valore restituito è una stringa binaria
+   dell'hash, non una rappresentazione codificata in ASCII, e non contiene
+   informazioni aggiuntive sui parametri usati per creare l'hash, quindi
+   sarà necessario conservare tali informazioni se si intende verificare
+   la password in futuro. Usare <function>sodium_crypto_pwhash_str</function> per evitare di dover fare tutto questo.
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>length</parameter> è minore o uguale a 0.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>salt</parameter> non è lungo
+     <constant>SODIUM_CRYPTO_PWHASH_SALTBYTES</constant> byte.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia un <exceptionname>ValueError</exceptionname> se
+     <parameter>opslimit</parameter> è minore o uguale a 0, o se
+     <parameter>memlimit</parameter> è inferiore al valore minimo supportato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia una <exceptionname>SodiumException</exceptionname> se
+     <parameter>algo</parameter> non è un algoritmo supportato.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lancia una <exceptionname>SodiumException</exceptionname> se la chiave non può
+     essere derivata, per esempio se <parameter>length</parameter> è compreso tra 1 e 15,
+     o se <parameter>opslimit</parameter> è 1 o 2 con
+     <constant>SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13</constant>.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Ora viene lanciato un <exceptionname>ValueError</exceptionname> quando un
+       argomento è fuori dall'intervallo consentito. In precedenza, veniva lanciata una
+       <exceptionname>SodiumException</exceptionname>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
  <refsect1 role="examples">
   &reftitle.examples;

@@ -1,61 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: pastore Status: ready -->
+<!-- EN-Revision: c1369ddf59adfc67b5d4f19e0b2c78cfa435aacd Maintainer: pastore Status: ready -->
 
 <chapter xml:id="ldap.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  &reftitle.examples;
  <section xml:id="ldap.examples-basic">
   <title>Uso di base</title>
-  <para>
+  <simpara>
    Recupera da un directory server le informazioni di tutte le voci in cui il cognome
    inizia con "S", mostrandone un estratto con
    nome e indirizzo email.
-  </para>
+  </simpara>
+  <simpara>
+   La sequenza di base è <function>ldap_connect</function>,
+   <function>ldap_bind</function>, <function>ldap_search</function>,
+   <function>ldap_get_entries</function>, quindi
+   <function>ldap_unbind</function>.
+  </simpara>
 
   <example>
    <title>Esempio di ricerca LDAP</title>
    <programlisting role="php">
 <![CDATA[
 <?php
-// la sequenza di base con LDAP è connessione, bind, ricerca, interpretazione del risultato
-// della ricerca, chiusura della connessione
 
-echo "<h3>Test di interrogazione LDAP</h3>";
-echo "Connessione in corso ...";
-$ds=ldap_connect("localhost");  // deve essere un server LDAP valido!
-echo "il risultato della connessione è " . $ds . "<br />";
+// Questo non apre ancora la connessione, che viene aperta quando serve per la prima volta
+$ldap = ldap_connect('ldap://localhost');
+ldap_set_option($ldap, LDAP_OPT_PROTOCOL_VERSION, 3);
 
-if ($ds) {
-    echo "Bind in corso ...";
-    $r=ldap_bind($ds);     // questo è un bind "anonimo", di solito
-                           // con accesso in sola lettura
-    echo "Il risultato del bind è " . $r . "<br />";
-
-    echo "Ricerca di (sn=S*) in corso ...";
-    // Cerca la voce del cognome
-    $sr=ldap_search($ds, "o=La Mia Azienda, c=US", "sn=S*");
-    echo "Il risultato della ricerca è " . $sr . "<br />";
-
-    echo "Il numero di voci restituite è " . ldap_count_entries($ds, $sr) . "<br />";
-
-    echo "Recupero delle voci in corso ...<p>";
-    $info = ldap_get_entries($ds, $sr);
-    echo "Dati di " . $info["count"] . " elementi restituiti:<p>";
-
-    for ($i=0; $i<$info["count"]; $i++) {
-        echo "il dn è: " . $info[$i]["dn"] . "<br />";
-        echo "la prima voce cn è: " . $info[$i]["cn"][0] . "<br />";
-        echo "la prima voce email è: " . $info[$i]["mail"][0] . "<br /><hr />";
-    }
-
-    echo "Chiusura della connessione";
-    ldap_unbind($ds);
-
-} else {
-    echo "<h4>Impossibile connettersi al server LDAP</h4>";
+// Bind anonimo, di solito con accesso in sola lettura
+if (!ldap_bind($ldap)) {
+    exit("Impossibile effettuare il bind al server LDAP\n");
 }
-?>
+
+$result = ldap_search($ldap, 'o=La Mia Azienda,c=US', '(sn=S*)');
+$entries = ldap_get_entries($ldap, $result);
+
+echo $entries['count'], " voci trovate\n";
+
+for ($i = 0; $i < $entries['count']; $i++) {
+    echo "\n";
+    echo 'DN: ', $entries[$i]['dn'], "\n";
+    echo 'Nome: ', $entries[$i]['cn'][0], "\n";
+    // Gli attributi che una voce non possiede sono assenti dall'array
+    echo 'Email: ', $entries[$i]['mail'][0] ?? 'nessuna', "\n";
+}
+
+ldap_unbind($ldap);
 ]]>
    </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+2 voci trovate
+
+DN: cn=John Smith,o=La Mia Azienda,c=US
+Nome: John Smith
+Email: john.smith@example.com
+
+DN: cn=Jane Stone,o=La Mia Azienda,c=US
+Nome: Jane Stone
+Email: nessuna
+]]>
+   </screen>
   </example>
  </section>
  <section xml:id="ldap.examples-controls">
@@ -188,8 +194,8 @@ do {
     ldap_parse_result($link, $result, $errcode , $matcheddn , $errmsg , $referrals, $controls);
     // Per mantenere breve l'esempio, gli errori non vengono verificati
     $entries = ldap_get_entries($link, $result);
-    foreach ($entries as $entry) {
-        echo "cn: ".$entry['cn'][0]."\n";
+    for ($i = 0; $i < $entries['count']; $i++) {
+        echo "cn: ".$entries[$i]['cn'][0]."\n";
     }
     if (isset($controls[LDAP_CONTROL_PAGEDRESULTS]['value']['cookie'])) {
         // Occorre passare il cookie dell'ultima chiamata alla successiva
